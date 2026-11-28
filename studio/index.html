@@ -1671,6 +1671,9 @@ body{background:#f7f8f6}
 .pf-explore-card .explore-icon{background:#eef0ff;color:#6657d9}
 @media(max-width:760px){.pf-overview-grid,.pf-lower-grid{grid-template-columns:1fr}.pf-heading{padding:27px 0 19px}.pf-heading h1{letter-spacing:-1.5px}.pf-mark{width:58px;height:58px;flex-basis:58px;border-radius:19px;font-size:31px}}
 
+
+/* IDRIS FIND case progress tracker */
+.pf-case-card{display:block!important}.pf-case-progress{margin-top:14px;padding:13px;border:1px solid #e6e9f2;border-radius:14px;background:#f8f9fd}.pf-case-progress-title{display:block;font-size:11px;color:#29354c;margin-bottom:4px}.pf-case-progress-note,.pf-case-disclaimer{display:block;color:#748097;font-size:10px;line-height:1.55}.pf-case-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0;margin:14px 0 8px}.pf-case-steps li{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;color:#8993a5;font-size:9px;line-height:1.3}.pf-case-step-dot{width:12px;height:12px;border:2px solid #cbd2df;border-radius:50%;background:#fff;display:block}.pf-case-steps li.is-complete{color:#4c5c79}.pf-case-steps li.is-complete .pf-case-step-dot{background:#6657d9;border-color:#6657d9}.pf-case-steps li.is-current{font-weight:800;color:#4e43b8}.pf-case-steps li.is-current .pf-case-step-dot{box-shadow:0 0 0 4px #e8e5ff}.pf-case-disclaimer{margin-top:8px;font-style:italic}@media(max-width:420px){.pf-case-steps{gap:2px}.pf-case-steps li{font-size:8px}}
 </style>
 
 <!-- Google Analytics: IDRIS AI STUDIO -->
@@ -2860,7 +2863,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
  </div>
  <article class="pf-panel" style="margin-top:18px">
   <div class="pf-panel-head"><div><span class="pf-step">05 / UNREGISTERED PHONE</span><h2>Create a recovery case</h2></div><span class="pf-lock">⌖</span></div>
-  <p class="pf-body-copy">If your phone was lost before it joined IDRIS, you can create a private case from this signed-in account. This records the basic details so a future ownership-review process can be added.</p>
+  <p class="pf-body-copy">If your phone was lost before it joined IDRIS, create a private case from this signed-in account. Use the tracker below to see the recorded review stage. A status update is not a phone location or proof that a network operator has been contacted.</p>
   <form id="pfUnregisteredCaseForm" class="pf-register-form">
    <div class="pf-form-row">
     <div><label class="pf-form-label" for="pfCaseBrand">PHONE BRAND</label><input id="pfCaseBrand" maxlength="40" required placeholder="e.g. TECNO" autocomplete="off"></div>
@@ -3340,13 +3343,50 @@ async function loadPhoneRecoveryCases(){
   host.replaceChildren();
   if(!result.cases||!result.cases.length){const p=document.createElement('p');p.className='pf-result';p.textContent='No unregistered-phone cases yet.';host.append(p);return}
   result.cases.forEach(item=>{
-   const card=document.createElement('article');card.className='pf-device-item';
+   const card=document.createElement('article');card.className='pf-device-item pf-case-card';
    const info=document.createElement('div');info.className='pf-device-item-info';
    const title=document.createElement('b');title.textContent=item.case_reference+' · '+item.brand+' '+item.model;
    const detail=document.createElement('small');detail.textContent='Last seen: '+item.last_seen_area+' · '+new Date(item.last_seen_at).toLocaleString();
+   const caseStatus=String(item.status||'submitted').toLowerCase();
+   const ownership=String(item.ownership_status||'pending').toLowerCase();
    const state=document.createElement('span');state.className='pf-device-state';
-   state.textContent='Case: '+String(item.status||'submitted').replaceAll('_',' ')+' · ownership: '+String(item.ownership_status||'pending').replaceAll('_',' ');
-   info.append(title,detail,state);card.append(info);host.append(card);
+   state.textContent='Case: '+caseStatus.replaceAll('_',' ')+' · ownership: '+ownership.replaceAll('_',' ');
+   info.append(title,detail,state);card.append(info);
+   const stages=[
+    ['submitted','Submitted'],
+    ['under_review','Under review'],
+    ['ownership_verified','Ownership verified'],
+    ['referral_ready','Referral ready'],
+    ['closed','Closed']
+   ];
+   const rejected=ownership==='rejected';
+   const stageIndex=stages.findIndex(stage=>stage[0]===caseStatus);
+   const progress=document.createElement('div');progress.className='pf-case-progress';
+   const heading=document.createElement('b');heading.className='pf-case-progress-title';
+   heading.textContent=rejected?'Ownership review not approved':'Case progress';
+   const note=document.createElement('small');note.className='pf-case-progress-note';
+   const notes={
+    submitted:'Case received. It is waiting for an authorized review.',
+    under_review:'The case is marked under review. Ownership has not yet been verified.',
+    ownership_verified:'Ownership is marked verified. This does not mean the phone has been located.',
+    referral_ready:'The case is marked ready for referral. No network request or response is implied.',
+    closed:'This case is marked closed.'
+   };
+   note.textContent=rejected?'The ownership review was marked rejected. This case cannot proceed to referral.':(notes[caseStatus]||'The current case stage is shown as recorded by IDRIS.');
+   progress.append(heading,note);
+   const list=document.createElement('ol');list.className='pf-case-steps';
+   stages.forEach((stage,index)=>{
+    const li=document.createElement('li');
+    if(!rejected&&stageIndex>=0&&index<=stageIndex)li.classList.add('is-complete');
+    if(!rejected&&index===stageIndex)li.classList.add('is-current');
+    const dot=document.createElement('span');dot.className='pf-case-step-dot';
+    const label=document.createElement('span');label.textContent=stage[1];
+    li.append(dot,label);list.append(li);
+   });
+   progress.append(list);
+   const disclaimer=document.createElement('small');disclaimer.className='pf-case-disclaimer';
+   disclaimer.textContent='Status only · not a live location · not a carrier confirmation';
+   progress.append(disclaimer);card.append(progress);host.append(card);
   });
  }catch(ex){
   host.replaceChildren();const p=document.createElement('p');p.className='pf-result';p.textContent='Could not load cases: '+(ex.message||'Please try again.');host.append(p);
