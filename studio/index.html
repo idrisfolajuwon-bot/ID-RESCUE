@@ -2524,6 +2524,27 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
 .ab-manual-check input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#6657d9}
 .ab-manual-check:has(input:disabled){opacity:.55}
 </style>
+
+<style id="idris-ai-core-styles">
+.core-hero{position:relative;overflow:hidden;margin:28px 0 34px;padding:36px 28px;border:1px solid #e6e5f5;border-radius:24px;background:radial-gradient(circle at 85% 15%,#e7e3ff 0,transparent 36%),linear-gradient(135deg,#fff,#f7f6ff)}
+.core-kicker,.core-section-title>span{font-size:10px;font-weight:850;letter-spacing:1.8px;color:#7568d9}
+.core-orb{width:58px;height:58px;display:grid;place-items:center;margin:23px 0 16px;border-radius:19px;background:linear-gradient(145deg,#6557e8,#9b8cf5);color:#fff;font-size:30px;box-shadow:0 12px 30px #6557e833}
+.core-hero h1{margin:0;color:#222b40;font-size:clamp(35px,6vw,58px);letter-spacing:-2px}.core-hero h1 em{font-style:normal;color:#7466dc}
+.core-hero>p{max-width:590px;color:#718098;line-height:1.75;font-size:14px}
+.core-live{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:23px;padding:12px 14px;border:1px solid #e6e9f2;border-radius:13px;background:#ffffffd9;color:#596780;font-size:11px}
+.core-pulse{width:9px;height:9px;border-radius:50%;background:#d4a342;box-shadow:0 0 0 4px #fff3d9}
+.core-live button{margin-left:auto;border:1px solid #e0def8;background:#f5f3ff;color:#5d50c7;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:850}
+.core-section-title{margin:25px 0 14px}.core-section-title h2{margin:8px 0 5px;font-size:23px;letter-spacing:-.7px;color:#27334a}.core-section-title p{margin:0;color:#77849a;font-size:12px}
+.core-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.core-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:170px;padding:18px;text-align:left;border:1px solid #e6e9f2;border-radius:17px;background:#fff;color:#26324a;transition:.16s}
+.core-card:hover{transform:translateY(-2px);border-color:#c8c1f4;box-shadow:0 10px 25px #29365a0d}
+.core-card>span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#efedff;color:#6557d9;font-size:21px}
+.core-card b{font-size:13px}.core-card small{font-size:11px;line-height:1.6;color:#77849a}.core-card i{margin-top:auto;font-size:9px;font-style:normal;font-weight:900;letter-spacing:1px;color:#6b60cc}
+.core-note{margin-top:16px;padding:16px 18px;border:1px solid #e5e8f0;border-radius:15px;background:#f8f9fc}
+.core-note b{font-size:10px;letter-spacing:1.3px;color:#65718a}.core-note p{margin:7px 0 0;font-size:11px;line-height:1.7;color:#77849a}
+@media(max-width:600px){.core-hero{padding:26px 19px;border-radius:19px}.core-grid{grid-template-columns:1fr}.core-card{min-height:150px}.core-live button{margin-left:0}}
+</style>
+
 </head>
 <body>
 <div id="authGate"><div class="auth-card"><div class="auth-brand">IDRIS AI STUDIO <span style="color:#7185a8">/ I D LABS</span></div><h1 id="authHeading">Welcome back</h1><p id="authIntro">Sign in to continue to your AI workspace.</p><form id="authForm"><div id="authNameWrap" hidden><label for="authName">Your name</label><input id="authName" autocomplete="name" placeholder="Name"></div><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="auth-action" id="authSubmit" type="submit">Sign in</button></form><button class="auth-action auth-google" id="authGoogle" type="button">Continue with Google</button><div class="auth-error" id="authError" role="status"></div><div class="auth-links"><button id="authSwitch" type="button">Create account</button><button id="authForgot" type="button">Forgot password?</button></div><div class="auth-note">Your password is handled securely by Supabase. Never share it with anyone.</div></div></div>
@@ -2553,6 +2574,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <div class="nav-group-label">Workspace</div>
     <button data-page="home"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Home</span></button>
     <button class="active" data-page="chat"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 1.5.8-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg></span><span>Chat</span></button>
+    <button data-page="aicore"><span class="ico" aria-hidden="true">✦</span><span>AI Core</span></button>
     <button data-page="explore"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg></span><span>Explore</span></button>
     <button data-page="vault"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21"/></svg></span><span>Library</span></button>
    </div>
@@ -2740,6 +2762,26 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    </div>
    <div class="panel ai-eyes-result-panel"><div class="ai-eyes-result-head"><span class="eyebrow">INTELLIGENCE REPORT</span><span id="eyesResultState" class="ai-eyes-state">WAITING</span></div><div id="eyesResult" class="ai-eyes-result"><div class="ai-eyes-empty"><span>✧</span><b>Ready to see the world?</b><p>Capture or upload an image, then ask IDRIS to explain what it sees.</p></div></div><div class="ai-eyes-ask"><input id="eyesQuestion" maxlength="500" placeholder="Ask about what I'm looking at…"><button class="primary-btn" id="eyesAnalyse">ANALYSE</button></div><button class="soft-btn" id="eyesSave" disabled style="width:100%;margin-top:10px">SAVE REPORT TO LIBRARY</button></div>
   </div>
+ </section>
+
+ <section class="page" id="aicore">
+  <div class="core-hero">
+   <div class="core-kicker">I D LABS · INTELLIGENCE LAYER</div>
+   <div class="core-orb" aria-hidden="true">✦</div>
+   <h1>IDRIS <em>AI CORE</em></h1>
+   <p>The central intelligence workspace for thinking, creating, understanding and building inside IDRIS AI STUDIO.</p>
+   <div class="core-live"><span class="core-pulse"></span><span id="coreStatus">Checking secure AI connection…</span><button id="coreRefresh" type="button">CHECK AGAIN ↻</button></div>
+  </div>
+  <div class="core-section-title"><span>01 / INTELLIGENCE TOOLS</span><h2>One core. Connected workspaces.</h2><p>Choose a capability. Your existing Studio tools remain the engines behind each task.</p></div>
+  <div class="core-grid">
+   <button class="core-card" data-go="chat"><span>◌</span><b>AI Conversation</b><small>Ask questions, reason through ideas and get help from the IDRIS AI backend.</small><i>OPEN CHAT ↗</i></button>
+   <button class="core-card" data-go="maker"><span>✧</span><b>Visual Intelligence</b><small>Create images from descriptions using the connected image service.</small><i>OPEN IMAGE MAKER ↗</i></button>
+   <button class="core-card" data-go="aieyes"><span>◎</span><b>AI Eyes</b><small>Analyse an image you choose to share and ask questions about it.</small><i>OPEN AI EYES ↗</i></button>
+   <button class="core-card" data-go="research"><span>⌕</span><b>Research Desk</b><small>Organise research and examine information you bring into the Studio.</small><i>OPEN RESEARCH ↗</i></button>
+   <button class="core-card" data-go="appbuilder"><span>⌘</span><b>App Builder</b><small>Turn an app idea into a previewable project with the existing builder.</small><i>BUILD AN APP ↗</i></button>
+   <button class="core-card" data-go="phonefinder"><span>⌖</span><b>IDRIS FIND</b><small>Open the owner-controlled device protection and recovery workspace.</small><i>OPEN FIND ↗</i></button>
+  </div>
+  <div class="core-note"><b>CORE STATUS &amp; TRANSPARENCY</b><p>AI Core is the Studio's unified entry point, not a claim that every tool shares one autonomous model. Chat and image services use the secure IDRIS backend; other workspaces keep their own documented workflows. AI can make mistakes, so verify important information. IDRIS FIND does not locate a phone from an IMEI alone.</p></div>
  </section>
 
  <section class="page chat-page active" id="chat">
@@ -3286,7 +3328,7 @@ function putItems(a){const key=accountStorageKey(KEY);if(!key){toast('Sign in to
 function save(type,title,content){const a=getItems();a.unshift({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type,title:String(title).slice(0,100),content:String(content).slice(0,12000),created:new Date().toISOString()});if(putItems(a)){toast('Saved to your Creation Vault.');return true}return false}
 window.idrisSaveToVault=(type,title,content)=>save(type,title,content);
 function refreshCounts(){$('statSaved').textContent=getItems().length}
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={chat:'IDRIS AI',home:'Home',explore:'Explore',prompts:'Prompt Studio',maker:'Image Maker',aieyes:'AI Eyes',research:'Research',vault:'Library',plans:'Plans',videolab:'Video Lab',appbuilder:'App Builder',phonefinder:'Phone Finder',about:'Settings'};
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={chat:'IDRIS AI',home:'Home',explore:'Explore',prompts:'Prompt Studio',maker:'Image Maker',aieyes:'AI Eyes',research:'Research',vault:'Library',plans:'Plans',videolab:'Video Lab',appbuilder:'App Builder',phonefinder:'Phone Finder',aicore:'AI Core',about:'Settings'};
 $('crumb').textContent=labels[page]||'IDRIS AI';if(page==='vault')renderVault();if(page==='appbuilder'&&window.idrisAppBuilderLoad)window.idrisAppBuilderLoad();if(page==='phonefinder'){loadPhoneFinderDevices();loadPhoneRecoveryCases();}window.scrollTo({top:0,behavior:'smooth'})}
 
 async function phoneFinderRequest(action,payload={}) {
@@ -3849,16 +3891,17 @@ $('saveArt').onclick=()=>{
 };
 
 function setAIStatus(online,message){
- const badge=$('statusBadge'),side=$('sideConnection'),home=$('homeAIStatus'),chat=$('chatAIStatus');
+ const badge=$('statusBadge'),side=$('sideConnection'),home=$('homeAIStatus'),chat=$('chatAIStatus'),core=$('coreStatus');
  if(badge){badge.textContent=online?'● AI ENGINE ONLINE':'● AI ENGINE OFFLINE';badge.style.borderColor=online?'#397b68':'#665633';badge.style.color=online?'#a6f4d9':'#f5d79a';}
  if(side)side.innerHTML='<b>'+(online?'● AI ENGINE ONLINE':'● AI ENGINE OFFLINE')+'</b>'+safe(message);
  if(home)home.textContent='AI STATUS · '+message;
- if(chat)chat.textContent=message;
+ if(chat)chat.textContent=message;if(core)core.textContent=(online?'AI ENGINE ONLINE · ':'AI ENGINE OFFLINE · ')+message;
 }
 async function checkAI(){
  try{const r=await apiFetch(API_URL+'/health',{cache:'no-store'});const d=await readApiJson(r);if(!r.ok||!d.ok)throw Error();const model=String(d.chat_model||'').toLowerCase().includes('gemma-4')?'Gemma 4 26B':'Live AI';setAIStatus(true,model+' engine connected.');}
  catch{setAIStatus(false,'The backend is deployed, but the health check did not complete. Try again shortly.');}
 }
+$('coreRefresh')?.addEventListener('click',checkAI);
 function appendWebsitePreview(messageElement,messageText){
  const text=String(messageText||'');
  const creationContext=/\b(created|built|published|deployed|launched|website|web\s?app|landing page|live site|your site|your app)\b/i.test(text);
