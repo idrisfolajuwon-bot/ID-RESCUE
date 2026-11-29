@@ -31,11 +31,8 @@
   <section id="denied" class="error hidden"></section>
   <section id="dashboard" class="hidden">
     <section class="panel" style="margin-bottom:14px">
-      <h2>APPOINT ADULT REVIEWER</h2>
-      <p class="muted" style="font-size:12px;line-height:1.7">Appoint the separately signed-in adult account that has accepted the reviewer responsibility. This grants only the restricted recovery-review permission; it does not grant Founder access or project administration.</p>
-      <p style="font-size:12px;margin:10px 0"><strong>Approved account:</strong> idristajudeen54@gmail.com</p>
-      <button class="btn primary" id="appointReviewer" type="button">Appoint this adult reviewer</button>
-      <p id="appointmentStatus" class="muted" style="font-size:11px;margin:10px 0 0" aria-live="polite">No reviewer permission has been changed yet.</p>
+      <h2>ADULT REVIEWER PERMISSION</h2>
+      <p class="muted" style="font-size:12px;line-height:1.7">Reviewer access is not granted from this Founder Console. A parent/guardian or authorised adult project administrator must separately verify the adult's consent and assign the least-privilege reviewer role through a trusted administrator-controlled process. No reviewer account has been appointed by this page.</p>
     </section>
     <div class="grid">
       <article class="card"><small>Total recovery cases</small><strong id="casesTotal">—</strong><span>All cases · count only</span></article>
@@ -97,23 +94,6 @@ async function loadOverview(){
   }catch(error){showDenied('Could not connect to IDRIS securely. Check your internet and try again.')}
   finally{$('refresh').disabled=false}
 }
-async function appointReviewer(){
-  const button=$('appointReviewer'),status=$('appointmentStatus');
-  if(!client){status.textContent='Sign in to the Founder Console first.';return}
-  if(!window.confirm('Appoint idristajudeen54@gmail.com as the IDRIS FIND adult recovery reviewer? This account will be able to view private recovery case details and make ownership-review decisions. Continue only because the adult has personally accepted and the parent/guardian is aware.'))return;
-  button.disabled=true;status.textContent='Verifying Founder access and appointing the approved account…';
-  try{
-    const {data,error}=await client.auth.getSession();
-    const token=data&&data.session&&data.session.access_token;
-    if(error||!token)throw new Error('Please sign in again to the Founder Console.');
-    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action:'appoint_adult_reviewer'}),cache:'no-store'});
-    let payload={};try{payload=await response.json()}catch{}
-    if(!response.ok)throw new Error(payload.error||'The appointment could not be completed.');
-    status.textContent=payload.already_appointed?'This account is already appointed as the adult reviewer.':'Appointment successful. idristajudeen54@gmail.com now has Adult Reviewer access only.';
-    button.textContent='Reviewer appointed';button.disabled=true;
-  }catch(error){status.textContent=error.message||'Appointment failed. No success was reported.';button.disabled=false}
-}
-$('appointReviewer').addEventListener('click',appointReviewer);
 $('refresh').addEventListener('click',loadOverview);
 loadOverview();
 </script>
