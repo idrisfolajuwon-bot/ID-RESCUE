@@ -11,6 +11,13 @@
 ## Product summary
 IDRIS AI STUDIO brings an AI chat assistant and creative tools together in one web workspace. Current areas include AI chat, voice conversations in compatible browsers, image creation and understanding, PDF and Word DOCX text extraction, Prompt Lab, Creation Vault, Research Desk, and Studio Guide.
 
+## IDRIS FIND phone recovery
+- Registered-device recovery only works for a device paired before it was lost, with permissions, power and internet available. Location is reported data, not guaranteed live tracking.
+- Unregistered-phone intake creates a private case and review timeline only; it does not locate the device.
+- Ownership review is restricted to separately authorised reviewers. The account owner cannot approve their own case.
+- Carrier referral is disabled until formal provider authorisation, lawful process and a verified integration exist.
+- IMEI alone does not reveal GPS coordinates. No guessed locations or default carrier lookups are provided.
+
 ## Identity and attribution
 - Product name: IDRIS AI STUDIO
 - Publisher/development identity: I D LABS
