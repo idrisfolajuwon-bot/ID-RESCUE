@@ -27,7 +27,7 @@
 
   <section class="panel hidden" id="devicePanel">
     <div class="field"><label for="deviceId">Staging test device ID</label><input id="deviceId" value="b7c5c8a2-3e61-4c2f-9a31-8d9c6a4f102e" autocomplete="off"></div>
-    <div class="row"><button id="refresh">Refresh location</button><button id="signOut" class="secondary">Sign out</button></div>
+    <div class="row"><button id="enableRecovery">Enable location sharing</button><button id="stopRecovery" class="secondary">Stop sharing</button></div><div class="row"><button id="refresh" class="secondary">Refresh location</button><button id="signOut" class="secondary">Sign out</button></div>
     <div id="resultStatus" class="status" role="status">Waiting for an owner-authorised location report.</div>
   </section>
 
@@ -139,6 +139,34 @@
       startPolling();
     }catch(error){status("loginStatus",error.message||"Sign-in failed.","warn");}
     finally{$("signIn").disabled=false;}
+  });
+  $("enableRecovery").addEventListener("click",async()=>{
+    const button=$("enableRecovery"); button.disabled=true;
+    try{
+      if(!window.IDRISPhoneFinder) throw new Error("Open this page inside the IDRIS FIND STAGING Android build. The normal browser cannot start the Android companion.");
+      const permitted=await new Promise(resolve=>{
+        let settled=false;
+        window.IDRISPhoneFinderPermissionResult=granted=>{if(!settled){settled=true;resolve(Boolean(granted));}};
+        window.IDRISPhoneFinder.prepareRecovery();
+        setTimeout(()=>{if(!settled){settled=true;resolve(false);}},45000);
+      });
+      if(!permitted) throw new Error("Location or notification permission was not granted. No sharing was started.");
+      const token=await sessionToken();
+      const deviceId=$("deviceId").value.trim();
+      const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"apikey":SUPABASE_KEY},body:JSON.stringify({action:"enroll",device_id:deviceId}),cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error||"Staging enrollment failed.");
+      const started=window.IDRISPhoneFinder.startRecovery(deviceId,data.device_token);
+      if(!started) throw new Error("The Android service did not start. Check permissions and try again.");
+      status("resultStatus","Recovery sharing started. Android will show a persistent notification with a Stop recovery action. A map point appears only after the phone sends a genuine location report.","good");
+      startPolling();
+    }catch(error){status("resultStatus",error.message||"Could not start staging recovery.","warn");}
+    finally{button.disabled=false;}
+  });
+  $("stopRecovery").addEventListener("click",()=>{
+    if(!window.IDRISPhoneFinder){status("resultStatus","Open this page inside the staging Android app to stop its service.","warn");return;}
+    window.IDRISPhoneFinder.stopRecovery();
+    status("resultStatus","Stop requested. The Android service will stop and send a pause request to staging.","warn");
   });
   $("refresh").addEventListener("click",callLocation);
   $("deviceId").addEventListener("change",callLocation);
