@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IDRIS FIND Device Access Tests</title><style>
+:root{color-scheme:dark;font-family:system-ui;background:#101827;color:#edf3ff}body{max-width:680px;margin:auto;padding:20px 14px} .card{background:#19263a;border:1px solid #30425d;border-radius:15px;padding:16px;margin:15px 0}label{display:block;margin:12px 0 6px}input{width:100%;padding:12px;box-sizing:border-box;border-radius:9px;background:#0d1726;color:white;border:1px solid #526681;font-size:16px}button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:10px;background:#8ab4ff;color:#081426;font-weight:bold;font-size:16px}.pass{color:#8ee0ac}.fail{color:#ff9e9e}#results{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace}.note{border-left:4px solid #e9b75b;padding-left:12px}
+</style></head><body><h1>IDRIS FIND</h1><p>Staging device access and revocation checks</p>
+<div class="card note"><b>Fictional test only</b><p>This checks account ownership, enrollment, pause and revocation. It does not request GPS, send coordinates, or track a phone. Use only the two disposable staging accounts.</p><small>Project: umrbqpncigoybiqooiwz</small></div>
+<form id="f" class="card">
+<h3>Account A — device owner</h3><label>Email A</label><input id="ea" type="email" required autocomplete="off"><label>Password A</label><input id="pa" type="password" required autocomplete="new-password">
+<h3>Account B — other user</h3><label>Email B</label><input id="eb" type="email" required autocomplete="off"><label>Password B</label><input id="pb" type="password" required autocomplete="new-password">
+<button id="go">Run device access checks</button></form>
+<div class="card"><h3>Results</h3><div id="results">Waiting for test run.</div></div>
+<script>(()=>{"use strict";
+const U="https://umrbqpncigoybiqooiwz.supabase.co",K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtcmJxcG5jaWdveWJpcW9vaXd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDgyMTMsImV4cCI6MjExMTUyNDIxM30.Zg_aWnGx2jH_WlMvkbSXaTDU0UVbHnXwk7LYXMsgNrI",D="a627c2ca-7f3d-4ae4-ad9c-4d8483a91bf4",E=U+"/functions/v1/phone-finder",out=document.getElementById("results"),btn=document.getElementById("go");
+function log(n,ok,s){let x=document.createElement("div");x.className=ok?"pass":"fail";x.textContent=(ok?"PASS ":"FAIL ")+n+" — "+s;out.appendChild(x)}
+async function login(email,password){let r=await fetch(U+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json","apikey":K},body:JSON.stringify({email,password})}),d=await r.json();if(!r.ok||!d.access_token)throw Error("Sign-in failed. Check the staging credentials; don't send them to ChatGPT.");return d.access_token}
+async function api(action,token){let h={"Content-Type":"application/json","apikey":K};if(token)h.Authorization="Bearer "+token;let r=await fetch(E,{method:"POST",headers:h,body:JSON.stringify({action,device_id:D})});return{status:r.status,body:await r.json().catch(()=>({}))}}
+document.getElementById("f").addEventListener("submit",async ev=>{ev.preventDefault();if(location.hostname!=="idrisfolajuwon-bot.github.io"){out.textContent="Open this from the official GitHub Pages site.";return}btn.disabled=true;out.textContent="";let a=null,b=null,t=null;try{
+a=await login(document.getElementById("ea").value.trim(),document.getElementById("pa").value);b=await login(document.getElementById("eb").value.trim(),document.getElementById("pb").value);document.getElementById("pa").value="";document.getElementById("pb").value="";
+log("Both staging accounts signed in",true,"two test sessions");
+let r=await api("location",b);log("Other account cannot read device",r.status===404,"HTTP "+r.status);
+r=await api("enroll",b);log("Other account cannot enroll device",r.status===404,"HTTP "+r.status);
+r=await api("location",a);log("Owner can view own device status",r.status===200,"HTTP "+r.status);
+r=await api("enroll",a);t=r.body?.device_token||null;log("Owner enrollment creates device credential",r.status===200&&!!t,"HTTP "+r.status);if(!t)throw Error("Enrollment did not return the expected credential; stopped.");
+r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json","apikey":K,"Authorization":"Bearer invalid-test-device-credential-00000000000000000000000000000000"},body:JSON.stringify({action:"pause"})});log("Unknown device credential cannot pause",r.status===401,"HTTP "+r.status);
+r=await api("revoke",a);log("Owner can revoke test device",r.status===200&&r.body?.revoked===true,"HTTP "+r.status);
+r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json","apikey":K,"Authorization":"Bearer "+t},body:JSON.stringify({action:"pause"})});log("Revoked device credential is rejected",r.status===401,"HTTP "+r.status);
+r=await api("location",a);log("Revoked device cannot expose location",r.status===409,"HTTP "+r.status);
+let p=document.createElement("p");p.textContent="Checks complete. The staging test device is revoked. No location was collected or reported.";out.appendChild(p);
+}catch(e){log("Stopped",false,e.message||"Unexpected error")}finally{a=null;b=null;t=null;document.getElementById("pa").value="";document.getElementById("pb").value="";btn.disabled=false}
+});
+})();</script></body></html>
