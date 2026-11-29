@@ -123,7 +123,23 @@ The system is not ready to claim "phone located" unless:
 
 The unregistered-phone workflow is not a location feature until a real, lawful, provider-approved source returns a location result. A successful case submission or carrier referral is not itself proof that a phone has been located.
 
-## 8. Current non-goals
+
+## 9. Guest intake implementation status (staging only)
+
+A staging-only guest workflow has been added for synthetic testing:
+- Required fields: test owner label, contact email, contact phone, phone brand/model, network operator, approximate last-known area, and approximate last-seen date/time.
+- IMEI is optional and format-checked only; it is not a location source.
+- The staging endpoint accepts only the reserved `@example.invalid` email domain and an all-zero dummy phone number. Never enter real personal information in staging.
+- A case receives an `IDF-G-` reference and a separate 256-bit recovery secret. Only a SHA-256 verifier is stored for the recovery secret. The secret is returned once and is not emailed.
+- Guest status lookup requires both the case reference and recovery secret. A reference alone returns no case details.
+- Staging limits each email hash to three cases per rolling 24-hour period using an atomic database function.
+- Guest records are held in a backend-only table with RLS enabled and direct client access revoked. The Edge Function returns only limited case-status fields.
+- No real email/SMS is sent; no ownership verification, live location lookup, or carrier referral is performed by guest intake.
+- Production guest intake remains disabled until adult-led legal/privacy review, verified-contact workflow, stronger abuse controls, data-retention/deletion rules, and operational readiness are approved.
+
+This is a staging implementation, not a public phone-recovery service. The form must be tested only with synthetic data.
+
+## 10. Current non-goals
 
 - IMEI-only GPS tracking.
 - Public lookup of a person's phone number or location.
