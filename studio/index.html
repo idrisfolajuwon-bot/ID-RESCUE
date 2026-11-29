@@ -3673,7 +3673,7 @@ $('pfDownloadPartnerBrief')?.addEventListener('click',()=>{
   'Project: IDRIS FIND by I D LABS',
   'Adult project representative: [to be completed by a parent/guardian or authorised adult]',
   'Official operator contact: [to be completed by the adult representative]'
- ].join('\\n');
+ ].join('\n');
  try{
   const blob=new Blob([brief],{type:'text/plain;charset=utf-8'});
   const url=URL.createObjectURL(blob);
