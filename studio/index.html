@@ -1674,6 +1674,32 @@ body{background:#f7f8f6}
 
 /* IDRIS FIND case progress tracker */
 .pf-case-card{display:block!important}.pf-case-progress{margin-top:14px;padding:13px;border:1px solid #e6e9f2;border-radius:14px;background:#f8f9fd}.pf-case-progress-title{display:block;font-size:11px;color:#29354c;margin-bottom:4px}.pf-case-progress-note,.pf-case-disclaimer{display:block;color:#748097;font-size:10px;line-height:1.55}.pf-case-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0;margin:14px 0 8px}.pf-case-steps li{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;color:#8993a5;font-size:9px;line-height:1.3}.pf-case-step-dot{width:12px;height:12px;border:2px solid #cbd2df;border-radius:50%;background:#fff;display:block}.pf-case-steps li.is-complete{color:#4c5c79}.pf-case-steps li.is-complete .pf-case-step-dot{background:#6657d9;border-color:#6657d9}.pf-case-steps li.is-current{font-weight:800;color:#4e43b8}.pf-case-steps li.is-current .pf-case-step-dot{box-shadow:0 0 0 4px #e8e5ff}.pf-case-disclaimer{margin-top:8px;font-style:italic}@media(max-width:420px){.pf-case-steps{gap:2px}.pf-case-steps li{font-size:8px}}
+
+/* Authorized Phone Recovery review console */
+.pf-review-console{margin-top:20px;padding:18px;border:1px solid #466b78;border-radius:16px;background:linear-gradient(145deg,#102631,#111d30)}
+.pf-review-console[hidden]{display:none!important}
+.pf-review-console-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.pf-review-console-head h3{font-size:16px;margin:3px 0}
+.pf-review-console .pf-review-kicker{font-size:9px;letter-spacing:1.6px;color:#9de9d8;font-weight:900}
+.pf-review-safety{font-size:11px;color:#c0d0e3;line-height:1.6;margin:8px 0 14px}
+.pf-review-queue{display:grid;gap:12px}
+.pf-review-item{border:1px solid #36516b;background:#0d1727;border-radius:13px;padding:14px}
+.pf-review-item h4{font-size:13px;margin:0 0 5px;color:#f2f6ff}
+.pf-review-item small{display:block;color:#a7bad2;font-size:10px;line-height:1.6}
+.pf-review-item .pf-review-state{display:inline-block;margin:8px 0;padding:4px 8px;border-radius:8px;background:#1a3541;color:#a8f2df;font-size:10px}
+.pf-review-history{border-top:1px solid #2b4059;margin-top:10px;padding-top:8px}
+.pf-review-history small{margin:3px 0}
+.pf-review-controls{display:grid;gap:9px;margin-top:12px}
+.pf-review-controls select,.pf-review-controls textarea,.pf-review-controls input[type=text]{width:100%;background:#101f33;border:1px solid #37516e;border-radius:9px;color:#f2f6ff;padding:10px;font-size:11px}
+.pf-review-controls textarea{min-height:54px;resize:vertical}
+.pf-review-controls label{font-size:10px;color:#d3e1f2}
+.pf-review-controls .pf-review-check{display:flex;align-items:flex-start;gap:8px}
+.pf-review-controls .pf-review-check input{margin-top:3px}
+.pf-review-controls [hidden]{display:none!important}
+.pf-review-submit{border:1px solid #477c76;background:#1d514b;color:#dcfff7;border-radius:9px;padding:10px 13px;font-weight:850;font-size:10px}
+.pf-review-submit:disabled{opacity:.55;cursor:not-allowed}
+.pf-review-result{font-size:10px;color:#c8d9e9;min-height:14px}
+
 </style>
 
 <!-- Google Analytics: IDRIS AI STUDIO -->
@@ -2882,6 +2908,12 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    <div><span>NETWORK SUPPORT</span><b>No carrier location request is sent; official provider cooperation is not connected yet</b></div>
   </div>
   <div class="pf-registered-wrap"><div class="pf-registered-head"><b>Your recovery cases</b><button type="button" id="pfRefreshCases" class="pf-refresh-link">Refresh</button></div><div id="pfCaseList" class="pf-device-list"><p class="pf-result">Sign in to load your recovery cases.</p></div></div>
+  <div id="pfReviewerConsole" class="pf-review-console" hidden>
+   <div class="pf-review-console-head"><div><span class="pf-review-kicker">RESTRICTED / REVIEWER ONLY</span><h3>Ownership review console</h3></div><span class="pf-lock">⌑</span></div>
+   <p class="pf-review-safety">For vetted adult reviewers only. Review evidence through an approved secure process; never upload or paste identity documents, IMEI numbers, phone numbers, passwords or OTPs into this console. Ordinary users cannot approve their own cases. Carrier referral stays unavailable until formal provider authorisation and integration are configured.</p>
+   <div class="pf-registered-head"><b>Review queue</b><button type="button" id="pfRefreshReviewQueue" class="pf-refresh-link">Refresh queue</button></div>
+   <div id="pfReviewerQueue" class="pf-review-queue"><p class="pf-result">Checking reviewer access…</p></div>
+  </div>
   <p class="pf-result">Important: an IMEI identifies a device but does not reveal GPS coordinates by itself. IDRIS will never display a guessed location.</p>
  </article>
  <div class="pf-footer-note">OWNER-ONLY RECOVERY · LAST REPORTED LOCATION · REPORT TIME AND ACCURACY SHOWN</div>
@@ -3339,6 +3371,12 @@ async function loadPhoneRecoveryCases(){
  }
  const loading=document.createElement('p');loading.className='pf-result';loading.textContent='Loading your recovery cases…';host.append(loading);
  try{
+  const {data:authData,error:authError}=await supabaseClient.auth.getUser();
+  if(authError)throw authError;
+  const reviewerPanel=$('pfReviewerConsole');
+  const isReviewer=authData?.user?.app_metadata?.phone_recovery_reviewer===true;
+  if(reviewerPanel)reviewerPanel.hidden=!isReviewer;
+  if(isReviewer)await loadPhoneRecoveryReviewQueue();
   const result=await phoneFinderRequest('list_cases');
   host.replaceChildren();
   if(!result.cases||!result.cases.length){const p=document.createElement('p');p.className='pf-result';p.textContent='No unregistered-phone cases yet.';host.append(p);return}
@@ -3372,7 +3410,9 @@ async function loadPhoneRecoveryCases(){
     referral_ready:'The case is marked ready for referral. No network request or response is implied.',
     closed:'This case is marked closed.'
    };
-   note.textContent=rejected?'The ownership review was marked rejected. This case cannot proceed to referral.':(notes[caseStatus]||'The current case stage is shown as recorded by IDRIS.');
+   const events=Array.isArray(item.events)?item.events:[];
+   const latestEvent=events.length?events[events.length-1]:null;
+   note.textContent=rejected?'The ownership review was marked rejected. This case cannot proceed to referral.':(latestEvent?.public_message||notes[caseStatus]||'The current case stage is shown as recorded by IDRIS.');
    progress.append(heading,note);
    const list=document.createElement('ol');list.className='pf-case-steps';
    stages.forEach((stage,index)=>{
@@ -3392,6 +3432,103 @@ async function loadPhoneRecoveryCases(){
   host.replaceChildren();const p=document.createElement('p');p.className='pf-result';p.textContent='Could not load cases: '+(ex.message||'Please try again.');host.append(p);
  }
 }
+
+async function loadPhoneRecoveryReviewQueue(){
+ const host=$('pfReviewerQueue');if(!host)return;
+ host.replaceChildren();
+ const loading=document.createElement('p');loading.className='pf-result';loading.textContent='Loading restricted review queue…';host.append(loading);
+ try{
+  const result=await phoneFinderRequest('review_list_cases');
+  host.replaceChildren();
+  const cases=Array.isArray(result.cases)?result.cases:[];
+  const openCases=cases.filter(item=>item.status!=='closed');
+  const closedCases=cases.filter(item=>item.status==='closed');
+  if(!openCases.length&&!closedCases.length){
+   const empty=document.createElement('p');empty.className='pf-result';empty.textContent='No recovery cases have been submitted yet.';host.append(empty);return;
+  }
+  if(!result.carrier_referral_enabled){
+   const notice=document.createElement('p');notice.className='pf-review-result';
+   notice.textContent='Carrier referral is disabled. IDRIS has no configured carrier partnership or authorised referral channel.';
+   host.append(notice);
+  }
+  [...openCases,...closedCases].forEach(item=>{
+   const card=document.createElement('article');card.className='pf-review-item';
+   const title=document.createElement('h4');title.textContent=item.case_reference+' · '+item.brand+' '+item.model;
+   const detail=document.createElement('small');detail.textContent='Last seen: '+item.last_seen_area+' · '+new Date(item.last_seen_at).toLocaleString();
+   const state=document.createElement('span');state.className='pf-review-state';
+   state.textContent='Case: '+String(item.status).replaceAll('_',' ')+' · ownership: '+String(item.ownership_status).replaceAll('_',' ');
+   card.append(title,detail,state);
+   const history=document.createElement('div');history.className='pf-review-history';
+   const events=Array.isArray(item.events)?item.events:[];
+   events.slice(-4).forEach(event=>{
+    const line=document.createElement('small');
+    line.textContent=new Date(event.created_at).toLocaleString()+' · '+String(event.event_type).replaceAll('_',' ')+(event.public_message?' · '+event.public_message:'');
+    history.append(line);
+   });
+   if(events.length)card.append(history);
+   const actions=[];
+   if(item.status==='submitted'&&item.ownership_status==='pending')actions.push(['start_review','Start review']);
+   if(item.status==='under_review'&&item.ownership_status==='pending'){
+    actions.push(['verify_ownership','Verify ownership']);
+    actions.push(['reject_ownership','Reject ownership']);
+   }
+   if(item.status==='ownership_verified'&&item.ownership_status==='verified'&&result.carrier_referral_enabled)actions.push(['mark_referral_ready','Mark referral ready']);
+   if(item.status!=='closed')actions.push(['close','Close case');
+   if(!actions.length){const closed=document.createElement('small');closed.textContent='No further review action is available.';card.append(closed);host.append(card);return;}
+   const form=document.createElement('form');form.className='pf-review-controls';
+   const decision=document.createElement('select');decision.setAttribute('aria-label','Review decision');
+   const choose=document.createElement('option');choose.value='';choose.textContent='Choose a review action';choose.disabled=true;choose.selected=true;decision.append(choose);
+   actions.forEach(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;decision.append(opt)});
+   const evidence=document.createElement('select');evidence.setAttribute('aria-label','Evidence category');
+   [['','Choose evidence category'],['purchase_receipt','Purchase receipt'],['carrier_account_record','Carrier account record'],['manufacturer_record','Manufacturer record'],['official_report','Official report'],['other_authorized_record','Other authorised record']].forEach(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;evidence.append(opt)});
+   const evidenceWrap=document.createElement('div');evidenceWrap.hidden=true;evidenceWrap.append(evidence);
+   const checkLabel=document.createElement('label');checkLabel.className='pf-review-check';checkLabel.hidden=true;
+   const check=document.createElement('input');check.type='checkbox';
+   const checkText=document.createElement('span');checkText.textContent='I checked this evidence through an approved secure process.';
+   checkLabel.append(check,checkText);
+   const referral=document.createElement('input');referral.type='text';referral.maxLength=100;referral.placeholder='Authorised referral reference';referral.hidden=true;
+   const note=document.createElement('textarea');note.maxLength=600;note.placeholder='Optional internal note. Do not enter identity numbers, IMEI, phone numbers or document details.';
+   const submit=document.createElement('button');submit.type='submit';submit.className='pf-review-submit';submit.textContent='Apply review decision';
+   const resultLine=document.createElement('small');resultLine.className='pf-review-result';resultLine.setAttribute('role','status');
+   function updateReviewFields(){
+    const value=decision.value;
+    const needsEvidence=value==='verify_ownership'||value==='reject_ownership';
+    evidenceWrap.hidden=!needsEvidence;checkLabel.hidden=!needsEvidence;
+    referral.hidden=value!=='mark_referral_ready';
+   }
+   decision.addEventListener('change',updateReviewFields);
+   form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const selected=decision.value;
+    if(!selected){resultLine.textContent='Choose an action first.';return}
+    if((selected==='verify_ownership'||selected==='reject_ownership')&&(!evidence.value||!check.checked)){
+     resultLine.textContent='Choose the evidence category and confirm the secure evidence check.';return;
+    }
+    if(selected==='mark_referral_ready'&&!referral.value.trim()){resultLine.textContent='Enter the authorised referral reference.';return}
+    submit.disabled=true;submit.textContent='SAVING REVIEW…';resultLine.textContent='Recording the review decision securely…';
+    try{
+     await phoneFinderRequest('review_case',{
+      case_reference:item.case_reference,
+      decision:selected,
+      evidence_type:evidence.value,
+      evidence_checked:check.checked,
+      internal_note:note.value.trim(),
+      referral_reference:referral.value.trim()
+     });
+     resultLine.textContent='Review decision recorded.';
+     await loadPhoneRecoveryCases();
+    }catch(error){resultLine.textContent=error.message||'The review decision could not be saved.'}
+    finally{submit.disabled=false;submit.textContent='Apply review decision'}
+   });
+   form.append(decision,evidenceWrap,checkLabel,referral,note,submit,resultLine);
+   card.append(form);host.append(card);
+  });
+ }catch(error){
+  host.replaceChildren();const p=document.createElement('p');p.className='pf-result';p.textContent=error.message||'The restricted reviewer queue is unavailable.';host.append(p);
+ }
+}
+$('pfRefreshReviewQueue')?.addEventListener('click',loadPhoneRecoveryReviewQueue);
+
 $('pfRegisterForm')?.addEventListener('submit',async event=>{
  event.preventDefault();
  const status=$('pfRegisterStatus'),button=$('pfRegisterButton');
