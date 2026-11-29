@@ -44,7 +44,7 @@ An IMEI identifies a device; it does not itself contain GPS coordinates. IDRIS m
 - [ ] Confirm a signed-out visitor cannot create or retrieve a private case.
 - [ ] Re-test the enrolled Android companion on the owner's device with location permission, visible notification and internet access.
 - [ ] Confirm a fresh report updates its timestamp, and an old report remains clearly labelled stale.
-- [ ] Test the last-known-location map link and the stop/remove controls.
+- [ ] Test the last-known-location map link and the stop/remove controls. A staging-only owner map test page is available at https://idrisfolajuwon-bot.github.io/ID-RESCUE/tests/staging-owner-location-map.html; it authenticates against staging and asks the owner-scoped Phone Finder endpoint for the last report. It refreshes every 20 seconds as a fallback, not as instant push.
 - [ ] Record any bugs with screenshots that do not expose coordinates, phone numbers, IMEIs or account details.
 
 **Manual test required:** the owner must perform the sign-in and phone-companion checks on the actual device. The project maintainer cannot safely impersonate the owner's browser session or physically test the phone from the server.
