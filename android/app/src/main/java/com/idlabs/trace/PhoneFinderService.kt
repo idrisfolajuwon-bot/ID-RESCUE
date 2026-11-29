@@ -43,7 +43,7 @@ class PhoneFinderService : Service(), LocationListener {
         private const val CHANNEL_ID = "phone_finder_location"
         private const val NOTIFICATION_ID = 4812
         private const val PREFS = "phone_finder_secure"
-        private const val API_URL = "https://fgkylbebokqcviqcbmoi.supabase.co/functions/v1/phone-finder"
+        private val API_URL = BuildConfig.PHONE_FINDER_API_URL
         private const val INTERVAL_MS = 5 * 60 * 1000L
         private const val MIN_DISTANCE_M = 100f
     }
