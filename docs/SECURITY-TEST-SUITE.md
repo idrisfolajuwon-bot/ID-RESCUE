@@ -19,7 +19,7 @@ The `phone-finder` Edge Function manually validates user bearer tokens with Supa
 | CASE-03 | Account B lists cases after A creates one | Account B | A's case is absent |
 | CASE-04 | Account B attempts to retrieve A's device location using A's device ID | Account B | HTTP 404; no location returned |
 | CASE-05 | Submit malformed or future last-seen timestamp | Account A | HTTP 400; no case created |
-| CASE-06 | Submit more than three cases within 24 hours | Account A | Fourth request receives HTTP 429 |
+| CASE-06 | Submit more than three cases within 24 hours, including simultaneous requests | Account A | First three requests succeed; later requests receive HTTP 429; never more than three rows are created |
 | REVIEW-01 | Ordinary account calls `review_list_cases` | Account A, no reviewer role | HTTP 403 |
 | REVIEW-02 | Ordinary account calls `review_case` | Account A, no reviewer role | HTTP 403 |
 | REVIEW-03 | Reviewer attempts ownership verification without approved evidence confirmation | Reviewer test account | HTTP 400; no decision applied |
@@ -47,8 +47,8 @@ The `phone-finder` Edge Function manually validates user bearer tokens with Supa
 
 ## Important review notes from source inspection
 
-- **Rate-limit concurrency:** case intake currently counts a user's cases from the last 24 hours and then inserts a new row. Two simultaneous requests could both pass the count before either insert completes. The three-per-24-hour rule should eventually be enforced atomically in a database function/transaction or equivalent server-side locking mechanism. Do not treat the current count-then-insert sequence as a concurrency-proof limit.
-- **Live integration coverage:** this repository does not currently include a staging test harness or safe test credentials. The matrix above is a test specification, not evidence that the live endpoint has passed these tests.
+- **Rate-limit concurrency fix deployed:** case intake now calls `create_phone_recovery_case_limited`, which takes a transaction-scoped advisory lock per account, counts the previous 24 hours, and inserts within the same database transaction. The function uses a fixed empty search path and is executable only by `service_role`; `anon` and `authenticated` cannot call it. The migration source is recorded at `supabase/migrations/20261129000000_atomic_phone_recovery_case_limit.sql`.
+- **Live integration coverage:** the deployed function and its grants were inspected successfully. An attempted rollback-only database test using a random UUID was blocked by the required owner foreign key (a real Auth-backed user is needed). No test case was created. The full concurrency test still requires a dedicated staging project and fictional Auth accounts; the matrix is a test specification, not evidence that the live endpoint has passed.
 - **Carrier boundary:** keep `CARRIER_REFERRAL_ENABLED = false` until a written operator agreement, legal/privacy review, and an approved tested integration exist.
 - **Other app modules:** do not change ChatDun SECURITY DEFINER functions as part of this suite; they require a separate review of their own authorization rules.
 
