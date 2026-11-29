@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/idris-find-complete-recovery-blueprint
     paths:
       - 'android/**'
       - 'tests/staging-owner-location-map.html'
