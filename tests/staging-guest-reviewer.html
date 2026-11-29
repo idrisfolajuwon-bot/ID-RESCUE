@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080d19">
+<title>IDRIS FIND · Guest Review Staging</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui;background:#080d19;color:#eef4ff}*{box-sizing:border-box}
+body{max-width:900px;margin:auto;padding:22px 14px 50px;background:radial-gradient(ellipse at 85% 0,#243a66,transparent 42%),#080d19}
+h1{font-size:clamp(27px,6vw,38px);margin:5px 0}.eyebrow{color:#68f0d1;font-size:11px;letter-spacing:2px;font-weight:800}
+p{color:#aebed5;line-height:1.6}.card{background:#111d30;border:1px solid #2b405f;border-radius:17px;padding:17px;margin:15px 0}
+.warning{border-color:#765c31;background:#2a2318;color:#f4dba7}.warning p{color:#f0d9aa}
+label{display:block;color:#cbd8ec;font-size:12px;font-weight:700;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border-radius:11px;border:1px solid #344b6b;background:#091424;color:#f4f7ff;font:inherit}
+button{border:0;border-radius:10px;padding:10px 13px;background:linear-gradient(100deg,#68f0d1,#a6c5ff);color:#07131d;font-weight:850;font-size:12px;cursor:pointer}
+button.secondary{background:#1c2d48;color:#e8f0ff;border:1px solid #3c5577}button.danger{background:#35202a;color:#ffd8dd;border:1px solid #764653}
+button:disabled{opacity:.5;cursor:wait}.hidden{display:none!important}
+.result{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #365174;background:#091424;border-radius:12px;padding:12px;margin-top:12px;font-size:12px;line-height:1.7}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.case{border:1px solid #304967;background:#0d192b;border-radius:14px;padding:15px;margin:12px 0}
+.case h3{font-size:15px;margin:0 0 6px;overflow-wrap:anywhere}.meta{font-size:11px;color:#b6c6dc;line-height:1.8}
+.pill{display:inline-block;border:1px solid #536985;border-radius:30px;padding:3px 8px;font-size:10px;margin:2px 4px 2px 0}
+.timeline{border-left:2px solid #35516e;margin:12px 0 0 4px;padding-left:12px}
+.event{font-size:11px;color:#aebed5;margin:9px 0;line-height:1.5}.event b{color:#eaf3ff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.actions button{flex:1 1 135px}
+.confirm{display:flex;align-items:flex-start;gap:8px;font-weight:500;line-height:1.4}.confirm input{width:auto;margin-top:3px}
+a{color:#9fc0ff}
+footer{text-align:center;color:#6f85a4;font-size:10px;letter-spacing:1.5px;padding:18px}
+@media(max-width:520px){.card{padding:14px}.actions button{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="eyebrow">I D LABS · IDRIS FIND · STAGING</div>
+<div class="top"><div><h1>Guest case review</h1><p>Restricted review workspace for an authorised adult reviewer. This page is not a phone-location service.</p></div><button class="secondary hidden" id="signOut" type="button">Sign out</button></div>
+<div class="card warning"><strong>STAGING ONLY — ADULT REVIEWER ACCOUNT REQUIRED</strong>
+<p>Use synthetic test cases only. Never enter real customer information, upload identity documents, or process a real lost-phone claim here. This screen does not reveal phone/email contact details or IMEI, does not display a map, and cannot contact a carrier.</p></div>
+<section class="card" id="loginCard">
+<h2>Reviewer sign-in</h2><p class="meta">Sign in with a dedicated staging account that a project administrator has already authorised using trusted app metadata. Do not share the password or ask the young project developer to handle it.</p>
+<form id="loginForm">
+<label for="email">Adult reviewer account email</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<div class="actions"><button id="loginButton" type="submit">Sign in to reviewer workspace</button></div>
+</form><div id="loginResult" class="result" aria-live="polite">Not signed in.</div>
+</section>
+<section class="card hidden" id="queueCard">
+<div class="top"><div><h2>Guest recovery queue</h2><p class="meta">Only authorised reviewers can load this list. Contact details, IMEI and recovery secrets are intentionally excluded.</p></div><button class="secondary" id="refresh" type="button">Refresh queue</button></div>
+<div id="queueResult" class="result" aria-live="polite">No queue loaded.</div>
+<div id="cases"></div>
+</section>
+<footer>I D LABS · STAGING ONLY · CARRIER REFERRAL DISABLED</footer>
+<script type="module">
+const PROJECT_URL="https://umrbqpncigoybiqooiwz.supabase.co";
+const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtcmJxcG5jaWdveWJpcW9vaXd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDgyMTMsImV4cCI6MjExMTUyNDIxM30.Zg_aWnGx2jH_WlMvkbSXaTDU0UVbHnXwk7LYXMsgNrI";
+const API=PROJECT_URL+"/functions/v1/phone-finder";
+const $=id=>document.getElementById(id);
+let client=null;
+async function getClient(){
+  if(!client){
+    const mod=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm");
+    client=mod.createClient(PROJECT_URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  }
+  return client;
+}
+async function api(action,extra={}){
+  const c=await getClient();
+  const {data,error}=await c.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error||!token)throw new Error("Please sign in with the authorised staging reviewer account.");
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,"Authorization":"Bearer "+token},body:JSON.stringify({action,...extra}),cache:"no-store"});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok||!body.ok)throw new Error(body.error||"Request failed (HTTP "+response.status+").");
+  return body;
+}
+function el(tag,className,text){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=String(text);
+  return node;
+}
+function eventLabel(name){
+  return ({review_started:"Review started",information_requested:"More information requested",ownership_verified:"Test ownership verified",ownership_rejected:"Test ownership rejected",closed:"Case closed"})[name]||name;
+}
+function renderCases(items){
+  const holder=$("cases");holder.replaceChildren();
+  if(!items.length){holder.append(el("p","meta","There are no guest cases in the staging queue."));return;}
+  for(const item of items){
+    const card=el("article","case");
+    card.append(el("h3","",item.case_reference));
+    const badges=el("div");
+    badges.append(el("span","pill","Status: "+item.status),el("span","pill","Ownership: "+item.ownership_status));
+    card.append(badges);
+    card.append(el("div","meta","Test device: "+item.brand+" "+item.model));
+    card.append(el("div","meta","Operator: "+item.network_operator+" · Area label: "+item.last_seen_area));
+    card.append(el("div","meta","Last seen entered: "+new Date(item.last_seen_at).toLocaleString()+" · Case created: "+new Date(item.created_at).toLocaleString()));
+    const events=el("div","timeline");
+    if(item.events?.length){
+      for(const ev of item.events){
+        const line=el("div","event");
+        line.append(el("b","",eventLabel(ev.event_type)+" · "+new Date(ev.created_at).toLocaleString()));
+        line.append(document.createTextNode("\n"+ev.public_message));
+        events.append(line);
+      }
+    }else{
+      events.append(el("div","event","No reviewer actions recorded yet."));
+    }
+    card.append(events);
+    const actions=el("div","actions");
+    const run=async(decision,extra={})=>{
+      const buttons=[...actions.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);
+      $("queueResult").textContent="Saving review action…";
+      try{
+        await api("review_guest_case",{case_reference:item.case_reference,decision,...extra});
+        $("queueResult").textContent="Review action recorded in the audit trail.";
+        await loadQueue();
+      }catch(err){$("queueResult").textContent=err.message;buttons.forEach(b=>b.disabled=false);}
+    };
+    const addButton=(label,cls,fn)=>{
+      const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);actions.append(b);return b;
+    };
+    if(["submitted","more_information_needed"].includes(item.status))
+      addButton("Start review","",()=>run("start_review"));
+    if(["submitted","under_review"].includes(item.status))
+      addButton("Request more information","secondary",()=>run("request_information"));
+    if(item.status==="under_review"&&item.ownership_status==="unverified"){
+      const evidence=el("select");evidence.setAttribute("aria-label","Synthetic evidence category");
+      [["","Choose test evidence category"],["purchase_receipt","Purchase receipt (test)"],["carrier_account_record","Carrier account record (test)"],["manufacturer_record","Manufacturer record (test)"],["official_report","Official report (test)"],["other_authorized_record","Other authorised record (test)"]].forEach(([v,t])=>{const o=el("option","",t);o.value=v;evidence.append(o)});
+      evidence.style.maxWidth="100%";actions.append(evidence);
+      const label=el("label","confirm");const check=el("input");check.type="checkbox";
+      label.append(check,document.createTextNode(" I checked synthetic test evidence only. No real document is being reviewed."));
+      actions.append(label);
+      addButton("Verify test ownership","",()=>run("verify_ownership",{evidence_type:evidence.value,evidence_checked:check.checked}));
+      addButton("Reject test ownership","danger",()=>run("reject_ownership",{evidence_type:evidence.value,evidence_checked:check.checked}));
+    }
+    if(item.status!=="closed")addButton("Close case","secondary",()=>run("close"));
+    card.append(actions);holder.append(card);
+  }
+}
+async function loadQueue(){
+  $("refresh").disabled=true;$("queueResult").textContent="Loading authorised guest cases…";
+  try{
+    const result=await api("review_list_guest_cases");
+    $("loginCard").classList.add("hidden");$("queueCard").classList.remove("hidden");$("signOut").classList.remove("hidden");
+    renderCases(result.cases||[]);
+    $("queueResult").textContent=(result.cases||[]).length+" staging guest case(s) loaded. Carrier referral remains disabled.";
+  }catch(err){
+    $("queueCard").classList.add("hidden");$("loginResult").textContent=err.message;
+    if(err.message.toLowerCase().includes("not authorized"))$("loginResult").textContent="This signed-in staging account has no reviewer permission. Ask the adult project administrator to authorise the separate reviewer account.";
+  }finally{$("refresh").disabled=false;}
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("loginButton").disabled=true;$("loginResult").textContent="Signing in securely…";
+  try{
+    const c=await getClient();
+    const {error}=await c.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    $("password").value="";
+    if(error)throw error;
+    await loadQueue();
+  }catch(err){$("loginResult").textContent=err.message||"Sign-in failed.";}
+  finally{$("loginButton").disabled=false;}
+});
+$("refresh").addEventListener("click",loadQueue);
+$("signOut").addEventListener("click",async()=>{
+  try{const c=await getClient();await c.auth.signOut();}catch{}
+  $("queueCard").classList.add("hidden");$("signOut").classList.add("hidden");$("loginCard").classList.remove("hidden");$("loginResult").textContent="Signed out.";
+});
+</script>
+</body>
+</html>

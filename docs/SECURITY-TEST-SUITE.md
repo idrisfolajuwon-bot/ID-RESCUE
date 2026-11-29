@@ -113,3 +113,29 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - A single fictional staging device was created for the first of the two disposable test accounts. No real device identifiers or personal location data were used.
 - The browser test does not request GPS or send location reports. It tests that another account cannot read/enroll the device, that an unknown device credential cannot pause it, and that a revoked credential is rejected.
 - **Not executed yet:** the test page is committed; the owner/guardian must run it with the two disposable staging accounts. The final revoke step intentionally leaves the dummy device revoked.
+
+
+## Guest case review additions — 2026-11-29
+
+| ID | Scenario | Test identity | Expected result |
+|---|---|---|---|
+| GUEST-REVIEW-01 | Anonymous caller requests the guest reviewer queue | Anonymous | HTTP 401; no case data returned |
+| GUEST-REVIEW-02 | Signed-in account without trusted reviewer app metadata requests the queue | Ordinary staging account | HTTP 403 |
+| GUEST-REVIEW-03 | Authorised adult staging reviewer requests the queue | Reviewer account | Limited test fields only; no contact details, IMEI, recovery secret or map |
+| GUEST-REVIEW-04 | Reviewer attempts to verify or reject without evidence category and explicit confirmation | Reviewer account | HTTP 400/409; case state and audit trail unchanged |
+| GUEST-REVIEW-05 | Reviewer starts a synthetic guest case review | Reviewer account | HTTP 200; status becomes under_review and audit event is inserted atomically |
+| GUEST-REVIEW-06 | Reviewer records a synthetic ownership decision with category and confirmation | Reviewer account | Status and ownership state update; audit event created in same database transaction |
+| GUEST-REVIEW-07 | Guest checks status using both reference and recovery secret | Guest test | Safe status history returned; no private contact fields, actor ID, evidence files or secret returned |
+| GUEST-REVIEW-08 | Guest attempts status lookup using reference only or wrong secret | Guest test | HTTP 400/404; no case details returned |
+
+### Guest review implementation and database verification — 2026-11-29
+
+- Added a separate staging guest-review route guarded by a valid Supabase Auth session and trusted `app_metadata.phone_recovery_reviewer === true`.
+- Guest review queue results intentionally omit owner name, email, phone number, IMEI, recovery secret and coordinates.
+- Added `phone_recovery_guest_case_events` with RLS enabled, no client policies and no direct privileges for `anon` or `authenticated`.
+- Added `apply_phone_recovery_guest_review`, executable only by `service_role`. It locks the case, enforces allowed state transitions, requires an evidence category plus an explicit reviewer check for ownership decisions, updates the case and inserts the audit event in one transaction.
+- Public status lookup now returns only the fixed, non-sensitive reviewer messages and status history. It still requires both the case reference and recovery secret.
+- **Database rollback test passed:** a synthetic row progressed through `submitted → under_review → ownership_verified`; two audit events were confirmed. A second rollback-only check confirms missing evidence is rejected without changing the case or adding an event. Test row was rolled back and not retained.
+- **Privileges check passed:** RLS is enabled on both guest tables; `anon` and `authenticated` have no SELECT privileges on either; neither role can execute the review RPC; `service_role` can execute it.
+- **Not yet runtime verified:** the browser reviewer login/list/actions have not been run using a separately authorised adult staging account. That account must be created and assigned trusted app metadata by an adult project administrator before browser testing.
+- The Supabase advisor's RLS-enabled/no-policy INFO notices on backend-only tables are intentional in this design; direct client access is deliberately revoked. Auth leaked-password protection remains a separate project-level warning and is not claimed as resolved.
