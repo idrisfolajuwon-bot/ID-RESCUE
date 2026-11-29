@@ -2665,6 +2665,11 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <div class="module-title-wrap"><h3>AI Eyes</h3><p>Explore an image and ask questions about what it contains.</p></div>
     <div class="module-bottom"><span>VISUAL UNDERSTANDING</span><b>06</b></div>
    </button>
+   <button class="studio-module studio-module-featured" data-go="phonefinder">
+    <div class="module-top"><span>08 / PROTECT</span><span class="module-open">OPEN PHONE FINDER ↗</span></div>
+    <div class="module-title-wrap"><h3>IDRIS FIND · Phone Finder</h3><p>Prepare your own phone before loss, manage owner-controlled recovery reports and follow private case progress.</p></div>
+    <div class="module-bottom"><span>DEVICE PROTECTION · OWNER CONTROLLED</span><b>08</b></div>
+   </button>
   </div>
 
   <div class="studio-record">
@@ -3082,7 +3087,20 @@ let supabaseClient=null,authMode='login';
 async function initAuth(){
  const gate=$('authGate'),shell=document.querySelector('.shell');
  const showAuth=()=>{gate.hidden=false;shell.style.visibility='hidden'};
- const showApp=()=>{gate.hidden=true;shell.style.visibility='visible'};
+ let requestedPageApplied=false;
+ const showApp=()=>{
+  gate.hidden=true;shell.style.visibility='visible';
+  if(requestedPageApplied)return;
+  const requestedPage=new URLSearchParams(window.location.search).get('page');
+  const requestedSection=document.getElementById(requestedPage);
+  if(requestedSection&&requestedSection.classList.contains('page')){
+   requestedPageApplied=true;
+   go(requestedPage);
+   const cleanUrl=new URL(window.location.href);
+   cleanUrl.searchParams.delete('page');
+   history.replaceState(history.state,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+  }
+ };
  const err=t=>{$('authError').textContent=t||''};
  const paint=()=>{
   const signup=authMode==='signup',reset=authMode==='reset';
@@ -3115,9 +3133,9 @@ async function initAuth(){
    const client=await loadClient();let result;
    if(authMode==='signup'){
     if(password.length<8)throw new Error('Use at least 8 characters for your password.');
-    result=await client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname}});
+    result=await client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname+location.search}});
    }else if(authMode==='reset'){
-    result=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    result=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+location.search});
    }else result=await client.auth.signInWithPassword({email,password});
    if(result.error)throw result.error;
    if(authMode==='signup'&&!result.data.session)err('Account created. Check your email to verify it, then sign in.');
@@ -3128,7 +3146,7 @@ async function initAuth(){
  });
  $('authGoogle').onclick=async()=>{
   err('');
-  try{const client=await loadClient();const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}catch(ex){err(ex.message||'Google sign-in is not available yet.')}
+  try{const client=await loadClient();const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});if(error)throw error}catch(ex){err(ex.message||'Google sign-in is not available yet.')}
  };
  try{
   const client=await loadClient();
@@ -4327,6 +4345,7 @@ window.addEventListener('pagehide',stopCamera);
 <nav class="idris-bottom-nav" aria-label="Quick navigation">
  <button class="active" data-go="chat"><span>◌</span>Chat</button>
  <button data-go="explore"><span>⌕</span>Explore</button>
+ <button data-go="phonefinder" aria-label="Open Phone Finder"><span>⌖</span>Finder</button>
  <button data-go="vault"><span>▤</span>Library</button>
  <button data-go="about"><span>⚙</span>Settings</button>
 </nav>
