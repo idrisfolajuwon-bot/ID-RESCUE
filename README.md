@@ -1,6 +1,6 @@
 # IDRIS AI STUDIO
 
-**IDRIS AI STUDIO** is an independent AI workspace developed under **I D LABS**. It brings an AI chat assistant and creative tools together in one online studio.
+**IDRIS AI STUDIO** is an independent AI workspace developed under **I D LABS**. It brings AI chat, creative tools and the built-in **IDRIS FIND / Phone Finder** device-protection workspace together in one Studio.
 
 ## Official links
 
@@ -9,6 +9,7 @@
 
 - **Project overview:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/idris-ai-studio/
 - **Open the studio:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/
+- **Open Phone Finder directly:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/?page=phonefinder
 - **Android app information:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/download/
 - **Machine-readable project guide:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/llms.txt
 
@@ -25,6 +26,7 @@ IDRIS AI STUDIO is a web-based AI workspace. Its tools include:
 - **Creation Vault** — keep a browser-based collection of creative work.
 - **Research Desk** — organize research notes and source material.
 - **Studio Guide** — learn about the workspace and its tools.
+- **IDRIS FIND / Phone Finder** — available inside the Studio under **Protect**; manage a pre-enrolled device's owner-controlled reports and follow private recovery-case status.
 - **Video Lab** — storyboard and plan video ideas; it does not render finished videos itself.
 
 Some features depend on internet access, compatible browsers and connected service availability. Feature availability may change.
@@ -56,7 +58,7 @@ No. IDRIS AI STUDIO is a separate independent project. It is not ChatGPT and is 
 It is developed under the I D LABS identity.
 
 ### Where can I use it?
-Visit the official project overview or open the web studio using the links above.
+Visit the official project overview or open the web studio using the links above. Inside the Studio, choose **Protect → Phone Finder**, or use the direct Phone Finder link to open that workspace after signing in.
 
 ### Does it support documents and voice?
 It supports text extraction from supported PDF and Word DOCX files, and voice conversations in compatible browsers.
