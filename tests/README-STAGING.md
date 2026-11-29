@@ -32,6 +32,7 @@ The URL host and project ref must match exactly. The runner refuses the known pr
 
 ## Expected checks
 
+- The Studio origin's browser preflight returns HTTP 204 and allows `authorization`, `apikey`, `content-type`, and `x-client-info` headers.
 - Anonymous and invalid-token case creation return HTTP 401.
 - Account A can create three dummy cases; its fourth within 24 hours returns HTTP 429.
 - Account B's case list does not contain Account A's case references.
