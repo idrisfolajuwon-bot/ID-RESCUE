@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101f">
+<title>IDRIS FIND — Staging Owner Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{color-scheme:dark;--bg:#07101f;--panel:#101d31;--line:#29405f;--text:#edf5ff;--muted:#9bb0cc;--mint:#73f0d3;--blue:#8fb8ff;--warn:#f3d28d;--bad:#ff9cab}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b385e 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:760px;margin:auto;padding:22px 15px 50px}.brand{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand strong{letter-spacing:2px}.pill{font-size:11px;border:1px solid #69582f;color:var(--warn);border-radius:30px;padding:5px 9px}.hero{padding:28px 0 18px}.eyebrow{color:var(--mint);font-size:10px;letter-spacing:2px;font-weight:800}.hero h1{font-size:clamp(30px,8vw,48px);line-height:1.05;margin:8px 0}.muted{color:var(--muted)}.panel{background:#101d31ed;border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0}.field{display:grid;gap:6px;margin:12px 0}label{font-size:12px;color:var(--muted)}input{width:100%;border:1px solid #355172;border-radius:10px;background:#091527;color:var(--text);padding:13px;font:inherit}button{border:0;border-radius:11px;padding:12px 15px;background:linear-gradient(100deg,var(--mint),#a8c9ff);color:#07131d;font-weight:850;font-size:13px;width:100%;margin-top:8px}button.secondary{background:#1a2c46;color:var(--text);border:1px solid #355172}.row{display:flex;gap:10px;align-items:center}.row button{width:auto;flex:1}.status{font-size:12px;padding:10px 12px;border-radius:10px;background:#0b1729;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}.status.good{color:#a5f3d7}.status.warn{color:var(--warn)}#map{height:360px;border-radius:14px;border:1px solid #355172;background:#0b1729;overflow:hidden}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.meta div{background:#0b1729;border:1px solid #253b59;border-radius:11px;padding:11px}.meta small{display:block;color:var(--muted);font-size:10px}.meta b{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.hidden{display:none!important}.note{font-size:11px;color:var(--muted);line-height:1.7}.footer{font-size:10px;color:#8297b4;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><strong>IDRIS FIND</strong><span class="pill">STAGING ONLY</span></div>
+  <header class="hero"><div class="eyebrow">OWNER-ONLY LOCATION VIEW</div><h1>Last reported<br><span style="color:var(--mint)">location.</span></h1><p class="muted">A staging map for checking a location report belonging to the signed-in device owner. It does not locate phones by IMEI or phone number.</p></header>
+
+  <section class="panel" id="loginPanel">
+    <h2>Sign in to staging</h2>
+    <p class="note">Use a staging test account only. Do not enter production credentials here. Your password is sent directly to the staging authentication service and is not stored by this page.</p>
+    <div class="field"><label for="email">Staging account email</label><input id="email" type="email" autocomplete="username" placeholder="test account email"></div>
+    <div class="field"><label for="password">Staging account password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+    <button id="signIn">Sign in</button>
+    <div id="loginStatus" class="status" role="status">Not signed in.</div>
+  </section>
+
+  <section class="panel hidden" id="devicePanel">
+    <div class="field"><label for="deviceId">Staging test device ID</label><input id="deviceId" value="b7c5c8a2-3e61-4c2f-9a31-8d9c6a4f102e" autocomplete="off"></div>
+    <div class="row"><button id="refresh">Refresh location</button><button id="signOut" class="secondary">Sign out</button></div>
+    <div id="resultStatus" class="status" role="status">Waiting for an owner-authorised location report.</div>
+  </section>
+
+  <section class="panel hidden" id="locationPanel">
+    <h2 id="deviceTitle">Device location</h2>
+    <div id="map" aria-label="Map showing the last reported device location"></div>
+    <div class="meta">
+      <div><small>Last report received</small><b id="reportedAt">—</b></div>
+      <div><small>Reported accuracy</small><b id="accuracy">—</b></div>
+      <div><small>Device status</small><b id="deviceStatus">—</b></div>
+      <div><small>Freshness</small><b id="freshness">—</b></div>
+    </div>
+  </section>
+  <p class="note">Privacy: the server checks that the signed-in account owns this device before returning its location. A second account should receive no location. No location is generated when no report exists. This page refreshes every 20 seconds while open; that is a fallback, not instant push delivery.</p>
+  <div class="footer">I D LABS · TEST DATA ONLY · CARRIER REFERRAL DISABLED</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://umrbqpncigoybiqooiwz.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_Y1YbeS6U0SnQXjaeDYKtoQ_g9Gltwo";
+  const API = SUPABASE_URL + "/functions/v1/phone-finder";
+  const $ = id => document.getElementById(id);
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  });
+  let map = null, marker = null, accuracyCircle = null, pollHandle = null, busy = false;
+
+  function status(id, message, kind="") {
+    $(id).textContent = message;
+    $(id).className = "status" + (kind ? " " + kind : "");
+  }
+  async function sessionToken() {
+    const {data,error} = await client.auth.getSession();
+    if(error || !data.session) return null;
+    return data.session.access_token;
+  }
+  async function callLocation() {
+    if(busy) return;
+    busy = true;
+    try {
+      const token = await sessionToken();
+      if(!token) {
+        stopPolling();
+        $("loginPanel").classList.remove("hidden");
+        $("devicePanel").classList.add("hidden");
+        $("locationPanel").classList.add("hidden");
+        status("loginStatus","Session expired. Sign in again.","warn");
+        return;
+      }
+      const id = $("deviceId").value.trim();
+      if(!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Enter a valid staging device ID.");
+      const response = await fetch(API, {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"apikey":SUPABASE_KEY},
+        body:JSON.stringify({action:"location",device_id:id}),
+        cache:"no-store"
+      });
+      const data = await response.json().catch(()=>({}));
+      if(!response.ok) {
+        $("locationPanel").classList.add("hidden");
+        throw new Error(response.status===404 ? "This device is not registered to the signed-in account." : response.status===409 ? "Recovery has been revoked for this device." : (data.error || "Location request failed."));
+      }
+      if(!data.location) {
+        $("locationPanel").classList.add("hidden");
+        status("resultStatus","No location report has been received yet. The map will appear only after an authorised device report arrives.","warn");
+        return;
+      }
+      const loc = data.location;
+      const lat = Number(loc.latitude), lon = Number(loc.longitude);
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180) throw new Error("The server returned invalid location data.");
+      $("locationPanel").classList.remove("hidden");
+      $("deviceTitle").textContent = (data.device.nickname || "Your device") + " · Last reported location";
+      $("reportedAt").textContent = new Date(loc.reported_at).toLocaleString();
+      $("accuracy").textContent = loc.accuracy_m == null ? "Not provided" : "±" + Math.round(Number(loc.accuracy_m)) + " m";
+      $("deviceStatus").textContent = data.device.status || "Unknown";
+      const ageMinutes = Math.max(0,(Date.now()-new Date(loc.reported_at).getTime())/60000);
+      $("freshness").textContent = ageMinutes > 15 ? "Older report — may be stale" : "Recent report";
+      if(!map) {
+        map = L.map("map",{scrollWheelZoom:false}).setView([lat,lon],15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+          maxZoom:19,attribution:"&copy; OpenStreetMap contributors"
+        }).addTo(map);
+      }
+      const point=[lat,lon];
+      if(!marker) marker=L.marker(point).addTo(map);
+      else marker.setLatLng(point);
+      if(!accuracyCircle) accuracyCircle=L.circle(point,{radius:Math.max(0,Number(loc.accuracy_m)||0),color:"#168b77",fillOpacity:.12}).addTo(map);
+      else accuracyCircle.setLatLng(point).setRadius(Math.max(0,Number(loc.accuracy_m)||0));
+      map.setView(point,15);
+      status("resultStatus","Location loaded from an owner-authorised staging report. Refreshes every 20 seconds while this page is open.","good");
+    } catch(error) {
+      status("resultStatus",error.message || "Could not load the location.","warn");
+    } finally { busy=false; }
+  }
+  function startPolling(){ stopPolling(); callLocation(); pollHandle=setInterval(callLocation,20000); }
+  function stopPolling(){ if(pollHandle){clearInterval(pollHandle);pollHandle=null;} }
+  $("signIn").addEventListener("click",async()=>{
+    $("signIn").disabled=true;
+    status("loginStatus","Signing in to staging…");
+    try{
+      const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+      if(error) throw error;
+      $("password").value="";
+      $("loginPanel").classList.add("hidden");
+      $("devicePanel").classList.remove("hidden");
+      status("loginStatus","Signed in.");
+      startPolling();
+    }catch(error){status("loginStatus",error.message||"Sign-in failed.","warn");}
+    finally{$("signIn").disabled=false;}
+  });
+  $("refresh").addEventListener("click",callLocation);
+  $("deviceId").addEventListener("change",callLocation);
+  $("signOut").addEventListener("click",async()=>{
+    stopPolling(); await client.auth.signOut();
+    $("loginPanel").classList.remove("hidden"); $("devicePanel").classList.add("hidden"); $("locationPanel").classList.add("hidden");
+    status("loginStatus","Signed out.");
+  });
+  client.auth.onAuthStateChange((_event,session)=>{
+    if(session){$("loginPanel").classList.add("hidden");$("devicePanel").classList.remove("hidden");startPolling();}
+    else stopPolling();
+  });
+})();
+</script>
+</body>
+</html>
