@@ -74,6 +74,22 @@ function dummyCase(i) {
 }
 
 try {
+  const preflight = await fetch(endpoint, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://idrisfolajuwon-bot.github.io",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, apikey, content-type, x-client-info",
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const allowedHeaders = (preflight.headers.get("access-control-allow-headers") || "").toLowerCase();
+  const corsOk = preflight.status === 204 &&
+    ["authorization", "apikey", "content-type", "x-client-info"].every((header) => allowedHeaders.includes(header));
+  record("CORS-01 Studio browser preflight headers allowed", corsOk,
+    `HTTP ${preflight.status}; allowed headers: ${allowedHeaders || "(none)"}`);
+  assert.ok(corsOk, "Studio browser preflight did not allow all required headers.");
+
   const anonymous = await call("create_case", null, dummyCase("ANON"));
   record("AUTH-01 anonymous create rejected", anonymous.status === 401, `HTTP ${anonymous.status}`);
   assert.equal(anonymous.status, 401);
