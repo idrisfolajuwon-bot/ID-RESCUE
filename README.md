@@ -4,6 +4,9 @@
 
 ## Official links
 
+- **Product roadmap:** https://github.com/idrisfolajuwon-bot/ID-RESCUE/blob/main/docs/ROADMAP.md
+- **IDRIS FIND telecom concept note:** https://github.com/idrisfolajuwon-bot/ID-RESCUE/blob/main/docs/IDRIS-FIND-TELECOM-PARTNERSHIP-CONCEPT-NOTE.md
+
 - **Project overview:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/idris-ai-studio/
 - **Open the studio:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/
 - **Android app information:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/download/
