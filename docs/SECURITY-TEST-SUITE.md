@@ -55,3 +55,32 @@ The `phone-finder` Edge Function manually validates user bearer tokens with Supa
 ## Release gate
 
 Do not describe IDRIS FIND as security-tested until the staging suite has been executed and results recorded. A passing suite does not establish carrier access, locate an unregistered phone, or guarantee phone recovery.
+
+## Security advisor triage — 2026-11-29
+
+The latest Supabase security advisor reports five authenticated-executable SECURITY DEFINER functions in the separate ChatDun module and one Auth configuration warning. These were reviewed by source inspection; they are not IDRIS FIND case-handling functions.
+
+### ChatDun RPC review (static inspection only)
+
+The five public RPCs are intended signed-in user actions, so authenticated execution is part of their current app contract. Each function obtains the actor from `auth.uid()`; none accepts an actor/user ID as the caller identity.
+
+- `chatdun_add_group_member`: checks that the caller is a group admin, confirms the group and target profile exist, rejects duplicate membership and either-direction blocks, then creates an invitation.
+- `chatdun_create_group`: requires a signed-in actor, validates the title and member count, filters the actor from the requested member list, checks selected profiles and block relationships, then creates the group with the caller as owner and invitations for others.
+- `chatdun_request_account_deletion`: writes or refreshes a deletion request only for the caller's own `auth.uid()`.
+- `chatdun_respond_group_invite`: locks a pending invitation addressed to the caller, checks block relationships before acceptance, and updates only that invitation.
+- `chatdun_set_group_admin`: checks the caller is a group admin, confirms the target is a member, and prevents changing the owner role.
+
+All five functions pin `search_path` to `pg_catalog` and use schema-qualified application table/function references. The private group-admin helper also derives the actor from `auth.uid()` and checks owner/admin membership.
+
+**Triage decision:** do not blindly revoke authenticated execution or switch these functions to SECURITY INVOKER; that could break the intended RPC flows or remove their required table privileges. Keep the advisor warning visible as a reviewed design exception for now. Before calling this fully cleared, verify the private schema is not exposed through the Data API, review the ChatDun client call sites and table grants/RLS, and run staging tests proving non-members/non-admins cannot perform the protected actions. This source review is not a substitute for those runtime tests.
+
+### Auth configuration warning
+
+- Supabase Auth leaked-password protection remains disabled. It is a project-level Auth setting, not a code change. Enable it through the Auth security settings after the project owner reviews the effect on sign-up/password changes. Do not claim this warning is fixed until the setting is enabled and rechecked.
+
+### Remaining release gates
+
+- IDRIS FIND's complete staging integration and concurrency suite is still pending.
+- The three RLS-enabled/no-policy notices on backend-only IDRIS FIND tables remain intentional only while direct client access is not granted and all access continues through the trusted Edge Function. Recheck grants and access paths if the architecture changes.
+- The ChatDun advisor warnings remain documented exceptions pending the additional checks above.
+
