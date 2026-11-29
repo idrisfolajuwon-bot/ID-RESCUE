@@ -84,3 +84,10 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - The three RLS-enabled/no-policy notices on backend-only IDRIS FIND tables remain intentional only while direct client access is not granted and all access continues through the trusted Edge Function. Recheck grants and access paths if the architecture changes.
 - The ChatDun advisor warnings remain documented exceptions pending the additional checks above.
 
+## Staging runner implementation — 2026-11-29
+
+- Added `tests/staging-phone-finder.mjs`, a dependency-free Node.js 18+ runner for anonymous/invalid authentication, private case listing, three-case rate limiting, and six-way concurrent submission checks.
+- Added `tests/README-STAGING.md` with environment setup, explicit disposable-staging confirmation, production-ref guard, expected outcomes and cleanup instructions.
+- The runner requires a separate staging project, two fictional Auth accounts and local environment variables. It refuses the known production project ref and does not accept credentials as command-line arguments.
+- **Not executed:** only the production Supabase project is currently connected. No staging project or fictional test accounts are available in the connected project list. The runner is committed but has not passed runtime tests.
+
