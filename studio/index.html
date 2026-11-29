@@ -3084,8 +3084,9 @@ const $=id=>document.getElementById(id), KEY='idris-ai-studio-v2';
 const API_URL='https://idris-ai-studio-api.idrisfolajuwon.workers.dev';
 const SUPABASE_URL='https://fgkylbebokqcviqcbmoi.supabase.co';
 const SUPABASE_KEY='sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj';
+const BRAIN_URL=SUPABASE_URL+'/functions/v1/idris-ai-brain';
 async function apiFetch(url,options={}){
- const path=String(url).startsWith(API_URL)?String(url).slice(API_URL.length):'';
+ const rawUrl=String(url),path=rawUrl.startsWith(API_URL)?rawUrl.slice(API_URL.length):rawUrl.startsWith(BRAIN_URL)?'/brain':'';
  const timeout=path==='/health'?12000:90000;
  let attempt=0;
  while(true){
@@ -3104,7 +3105,7 @@ async function apiFetch(url,options={}){
    }
    const response=await fetch(url,{...requestOptions,signal:controller.signal,cache:requestOptions.cache||'no-store'});
    clearTimeout(timer);
-   if(attempt===0&&path==='/chat'&&[429,502,503,504].includes(response.status)){
+   if(attempt===0&&(path==='/chat'||path==='/brain')&&[429,502,503,504].includes(response.status)){
     attempt++;
     await new Promise(resolve=>setTimeout(resolve,700));
     continue;
@@ -3996,7 +3997,7 @@ async function understandIntent(message){
   {role:'user',content:'Current message to understand: '+message}
  ];
  try{
-  const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:routerMessages})});
+  const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:routerMessages})});
   const data=await readApiJson(response);
   if(!response.ok||!data.reply)throw Error('router unavailable');
   const raw=String(data.reply).replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
@@ -4164,7 +4165,7 @@ function startIdrisVoiceMode(){
   chatMessages.push({role:'user',content:clean});addBubble('user',clean);
   try{
    const messages=[...buildLongTermMemoryContext(clean),...chatMessages.slice(-14)];
-   const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+   const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
    const data=await readApiJson(response);if(!response.ok||!data.reply)throw Error(data.error||'IDRIS could not respond.');
    const reply=String(data.reply);chatMessages.push({role:'assistant',content:reply});addBubble('assistant',reply,data.sources||[]);storeConversation();transcript.textContent=reply;
    session.speaking=true;setState('speaking');window.speechSynthesis.cancel();
@@ -4234,7 +4235,7 @@ $('sendToAI').onclick=async()=>{
    storeConversation();
   }else if(textFiles.length){
    const messagesForAI=[...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}];
-   const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
+   const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
    const decision=shouldUseIntentRouter(message)?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};
@@ -4253,7 +4254,7 @@ $('sendToAI').onclick=async()=>{
     chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification);storeConversation();
    }else{
     const messagesForAI=[...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}];
-    const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
+    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
     const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
    }
   }
