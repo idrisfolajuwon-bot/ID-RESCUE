@@ -90,4 +90,10 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - Added `tests/README-STAGING.md` with environment setup, explicit disposable-staging confirmation, production-ref guard, expected outcomes and cleanup instructions.
 - The runner requires a separate staging project, two fictional Auth accounts and local environment variables. It refuses the known production project ref and does not accept credentials as command-line arguments.
 - **Not executed:** only the production Supabase project is currently connected. No staging project or fictional test accounts are available in the connected project list. The runner is committed but has not passed runtime tests.
+## Edge Function browser preflight correction — 2026-11-29
+
+- Deployed `phone-finder` Edge Function version 11.
+- Added `apikey` and `x-client-info` to `Access-Control-Allow-Headers` alongside `Authorization` and `Content-Type`, so browser preflight can authorize the headers used by the Supabase client.
+- Verified the active function reports version 11 and the deployed source contains the updated CORS header.
+- This is a deployment verification, not a full browser end-to-end test. Confirm actual browser calls from the published Studio origin as part of staging acceptance.
 
