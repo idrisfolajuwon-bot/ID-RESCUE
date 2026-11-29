@@ -96,4 +96,4 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - Added `apikey` and `x-client-info` to `Access-Control-Allow-Headers` alongside `Authorization` and `Content-Type`, so browser preflight can authorize the headers used by the Supabase client.
 - Verified the active function reports version 11 and the deployed source contains the updated CORS header.
 - This is a deployment verification, not a full browser end-to-end test. Confirm actual browser calls from the published Studio origin as part of staging acceptance.
-
+- The staging runner now includes a browser CORS preflight check for the Studio origin and the `authorization`, `apikey`, `content-type`, and `x-client-info` request headers. This check is written but remains unexecuted until a disposable staging project is available.
