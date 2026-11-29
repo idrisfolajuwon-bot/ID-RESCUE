@@ -139,3 +139,13 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - **Privileges check passed:** RLS is enabled on both guest tables; `anon` and `authenticated` have no SELECT privileges on either; neither role can execute the review RPC; `service_role` can execute it.
 - **Not yet runtime verified:** the browser reviewer login/list/actions have not been run using a separately authorised adult staging account. That account must be created and assigned trusted app metadata by an adult project administrator before browser testing.
 - The Supabase advisor's RLS-enabled/no-policy INFO notices on backend-only tables are intentional in this design; direct client access is deliberately revoked. Auth leaked-password protection remains a separate project-level warning and is not claimed as resolved.
+
+
+## Reviewer-role assignment hardening — 2026-11-29
+
+- Removed the `appoint_adult_reviewer` action from both production and staging `phone-finder` Edge Functions.
+- Removed the fixed reviewer email and self-service appointment control from `studio/founder.html`.
+- Production `phone-finder` is now version 12; staging `phone-finder` is now version 7.
+- Reviewer access must be assigned by a parent/guardian or authorised adult project administrator through a trusted administrator-controlled Auth app-metadata process, after the adult explicitly accepts the role.
+- The public Founder Console is not a role-administration surface. Founder access alone cannot appoint a reviewer.
+- The staging database currently has zero accounts with the guest reviewer flag. Browser reviewer end-to-end acceptance remains pending adult-led setup; no account has been appointed.
