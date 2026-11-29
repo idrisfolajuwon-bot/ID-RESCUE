@@ -26,6 +26,17 @@ IDRIS AI STUDIO is a web-based AI workspace. Its tools include:
 
 Some features depend on internet access, compatible browsers and connected service availability. Feature availability may change.
 
+## IDRIS FIND — phone recovery
+
+IDRIS FIND includes two different workflows:
+
+- **Registered-device recovery:** an Android companion can send a consent-based location report only after that device has been paired in advance, granted the required permissions, and has power and internet access. Reports are last-known reports, not guaranteed live tracking.
+- **Unregistered-phone case intake:** a signed-in user can create a private case with the phone brand, model, approximate last-seen area and time. The tracker records review progress; it does not locate the phone.
+- **Ownership review:** account sign-in is not proof of ownership. Only a separately authorised reviewer can progress a case after checking evidence through an approved secure process. Owners cannot review or approve their own cases.
+- **Carrier referral:** disabled until formal provider authorisation, a lawful process and a verified integration are in place.
+
+An IMEI identifies a device; it does not contain GPS coordinates or independently reveal a phone's live location. IDRIS does not perform IMEI-only tracking, guess coordinates, or send carrier location requests by default. Do not put IMEIs, phone numbers, passwords, OTPs or identity documents into free-text notes or public support messages.
+
 ## Project identity
 
 - Product name: IDRIS AI STUDIO
