@@ -105,3 +105,11 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - It signs into the staging Auth endpoint using two disposable test accounts, keeps tokens in page memory only, and does not use a service-role key.
 - The page is committed and source-verified. **Not yet executed:** browser runtime checks still require the account owner/guardian to enter the two test-account credentials locally and start the run.
 - The page creates up to six dummy staging cases. It does not create live carrier requests or real phone-location records. Cleanup remains a separate staging maintenance step.
+
+
+## Device access and revocation test page — 2026-11-29
+
+- Added `tests/staging-device-access.html`, a phone-friendly browser test for owner-only device access, enrollment, invalid device credentials, and revocation.
+- A single fictional staging device was created for the first of the two disposable test accounts. No real device identifiers or personal location data were used.
+- The browser test does not request GPS or send location reports. It tests that another account cannot read/enroll the device, that an unknown device credential cannot pause it, and that a revoked credential is rejected.
+- **Not executed yet:** the test page is committed; the owner/guardian must run it with the two disposable staging accounts. The final revoke step intentionally leaves the dummy device revoked.
