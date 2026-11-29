@@ -49,3 +49,8 @@ Do not grant this role to an unverified person. The role must be configured in s
 - Guest review state changes and audit insertion are performed together by `public.apply_phone_recovery_guest_review`, which is executable only by `service_role`.
 - The Edge Function verifies the signed-in user's identity and trusted reviewer role before calling that RPC.
 - Never deploy this staging schema or reviewer workflow to production until adult-led legal/privacy review, an actual evidence-handling process, secure contact verification, retention/deletion, incident response, independent security review, and operational support are complete.
+
+
+## Reviewer assignment boundary update — 2026-11-29
+
+The Founder Console no longer includes a reviewer-appointment button, and neither production nor staging Edge Function exposes an `appoint_adult_reviewer` action. Only an adult project administrator may assign the trusted reviewer app-metadata flag after independently confirming the adult's acceptance. The young project developer cannot appoint the reviewer through the application.
