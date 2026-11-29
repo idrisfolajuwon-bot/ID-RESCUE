@@ -2904,13 +2904,24 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    <label class="pf-form-label" for="pfCaseLastSeen">WHEN WAS IT LAST SEEN?</label>
    <input id="pfCaseLastSeen" type="datetime-local" required>
    <button class="pf-secondary-action" id="pfCaseSubmit" type="submit">Create private recovery case</button>
-   <p class="pf-result" id="pfCaseStatus" role="status" aria-live="polite">Sign in to your IDRIS account first. Do not enter an IMEI, phone number, password, OTP or identity document here.</p>
+   <p class="pf-result" id="pfCaseStatus" role="status" aria-live="polite">Use your signed-in IDRIS account to submit a private case. If your session expires, sign in again. Never enter an IMEI, phone number, password, OTP or identity document here.</p>
   </form>
   <div class="pf-device-facts">
    <div><span>PRIVATE RECORD</span><b>Only the signed-in account can retrieve its case through the secure service</b></div>
    <div><span>OWNERSHIP</span><b>Account sign-in is not proof that you own the missing phone</b></div>
    <div><span>NETWORK SUPPORT</span><b>No carrier location request is sent; official provider cooperation is not connected yet</b></div>
   </div>
+  <article class="pf-panel" style="margin-top:18px">
+   <div class="pf-panel-head"><div><span class="pf-step">SAFETY / OFFICIAL GUIDANCE</span><h2>What to do if your phone is missing</h2></div><span class="pf-lock">✓</span></div>
+   <ul class="pf-privacy-list">
+    <li><span>1</span><div><b>Use official device recovery</b><small>Try the manufacturer's built-in recovery service from another trusted device, if it was enabled before the phone went missing.</small></div></li>
+    <li><span>2</span><div><b>Protect your SIM and accounts</b><small>Ask your mobile network operator to block the missing SIM. Contact your bank if banking services may be at risk.</small></div></li>
+    <li><span>3</span><div><b>Make an official report</b><small>Ask a parent or trusted adult to help contact the police and keep the report. Share device identifiers only through verified official channels when requested.</small></div></li>
+    <li><span>4</span><div><b>Do not attempt a personal recovery</b><small>Never confront or meet a suspected thief, and do not travel alone to a location shown by a device-recovery service. Let the appropriate authorities handle it.</small></div></li>
+   </ul>
+   <p class="pf-body-copy">IDRIS FIND does not replace your network operator, police or the phone maker's recovery service. It does not guarantee recovery or provide IMEI-only live tracking.</p>
+   <p class="pf-body-copy"><a href="https://consumer.ncc.gov.ng/articles/90-a-nigerian-mobile-users-guide-to-battling-a-lost-or-stolen-smartphone" target="_blank" rel="noopener noreferrer" style="color:#6558c8;font-weight:800">NCC: guide to a lost or stolen smartphone</a> · <a href="https://www.mtn.ng/what-to-do-if-your-sim-card-is-lost-or-stolen/" target="_blank" rel="noopener noreferrer" style="color:#6558c8;font-weight:800">MTN: protect a lost or stolen SIM</a></p>
+  </article>
   <div class="pf-registered-wrap"><div class="pf-registered-head"><b>Your recovery cases</b><button type="button" id="pfRefreshCases" class="pf-refresh-link">Refresh</button></div><div id="pfCaseList" class="pf-device-list"><p class="pf-result">Sign in to load your recovery cases.</p></div></div>
   <div id="pfReviewerConsole" class="pf-review-console" hidden>
    <div class="pf-review-console-head"><div><span class="pf-review-kicker">RESTRICTED / REVIEWER ONLY</span><h3>Ownership review console</h3></div><span class="pf-lock">⌑</span></div>
@@ -3398,7 +3409,7 @@ async function loadPhoneRecoveryCases(){
     ['submitted','Submitted'],
     ['under_review','Under review'],
     ['ownership_verified','Ownership verified'],
-    ['referral_ready','Referral ready'],
+    ['referral_ready','Referral not enabled'],
     ['closed','Closed']
    ];
    const rejected=ownership==='rejected';
@@ -3411,7 +3422,7 @@ async function loadPhoneRecoveryCases(){
     submitted:'Case received. It is waiting for an authorized review.',
     under_review:'The case is marked under review. Ownership has not yet been verified.',
     ownership_verified:'Ownership is marked verified. This does not mean the phone has been located.',
-    referral_ready:'The case is marked ready for referral. No network request or response is implied.',
+    referral_ready:'Carrier referral is disabled. IDRIS has no live network-operator connection; this stage cannot be used until formal provider authorisation, legal review and a tested integration are in place.',
     closed:'This case is marked closed.'
    };
    const events=Array.isArray(item.events)?item.events:[];
