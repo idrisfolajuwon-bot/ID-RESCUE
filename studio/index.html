@@ -1700,6 +1700,10 @@ body{background:#f7f8f6}
 .pf-review-submit:disabled{opacity:.55;cursor:not-allowed}
 .pf-review-result{font-size:10px;color:#c8d9e9;min-height:14px}
 
+
+.pf-case-history{border-top:1px solid #31455f;margin-top:10px;padding-top:9px;display:grid;gap:5px}
+.pf-case-history b{font-size:10px;color:#dceaff}
+.pf-case-history small{font-size:9px;color:#9db2ce;line-height:1.5}
 </style>
 
 <!-- Google Analytics: IDRIS AI STUDIO -->
@@ -3426,7 +3430,20 @@ async function loadPhoneRecoveryCases(){
    progress.append(list);
    const disclaimer=document.createElement('small');disclaimer.className='pf-case-disclaimer';
    disclaimer.textContent='Status only · not a live location · not a carrier confirmation';
-   progress.append(disclaimer);card.append(progress);host.append(card);
+   progress.append(disclaimer);
+   if(events.length){
+    const history=document.createElement('div');history.className='pf-case-history';
+    const historyTitle=document.createElement('b');historyTitle.textContent='Recorded updates';
+    history.append(historyTitle);
+    events.forEach(event=>{
+     const line=document.createElement('small');
+     const eventTime=event.created_at?new Date(event.created_at).toLocaleString():'Time unavailable';
+     line.textContent=eventTime+' · '+(event.public_message||String(event.event_type||'update').replaceAll('_',' '));
+     history.append(line);
+    });
+    progress.append(history);
+   }
+   card.append(progress);host.append(card);
   });
  }catch(ex){
   host.replaceChildren();const p=document.createElement('p');p.className='pf-result';p.textContent='Could not load cases: '+(ex.message||'Please try again.');host.append(p);
