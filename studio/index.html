@@ -3473,7 +3473,7 @@ async function loadPhoneRecoveryReviewQueue(){
     actions.push(['reject_ownership','Reject ownership']);
    }
    if(item.status==='ownership_verified'&&item.ownership_status==='verified'&&result.carrier_referral_enabled)actions.push(['mark_referral_ready','Mark referral ready']);
-   if(item.status!=='closed')actions.push(['close','Close case');
+   if(item.status!=='closed')actions.push(['close','Close case']);
    if(!actions.length){const closed=document.createElement('small');closed.textContent='No further review action is available.';card.append(closed);host.append(card);return;}
    const form=document.createElement('form');form.className='pf-review-controls';
    const decision=document.createElement('select');decision.setAttribute('aria-label','Review decision');
