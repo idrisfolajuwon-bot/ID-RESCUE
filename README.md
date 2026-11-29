@@ -14,6 +14,10 @@
 - **Android app information:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/download/
 - **Machine-readable project guide:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/llms.txt
 
+## IDRIS AI BRAIN
+
+IDRIS AI BRAIN is the authenticated server-side gateway used by Studio text conversations, voice conversations, intent routing and image understanding. It validates the signed-in Supabase user, applies shared product-level instructions, and forwards requests to the existing private IDRIS AI backend. It does not store prompts in a new database or expose provider credentials in the browser. The existing account conversation and memory features remain separate and user-controlled.
+
 ## IDRIS AI CORE
 
 IDRIS AI CORE is the unified intelligence entry point inside the Studio. It brings the existing AI conversation, image creation, image understanding, research, app-building and IDRIS FIND workspaces into one launch area. It uses the existing secure IDRIS backend and each tool's established workflow; it is not a claim that every workspace is powered by one autonomous model.
@@ -22,6 +26,7 @@ IDRIS AI CORE is the unified intelligence entry point inside the Studio. It brin
 
 IDRIS AI STUDIO is a web-based AI workspace. Its tools include:
 
+- **IDRIS AI BRAIN** — authenticated central gateway for text-based AI requests.
 - **IDRIS AI CORE** — a unified launch area for the Studio's intelligence tools.
 - **AI Chat** — ask questions and explore ideas with an AI assistant.
 - **Voice Mode** — spoken conversations in compatible browsers.
