@@ -9,14 +9,20 @@
 
 - **Project overview:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/idris-ai-studio/
 - **Open the studio:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/
+- **Open IDRIS AI Core:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/?page=aicore
 - **Open Phone Finder directly:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/?page=phonefinder
 - **Android app information:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/download/
 - **Machine-readable project guide:** https://idrisfolajuwon-bot.github.io/ID-RESCUE/llms.txt
+
+## IDRIS AI CORE
+
+IDRIS AI CORE is the unified intelligence entry point inside the Studio. It brings the existing AI conversation, image creation, image understanding, research, app-building and IDRIS FIND workspaces into one launch area. It uses the existing secure IDRIS backend and each tool's established workflow; it is not a claim that every workspace is powered by one autonomous model.
 
 ## What is IDRIS AI STUDIO?
 
 IDRIS AI STUDIO is a web-based AI workspace. Its tools include:
 
+- **IDRIS AI CORE** — a unified launch area for the Studio's intelligence tools.
 - **AI Chat** — ask questions and explore ideas with an AI assistant.
 - **Voice Mode** — spoken conversations in compatible browsers.
 - **Visual Maker** — image creation from written descriptions.
