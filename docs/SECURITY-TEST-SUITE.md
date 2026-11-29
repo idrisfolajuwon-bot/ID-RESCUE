@@ -97,3 +97,11 @@ All five functions pin `search_path` to `pg_catalog` and use schema-qualified ap
 - Verified the active function reports version 11 and the deployed source contains the updated CORS header.
 - This is a deployment verification, not a full browser end-to-end test. Confirm actual browser calls from the published Studio origin as part of staging acceptance.
 - The staging runner now includes a browser CORS preflight check for the Studio origin and the `authorization`, `apikey`, `content-type`, and `x-client-info` request headers. This check is written but remains unexecuted until a disposable staging project is available.
+
+
+## Phone-friendly staging test page — 2026-11-29
+
+- Added `tests/staging-phone-finder.html` for running the authentication, owner-isolation, three-case rate-limit and concurrent-submission checks from a single phone browser.
+- It signs into the staging Auth endpoint using two disposable test accounts, keeps tokens in page memory only, and does not use a service-role key.
+- The page is committed and source-verified. **Not yet executed:** browser runtime checks still require the account owner/guardian to enter the two test-account credentials locally and start the run.
+- The page creates up to six dummy staging cases. It does not create live carrier requests or real phone-location records. Cleanup remains a separate staging maintenance step.
