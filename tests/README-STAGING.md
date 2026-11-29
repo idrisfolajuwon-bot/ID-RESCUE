@@ -39,3 +39,14 @@ The URL host and project ref must match exactly. The runner refuses the known pr
 - Six simultaneous submissions from fresh Account B produce exactly three HTTP 201 responses and three HTTP 429 responses.
 
 A passing run is evidence for these specific staging checks only. It does not test device enrollment/location reporting, reviewer workflows, carrier integrations, production isolation, or every row-level security policy. Record the terminal output and clean up staging test data after the run.
+
+
+## Phone-friendly browser runner
+
+A single-phone option is available at:
+
+`https://idrisfolajuwon-bot.github.io/ID-RESCUE/tests/staging-phone-finder.html`
+
+Open it on the published GitHub Pages site. A parent/guardian should supervise entry of the two disposable staging-account credentials. The page sends each sign-in request directly to this staging project's Supabase Auth endpoint; it does not send credentials to ChatGPT or store them in local storage. The page keeps access tokens in memory only, clears the password fields after sign-in, and runs the same authentication, ownership-isolation, rate-limit and concurrent-submission checks in the browser. Browser requests automatically exercise CORS preflight.
+
+The browser run creates up to six clearly labeled dummy case records in staging and does not automatically delete them. Do not enter normal personal account credentials. If the page is not yet published by GitHub Pages, wait for the Pages deployment or use the Node runner from a trusted computer instead.
