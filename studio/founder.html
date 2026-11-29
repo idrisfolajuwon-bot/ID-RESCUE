@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10172a">
+<title>IDRIS Founder Console · I D LABS</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1120;--panel:#141e32;--panel2:#192740;--line:#2b3d5d;--text:#edf3ff;--muted:#a5b5d0;--mint:#72e6d0;--blue:#9bbaff;--gold:#f3cd85;--red:#ffabb2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -10%,#34447666,transparent 40%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 17px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:11px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#72e6d0,#9bbaff);display:grid;place-items:center;color:#10172a;font-weight:1000;letter-spacing:-1px}.brand strong{display:block;font-size:13px;letter-spacing:1.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.8px}.btn{border:1px solid var(--line);background:#1a2943;color:var(--text);border-radius:11px;padding:10px 14px;text-decoration:none;font-weight:750;font-size:12px;cursor:pointer}.btn.primary{background:linear-gradient(100deg,var(--mint),var(--blue));color:#081323;border:0}.hero{padding:45px 0 25px}.eyebrow{color:var(--mint);font-size:10px;font-weight:850;letter-spacing:2.5px}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.02;letter-spacing:-2px;margin:10px 0}.hero p{color:var(--muted);max-width:660px;margin:0;line-height:1.8}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #315a57;background:#102c2c;color:#b9fff0;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:1px}.dot{width:7px;height:7px;background:var(--mint);border-radius:50%}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.card,.panel{border:1px solid var(--line);background:linear-gradient(145deg,#192741,#111b2e);border-radius:17px;padding:17px;box-shadow:0 14px 36px #0003}.card small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.1px;text-transform:uppercase}.card strong{display:block;font-size:30px;margin:8px 0 0;letter-spacing:-1px}.card span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:13px}.panel h2{font-size:12px;letter-spacing:1.4px;margin:0 0 13px}.item{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid #2b3d5d}.item:first-of-type{border-top:0}.item b{display:block;font-size:12px}.item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.pill{flex:0 0 auto;border:1px solid #53607b;border-radius:30px;padding:4px 8px;font-size:9px;color:#c8d7ee}.pill.warn{border-color:#775b31;color:#ffe0a7;background:#342a1b}.notice{border:1px solid #425475;background:#111e33;border-radius:14px;padding:14px;color:#c7d5eb;font-size:11px;line-height:1.75;margin-top:14px}.notice strong{color:#fff}.error{border:1px solid #76404b;background:#331d29;color:#ffd6da;border-radius:13px;padding:14px;font-size:12px;line-height:1.6}.muted{color:var(--muted)}.foot{text-align:center;color:#71839f;font-size:10px;padding:28px 0}.hidden{display:none!important}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.wrap{padding:17px 13px 45px}.hero{padding:34px 0 21px}.card{padding:14px}.card strong{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">ID</div><div><strong>IDRIS CONTROL</strong><small>I D LABS · FOUNDER CONSOLE</small></div></div>
+    <div class="top">
+      <a class="btn" href="./index.html">Back to Studio</a>
+      <button class="btn primary" id="refresh" type="button">Refresh overview</button>
+    </div>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">PRIVATE OPERATIONS VIEW</div>
+    <h1>Founder <span style="color:var(--blue)">Console.</span></h1>
+    <p>Monitor IDRIS FIND at a high level. This console is protected by a server-verified founder permission linked to your IDRIS account.</p>
+    <p style="margin-top:15px"><span class="status"><span class="dot"></span><span id="state">CHECKING ACCESS</span></span></p>
+  </section>
+  <section id="loading" class="panel">Checking your signed-in IDRIS account…</section>
+  <section id="denied" class="error hidden"></section>
+  <section id="dashboard" class="hidden">
+    <div class="grid">
+      <article class="card"><small>Total recovery cases</small><strong id="casesTotal">—</strong><span>All cases · count only</span></article>
+      <article class="card"><small>Awaiting review</small><strong id="casesSubmitted">—</strong><span>Submitted status</span></article>
+      <article class="card"><small>Registered devices</small><strong id="devicesTotal">—</strong><span>Enrolled in IDRIS FIND</span></article>
+      <article class="card"><small>Active devices</small><strong id="devicesActive">—</strong><span>Latest device status is active</span></article>
+    </div>
+    <div class="layout">
+      <section class="panel">
+        <h2>PLATFORM READINESS</h2>
+        <div class="item"><div><b>Founder console access</b><small>Verified by the Phone Finder server using trusted account metadata</small></div><span class="pill">ENABLED</span></div>
+        <div class="item"><div><b>Adult recovery reviewer</b><small>A qualified adult reviewer must be appointed separately before real claims can be reviewed</small></div><span class="pill warn">NOT APPOINTED</span></div>
+        <div class="item"><div><b>Carrier referral</b><small>No operator integration or written referral authorisation is configured</small></div><span class="pill warn">DISABLED</span></div>
+      </section>
+      <section class="panel">
+        <h2>ACCESS BOUNDARIES</h2>
+        <div class="item"><div><b>Customer case details</b><small>No names, contact details, exact locations, documents or private notes</small></div><span class="pill">BLOCKED</span></div>
+        <div class="item"><div><b>Ownership decisions</b><small>This founder console cannot approve or reject a claim</small></div><span class="pill">BLOCKED</span></div>
+        <div class="item"><div><b>Review permissions</b><small>Reserved for a separately appointed, qualified adult reviewer</small></div><span class="pill">SEPARATE</span></div>
+      </section>
+    </div>
+    <div class="notice"><strong>Privacy and safety:</strong> The figures above are aggregate counts only. They do not reveal who submitted a case or where a phone was last seen. This dashboard cannot access private evidence, change ownership status, or send a request to a mobile network operator.</div>
+    <p class="muted" style="font-size:10px;margin-top:13px">Last updated: <span id="updatedAt">—</span></p>
+  </section>
+  <footer class="foot">IDRIS AI STUDIO · I D LABS · PRIVATE FOUNDER ACCESS</footer>
+</div>
+<script type="module">
+const SUPABASE_URL='https://fgkylbebokqcviqcbmoi.supabase.co';
+const SUPABASE_KEY='sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj';
+const API=SUPABASE_URL+'/functions/v1/phone-finder';
+const $=id=>document.getElementById(id);
+let client=null;
+const setState=value=>{$('state').textContent=value};
+function showDenied(message){$('loading').classList.add('hidden');$('dashboard').classList.add('hidden');$('denied').textContent=message;$('denied').classList.remove('hidden');setState('ACCESS NOT GRANTED')}
+async function loadOverview(){
+  $('denied').classList.add('hidden');
+  $('dashboard').classList.add('hidden');
+  $('loading').classList.remove('hidden');
+  $('loading').textContent='Checking your signed-in IDRIS account…';
+  $('refresh').disabled=true;
+  try{
+    if(!client){
+      const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm');
+      client=mod.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    }
+    const {data,error}=await client.auth.getSession();
+    const token=data&&data.session&&data.session.access_token;
+    if(error||!token){showDenied('You are not signed in here. Open IDRIS AI STUDIO, sign in to your account, then return to this page.');return}
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action:'founder_overview'}),cache:'no-store'});
+    let payload={};try{payload=await response.json()}catch{}
+    if(!response.ok){showDenied(response.status===403?'This IDRIS account does not have founder-console access. Other signed-in users cannot open the dashboard.':(payload.error||'The founder overview could not be loaded. Please refresh.'));return}
+    const c=payload.cases||{},d=payload.devices||{};
+    $('casesTotal').textContent=String(Number(c.total)||0);
+    $('casesSubmitted').textContent=String(Number(c.submitted)||0);
+    $('devicesTotal').textContent=String(Number(d.total)||0);
+    $('devicesActive').textContent=String(Number(d.active)||0);
+    $('updatedAt').textContent=payload.generated_at?new Date(payload.generated_at).toLocaleString():'Just now';
+    $('loading').classList.add('hidden');$('dashboard').classList.remove('hidden');setState('FOUNDER ACCESS VERIFIED');
+  }catch(error){showDenied('Could not connect to IDRIS securely. Check your internet and try again.')}
+  finally{$('refresh').disabled=false}
+}
+$('refresh').addEventListener('click',loadOverview);
+loadOverview();
+</script>
+</body>
+</html>
