@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>IDRIS FIND — Staging Test</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#101827;color:#edf3ff}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px;max-width:720px;margin-inline:auto}
+h1{font-size:25px;margin:4px 0 6px}p{color:#b8c5d9;line-height:1.5}
+.card{background:#19263a;border:1px solid #30425d;border-radius:16px;padding:17px;margin:16px 0}
+label{display:block;font-size:14px;margin:12px 0 6px;color:#d7e2f4}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #526681;background:#0d1726;color:white;font-size:16px}
+button{width:100%;border:0;border-radius:11px;padding:14px;background:#8ab4ff;color:#081426;font-weight:750;font-size:16px;margin-top:16px}
+button:disabled{opacity:.5}
+small{color:#aabbd2}.warning{border-left:4px solid #e9b75b;padding-left:12px}
+#results{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,monospace;color:#dce9ff}
+.pass{color:#8ee0ac}.fail{color:#ff9e9e}
+</style>
+</head>
+<body>
+<h1>IDRIS FIND</h1>
+<p>Staging-only security and recovery workflow checks</p>
+<div class="card warning">
+<strong>Important</strong>
+<p>This page signs in only to the disposable staging project. Enter the two test-account credentials you created. Passwords and access tokens stay in this page's memory and are not saved or sent to ChatGPT. Never enter your normal personal account password here.</p>
+<small>Project: umrbqpncigoybiqooiwz · Production project is not used.</small>
+</div>
+<form id="testForm" class="card">
+<h2>Test account A</h2>
+<label for="emailA">Test email A</label><input id="emailA" type="email" autocomplete="off" required>
+<label for="passA">Test password A</label><input id="passA" type="password" autocomplete="new-password" required>
+<h2>Test account B</h2>
+<label for="emailB">Test email B</label><input id="emailB" type="email" autocomplete="off" required>
+<label for="passB">Test password B</label><input id="passB" type="password" autocomplete="new-password" required>
+<button id="run" type="submit">Sign in and run staging tests</button>
+</form>
+<div class="card"><h2>Test results</h2><div id="results">Waiting to run. No test cases have been created yet.</div></div>
+<script>
+(() => {
+"use strict";
+const PROJECT_URL = "https://umrbqpncigoybiqooiwz.supabase.co";
+const PROJECT_REF = "umrbqpncigoybiqooiwz";
+const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtcmJxcG5jaWdveWJpcW9vaXd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDgyMTMsImV4cCI6MjExMTUyNDIxM30.Zg_aWnGx2jH_WlMvkbSXaTDU0UVbHnXwk7LYXMsgNrI";
+const ENDPOINT = PROJECT_URL + "/functions/v1/phone-finder";
+const form = document.getElementById("testForm");
+const button = document.getElementById("run");
+const output = document.getElementById("results");
+const results = [];
+function log(name, ok, detail) {
+  results.push({name,ok,detail});
+  const line = document.createElement("div");
+  line.className = ok ? "pass" : "fail";
+  line.textContent = (ok ? "PASS  " : "FAIL  ") + name + " — " + detail;
+  output.appendChild(line);
+}
+async function signIn(email,password) {
+  const response = await fetch(PROJECT_URL + "/auth/v1/token?grant_type=password", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":ANON_KEY},
+    body:JSON.stringify({email,password})
+  });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok || !data.access_token) throw new Error("Sign-in failed for one test account. Check its email/password in Supabase; do not send them to ChatGPT.");
+  return data.access_token;
+}
+async function call(action,token,extra={}) {
+  const headers = {"Content-Type":"application/json","apikey":ANON_KEY};
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetch(ENDPOINT,{
+    method:"POST",headers,body:JSON.stringify({action,...extra})
+  });
+  const body = await response.json().catch(()=>({}));
+  return {status:response.status,body};
+}
+function dummyCase(tag) {
+  return {brand:"TEST-BRAND",model:"TEST-"+tag,last_seen_area:"STAGING-ONLY-"+tag,last_seen_at:new Date(Date.now()-60000).toISOString()};
+}
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (location.hostname !== "idrisfolajuwon-bot.github.io" || PROJECT_REF === "fgkylbebokqcviqcbmoi") {
+    output.textContent = "Safety check failed: this page is not running on the approved staging site.";
+    return;
+  }
+  button.disabled = true;
+  output.textContent = "";
+  results.length = 0;
+  let tokenA = null, tokenB = null;
+  try {
+    tokenA = await signIn(document.getElementById("emailA").value.trim(),document.getElementById("passA").value);
+    tokenB = await signIn(document.getElementById("emailB").value.trim(),document.getElementById("passB").value);
+    log("AUTH-00 both test accounts signed in",true,"two staging sessions established");
+    document.getElementById("passA").value = "";
+    document.getElementById("passB").value = "";
+
+    const anonymous = await call("create_case",null,dummyCase("ANON"));
+    log("AUTH-01 anonymous case creation rejected",anonymous.status===401,"HTTP "+anonymous.status);
+    const invalid = await call("create_case","not-a-valid-access-token",dummyCase("INVALID"));
+    log("AUTH-02 invalid access token rejected",invalid.status===401,"HTTP "+invalid.status);
+
+    const refs = [];
+    for(let i=1;i<=3;i++){
+      const r=await call("create_case",tokenA,dummyCase("A"+i));
+      const ok=r.status===201 && typeof r.body?.case?.case_reference==="string";
+      log("CASE-A-"+i+" first three cases accepted",ok,"HTTP "+r.status);
+      if(!ok) throw new Error("Account A did not receive the expected response. Stop and inspect the results.");
+      refs.push(r.body.case.case_reference);
+    }
+    const fourth=await call("create_case",tokenA,dummyCase("A4"));
+    log("CASE-06 fourth case blocked",fourth.status===429,"HTTP "+fourth.status);
+
+    const list=await call("list_cases",tokenB);
+    const listText=JSON.stringify(list.body);
+    const isolated=list.status===200 && refs.every(ref=>!listText.includes(ref));
+    log("CASE-03 account B cannot see account A cases",isolated,"HTTP "+list.status+"; A case references absent");
+
+    const burst=await Promise.all(Array.from({length:6},(_,i)=>call("create_case",tokenB,dummyCase("B-BURST-"+(i+1)))));
+    const created=burst.filter(r=>r.status===201).length;
+    const limited=burst.filter(r=>r.status===429).length;
+    const atomic=created===3 && limited===3;
+    log("CASE-06 simultaneous submissions capped at three",atomic,created+" created; "+limited+" rate-limited");
+    const failed=results.filter(r=>!r.ok);
+    const summary=document.createElement("p");
+    summary.textContent=failed.length===0 ? "All checks passed. Dummy staging records were created; they are not real lost-phone reports." : failed.length+" check(s) need investigation. Do not use this for real phone cases.";
+    summary.style.fontWeight="700";
+    output.appendChild(summary);
+  } catch(error) {
+    const line=document.createElement("div");
+    line.className="fail";
+    line.textContent="STOP: "+(error?.message||"Unexpected test error");
+    output.appendChild(line);
+  } finally {
+    tokenA=null; tokenB=null;
+    document.getElementById("passA").value="";
+    document.getElementById("passB").value="";
+    button.disabled=false;
+  }
+});
+})();
+</script>
+</body>
+</html>
