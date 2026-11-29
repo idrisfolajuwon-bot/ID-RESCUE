@@ -1616,6 +1616,23 @@ body{background:#f7f8f6}
 .pf-mark{width:76px;height:76px;flex:0 0 76px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#efedff,#eaf3ff);color:#6557d9;font-size:40px;border:1px solid #dfddf8}
 .pf-truth-banner{display:flex;gap:12px;align-items:flex-start;padding:15px 17px;border:1px solid #f0dfb9;background:#fff9eb;color:#775b20;border-radius:16px;margin:0 0 16px}
 .pf-banner-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#d9a33c;margin-top:5px;box-shadow:0 0 0 4px #f7e9c8}
+.pf-network-panel{margin:0 0 16px;border-color:#dfe6f2;background:linear-gradient(145deg,#fff,#f7f9ff)}
+.pf-network-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pf-network-head h2{font-size:18px;color:#26324a;margin:5px 0}
+.pf-network-tag{flex:0 0 auto;border:1px solid #efdfbd;background:#fff8e9;color:#86662a;border-radius:30px;padding:6px 9px;font-size:9px;font-weight:900;letter-spacing:.6px}
+.pf-network-intro{font-size:11px;line-height:1.7;color:#738097;margin:0 0 14px}
+.pf-network-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.pf-network-stage{border:1px solid #e8edf5;border-radius:13px;padding:12px;background:#fff;min-width:0}
+.pf-network-stage span{display:block;font-size:8px;font-weight:900;letter-spacing:1px;color:#8175d6}
+.pf-network-stage b{display:block;font-size:11px;color:#39455b;margin:5px 0}
+.pf-network-stage small{display:block;font-size:10px;line-height:1.55;color:#7c889c}
+.pf-network-requirements{margin:13px 0 0;padding:12px 14px;border:1px solid #e8edf5;border-radius:13px;background:#fbfcff}
+.pf-network-requirements b{display:block;font-size:11px;color:#39455b;margin-bottom:7px}
+.pf-network-requirements ul{margin:0;padding-left:17px;display:grid;gap:5px;color:#748097;font-size:10px;line-height:1.55}
+.pf-network-actions{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:13px}
+.pf-network-actions .pf-secondary-action{width:auto;margin:0}
+.pf-network-note{font-size:10px;line-height:1.5;color:#77849a;margin:0}
+@media(max-width:560px){.pf-network-grid{grid-template-columns:1fr}.pf-network-head{align-items:flex-start}.pf-network-tag{font-size:8px}}
 .pf-truth-banner b,.pf-truth-banner small{display:block}.pf-truth-banner b{font-size:12px}.pf-truth-banner small{font-size:11px;line-height:1.55;margin-top:4px;color:#876b32}
 .pf-overview-grid,.pf-lower-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pf-panel{background:#fff;border:1px solid #e6eaf2;border-radius:18px;padding:19px;box-shadow:0 8px 26px rgba(29,43,75,.045);min-width:0;margin-bottom:14px}
@@ -2842,6 +2859,28 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   <div class="pf-mark" aria-hidden="true">⌖</div>
  </div>
  <div class="pf-truth-banner"><span class="pf-banner-dot"></span><div><b>Secure recovery backend deployed · Android companion available</b><small>The Android companion can send owner-approved location reports while its visible recovery service is active. This page shows the latest report received; it is not continuous live tracking.</small></div></div>
+ <article class="pf-panel pf-network-panel">
+  <div class="pf-network-head"><div><span class="pf-step">IDRIS NETWORK RECOVERY / PARTNERSHIP TRACK</span><h2>Build the official network route</h2></div><span class="pf-network-tag">NO OPERATOR CONNECTED</span></div>
+  <p class="pf-network-intro">This is the path for a phone that was never registered with IDRIS. IDRIS can record a private report and track its review status, but it cannot query a mobile network or turn an IMEI into a live location. Only a mobile operator, acting through its approved legal and security process, can decide whether network assistance is available.</p>
+  <div class="pf-network-grid">
+   <div class="pf-network-stage"><span>01 / WORKING NOW</span><b>Private case intake</b><small>Record the phone model, last-seen area and time. The signed-in owner receives a case reference.</small></div>
+   <div class="pf-network-stage"><span>02 / ADULT REVIEW</span><b>Ownership and authority</b><small>An appointed adult reviewer checks the case process. Account sign-in alone does not prove ownership or legal authority.</small></div>
+   <div class="pf-network-stage"><span>03 / FUTURE ONLY</span><b>Operator-approved assistance</b><small>A provider must approve the process in writing and provide its secure channel before any referral can be sent.</small></div>
+  </div>
+  <div class="pf-network-requirements">
+   <b>What must happen before this can locate an unregistered phone</b>
+   <ul>
+    <li>A parent/guardian or responsible adult leads real-world outreach and any real case handling.</li>
+    <li>The operator confirms its official eligibility, documentation and lawful-authority requirements.</li>
+    <li>Written provider authorisation, legal/privacy review and a security-tested integration are completed.</li>
+    <li>Each request is individually authorised, authenticated, logged and limited to the purpose approved by the provider.</li>
+   </ul>
+  </div>
+  <div class="pf-network-actions">
+   <button type="button" class="pf-secondary-action" id="pfDownloadPartnerBrief">Download operator partnership brief</button>
+   <p class="pf-network-note" id="pfPartnerBriefStatus" role="status" aria-live="polite">Project-only brief for an adult to review. It contains no recovery-case data, sends no message and does not contact any network.</p>
+  </div>
+ </article>
  <div class="pf-overview-grid">
   <article class="pf-panel pf-device-panel">
    <div class="pf-panel-head"><div><span class="pf-step">01 / DEVICE SETUP</span><h2>Prepare your phone</h2></div><span class="pf-pill">NOT CONNECTED</span></div>
@@ -3601,6 +3640,55 @@ $('pfUnregisteredCaseForm')?.addEventListener('submit',async event=>{
 });
 $('pfRefreshCases')?.addEventListener('click',loadPhoneRecoveryCases);
 
+$('pfDownloadPartnerBrief')?.addEventListener('click',()=>{
+ const brief=[
+  'IDRIS FIND — OPERATOR PARTNERSHIP DISCUSSION BRIEF',
+  'Purpose: exploratory discussion only; not a carrier referral or location request.',
+  '',
+  'PROJECT STATUS',
+  'IDRIS FIND is an early-stage device-recovery project. The current system supports private case intake, case references, status tracking and a restricted adult-review workflow.',
+  'It does not access mobile-network location systems, perform IMEI-only tracking, contact a carrier, or claim to locate an unregistered phone.',
+  '',
+  'REQUEST',
+  'We would like to understand whether your organisation has an official process through which a verified device owner, supported by the documentation and lawful authority you require, may request assistance with a lost or stolen device.',
+  'We are not requesting unrestricted subscriber data, direct access to network location systems, or any bypass of your procedures.',
+  '',
+  'QUESTIONS FOR THE OPERATOR',
+  '1. Which department or official channel handles lost-device assistance and partnership enquiries?',
+  '2. What evidence, consent, police report or other legal authority is required for each request?',
+  '3. Does an approved API or secure case-referral channel exist, and are there eligibility or licensing conditions?',
+  '4. What authentication, audit, data-retention, incident-response and security requirements must a partner meet?',
+  '5. Is there a sandbox or supervised pilot process for an approved integration?',
+  '',
+  'PROPOSED SAFEGUARDS',
+  '- No request without verified authority and the operator-required documents.',
+  '- No public exposure of location data and no self-service lookup by arbitrary users.',
+  '- Adult-supervised project governance, role-based access and per-case audit records.',
+  '- Data minimisation, purpose limitation, retention/deletion rules and incident reporting.',
+  '- No technical integration until written authorisation and legal/privacy/security reviews are complete.',
+  '',
+  'IMPORTANT',
+  'This brief contains no personal data and makes no claim that IDRIS FIND is partnered with any mobile operator or government agency.',
+  '',
+  'Project: IDRIS FIND by I D LABS',
+  'Adult project representative: [to be completed by a parent/guardian or authorised adult]',
+  'Official operator contact: [to be completed by the adult representative]'
+ ].join('\\n');
+ try{
+  const blob=new Blob([brief],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='IDRIS-FIND-Operator-Partnership-Brief.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  $('pfPartnerBriefStatus').textContent='Brief downloaded to this device. Nothing was sent and no operator was contacted. A parent/guardian or authorised adult must review it before any real outreach.';
+ }catch(error){
+  $('pfPartnerBriefStatus').textContent='The brief could not be downloaded in this browser. No information was sent.';
+ }
+});
 
 $('pfBrowserCheck')?.addEventListener('click',()=>{
  const secure=window.isSecureContext===true;
