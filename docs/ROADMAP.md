@@ -3,7 +3,7 @@
 **Last reviewed:** 29 November 2026  
 **Project:** IDRIS AI STUDIO / IDRIS FIND  
 **Publisher identity used by the project:** I D LABS  
-**Status:** Working prototype; not a carrier-connected recovery service.
+**Status:** Working prototype; consolidated recovery requirements confirmed; not a carrier-connected recovery service.
 
 > This roadmap separates features already present from work that still needs testing, an adult-led review, or external approval. A planned item is not a live feature.
 
@@ -44,7 +44,7 @@ An IMEI identifies a device; it does not itself contain GPS coordinates. IDRIS m
 - [ ] Confirm a signed-out visitor cannot create or retrieve a private case.
 - [ ] Re-test the enrolled Android companion on the owner's device with location permission, visible notification and internet access.
 - [ ] Confirm a fresh report updates its timestamp, and an old report remains clearly labelled stale.
-- [ ] Test the last-known-location map link and the stop/remove controls.
+- [ ] Test the last-known-location map link and the stop/remove controls. A staging-only owner map test page is available at https://idrisfolajuwon-bot.github.io/ID-RESCUE/tests/staging-owner-location-map.html; it authenticates against staging and asks the owner-scoped Phone Finder endpoint for the last report. It refreshes every 20 seconds as a fallback, not as instant push.
 - [ ] Record any bugs with screenshots that do not expose coordinates, phone numbers, IMEIs or account details.
 
 **Manual test required:** the owner must perform the sign-in and phone-companion checks on the actual device. The project maintainer cannot safely impersonate the owner's browser session or physically test the phone from the server.
@@ -94,6 +94,6 @@ The NCC advises phone owners to report a theft, contact their network provider a
 - [Nigeria Data Protection Act, 2023 — NDPC](https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf)
 - [NDPC: Guidance Notice on Registration of Data Controllers and Data Processors of Major Importance](https://ndpc.gov.ng/wp-content/uploads/2026/01/NDP-ACT-GAID-2025-MARCH-20-1.pdf)
 
-## 5. Immediate next checkpoint
+## 5. Confirmed product decisions\n\nThe consolidated requirements are recorded in [IDRIS FIND — Consolidated Recovery Product Specification](IDRIS-FIND-CONSOLIDATED-SPEC.md). Confirmed choices include guest reporting without prior sign-in, a unique case reference plus separate secure retrieval verification, an owner-only map showing genuine last-reported locations, map refresh on new authorised reports, SMS and email notifications without precise location in message bodies, and prospective pathways for MTN, Airtel, Glo and 9mobile. Proof of ownership is optional for initial reporting but must be handled under the verification rules before sensitive location access or external referrals. Carrier referral remains disabled.\n\n## 6. Immediate next checkpoint
 
 The next checkpoint is Phase A: the owner manually confirms case creation and the companion's fresh-report behaviour on the real signed-in device. Until those tests pass, IDRIS FIND should be described as a working prototype, not a finished nationwide phone-recovery service.

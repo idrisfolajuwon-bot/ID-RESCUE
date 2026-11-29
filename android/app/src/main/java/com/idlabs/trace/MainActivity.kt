@@ -18,7 +18,7 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var phoneFinderBridge: PhoneFinderBridge
-    private val studioUrl = "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/"
+    private val studioUrl = BuildConfig.STUDIO_URL
 
     @Suppress("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
