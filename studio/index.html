@@ -2546,7 +2546,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
 </style>
 
 <style>
-.account-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:9px;padding:10px 12px;border:1px solid #39465b;border-radius:10px;background:#172337;color:#dce6f4;font:600 12px/1.3 inherit;cursor:pointer}
+.account-signout{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:9px;padding:10px 12px;border:1px solid #39465b;border-radius:10px;background:#172337;color:#dce6f4;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;cursor:pointer}
 .account-signout:hover{border-color:#7b8ca8;background:#202f45}
 .account-signout:disabled{opacity:.55;cursor:wait}
 .account-signout span{font-size:16px}
@@ -3205,7 +3205,7 @@ async function initAuth(){
    // The auth state listener returns the user to the sign-in screen.
   }catch(ex){
    btn.disabled=false;btn.innerHTML='<span aria-hidden="true">↪</span> Switch account / Sign out';
-   const authError=$('authError');if(authError)authError.textContent=ex.message||'Could not sign out. Please try again.';
+   btn.textContent='Sign out failed — tap to retry';
   }
  };
  $('authGoogle').onclick=async()=>{
