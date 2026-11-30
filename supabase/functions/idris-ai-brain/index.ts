@@ -133,6 +133,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         messages: [{ role: "system", content: CORE_PROMPT }, ...messages],
         stream: body.stream === true,
+        thinkDeeply: body.thinkDeeply === true,
       }),
       signal: AbortSignal.timeout(88_000),
       cache: "no-store",
