@@ -1,14 +1,21 @@
-# IDRIS VOICE — Android v1
+# IDRIS AI STUDIO — Android host
 
-A native Android companion app for IDRIS AI STUDIO. Version 0.1.0 is a local, tap-to-talk command prototype.
+This Android project is the native phone-integration host for the existing IDRIS AI STUDIO product. The launcher opens the Studio website inside a secure WebView; it is not intended to be a separate chatbot or a second AI product.
 
-## Included commands
+## Included in this integration stage
 
-- Open TikTok (if installed)
-- Open Free Fire (standard or MAX package, if installed)
-- Turn the flashlight on or off
-- Read the battery percentage aloud
-- Open Android Settings, Wi-Fi Settings, and Bluetooth Settings
+- Opens the existing IDRIS AI STUDIO at `https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/`.
+- Displays a small native **Talk to Idris** microphone shortcut over Studio.
+- Uses Android speech recognition after the user taps the shortcut.
+- Routes ordinary spoken questions into the Studio chat composer and sends them through the existing IDRIS AI backend.
+- Exposes a narrow native bridge for approved local actions: open TikTok, open Free Fire, flashlight on/off, battery percentage, and Android settings.
+- Keeps the JavaScript bridge attached only to the trusted Studio page.
+
+## Current limitation — hands-free wake word
+
+**"Hey Idris" while the app is closed is not implemented in this build.** Android requires an explicitly enabled, visible microphone foreground service or an eligible system-assistant integration. A continuous software wake-word engine also needs an on-device model, extra storage and CPU, and careful battery/privacy testing. Android may restrict launching another app directly from the background after a wake phrase. This stage does not run a background microphone.
+
+The next engineering stage is a device-feasibility prototype for an opt-in wake-word engine, with a visible notification and a clear stop control. It must be tested on the Tecno Pop 10C before claiming hands-free support.
 
 ## Build
 
@@ -24,24 +31,22 @@ APK output:
 
 `app/build/outputs/apk/debug/app-debug.apk`
 
-GitHub Actions also builds the debug APK and stores it as the `idris-voice-debug-apk` artifact.
+GitHub Actions also builds a debug APK artifact named `idris-voice-debug-apk`.
 
-## Privacy and permissions
+## Permissions and privacy
 
-- Speech recognition is started only after the user taps the microphone button.
-- Android's system speech-recognition UI handles the speech input.
-- Microphone permission is requested at runtime.
-- Camera permission is requested only when the user asks to control the flashlight; Android requires it for the camera torch API.
-- No always-listening service, background microphone, location tracking, contacts, SMS, or private data access is included.
-- Commands run locally on the phone. This first version does not send voice recordings or commands to IDRIS AI BRAIN.
+- Microphone permission is requested only when the user taps Talk to Idris.
+- Camera permission is requested only when flashlight control is used.
+- No always-listening service, background microphone, location tracking, contacts, or SMS access is included.
+- Voice requests typed into Studio chat use the existing signed-in Studio session and its backend.
+- Do not place passwords, OTPs, recovery secrets, or sensitive personal information in voice commands.
 
-## Current limits
+## Test checklist
 
-This is a first prototype, not a full Siri replacement. It does not have a wake phrase, persistent background listening, arbitrary app control, or full device settings control. App launching depends on the app being installed and Android package visibility. Some devices may not expose a flashlight or speech recognizer.
-
-## Next development stages
-
-1. Test on physical Tecno Android devices.
-2. Improve command understanding and local app discovery.
-3. Add an optional, authenticated connection to IDRIS AI BRAIN for questions that need AI.
-4. Explore a user-enabled wake phrase only after battery, privacy, and Android background restrictions are reviewed.
+1. Launch the app and confirm the IDRIS AI STUDIO website opens.
+2. Sign in using the existing Studio account flow.
+3. Tap Talk to Idris and ask a normal question; confirm it reaches the Studio chat.
+4. Test opening TikTok and Free Fire.
+5. Test flashlight permission and on/off.
+6. Test battery percentage.
+7. Confirm external/untrusted pages do not receive the native bridge.
