@@ -16,6 +16,9 @@
 
 ## IDRIS AI BRAIN
 
+The chat composer includes **Think Deeply**, an optional response mode for more deliberate handling of complex questions. When enabled, it asks the Brain to check assumptions, consider alternatives, review its answer and present a clear explanation without exposing private internal reasoning. The mode is off by default and can be toggled per chat session.
+
+
 IDRIS AI BRAIN is the authenticated server-side gateway used by Studio text conversations, voice conversations, intent routing and image understanding. It validates the signed-in Supabase user, applies shared product-level instructions, and forwards requests to the existing private IDRIS AI backend. It does not store prompts in a new database or expose provider credentials in the browser. The existing account conversation and memory features remain separate and user-controlled.
 
 ## IDRIS AI CORE
