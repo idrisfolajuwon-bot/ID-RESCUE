@@ -903,15 +903,12 @@ input:focus,textarea:focus,select:focus{border-color:#72ead2!important;box-shado
 .chat-compose-dock{width:100%;max-width:790px;margin:0 auto;padding:12px 18px 14px;background:transparent}
 .chat-compose{display:flex;align-items:flex-end;gap:9px;border:1px solid var(--line)!important;border-radius:25px!important;background:var(--panel)!important;padding:9px 10px!important;box-shadow:0 3px 18px #0002!important}
 .chat-compose textarea{flex:1;min-width:0;min-height:42px;max-height:180px;resize:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text)!important;padding:11px 3px!important;font-size:14px}
-.think-deeply-row{display:flex;align-items:center;gap:10px;padding:9px 5px 1px;flex-wrap:wrap}
-.think-deeply-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 11px;font-size:11px;font-weight:750;transition:background .16s,border-color .16s,color .16s}
+.think-deeply-toggle{height:34px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:0 8px;font-size:10px;font-weight:750;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
 .think-deeply-toggle:hover{border-color:var(--violet);color:var(--text)}
 .think-deeply-toggle[aria-pressed="true"]{background:#292044;border-color:var(--violet);color:#e8ddff;box-shadow:0 0 0 2px #b59aff18}
 .think-deeply-spark{font-size:14px;color:var(--violet)}
-.think-deeply-state{font-size:9px;letter-spacing:.8px;border-radius:999px;padding:2px 5px;background:#26354a;color:#9eb0ca}
-.think-deeply-toggle[aria-pressed="true"] .think-deeply-state{background:#514076;color:#fff}
-.think-deeply-hint{font-size:10px;color:var(--muted)}
-@media(max-width:700px){.think-deeply-row{padding:8px 3px 0;gap:8px}.think-deeply-hint{font-size:9px}}
+.think-deeply-label{font-size:10px}
+@media(max-width:380px){.chat-compose{gap:5px;padding-left:7px;padding-right:7px}.think-deeply-toggle{padding:0 6px}.think-deeply-label{font-size:9px}.compose-plus,.compose-voice,.send-round{width:34px;height:34px;flex-basis:34px}}
 .compose-plus,.compose-voice{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:24px;display:grid;place-items:center}
 .compose-plus:hover,.compose-voice:hover{background:var(--surface);color:var(--text)}
 .send-round{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:var(--accent)!important;color:#fff!important;font-size:22px;font-weight:700}
@@ -2815,14 +2812,11 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <div class="chat-compose">
      <button type="button" class="compose-plus" id="composeTools" aria-label="Attach images and documents" title="Attach images, PDFs, Word or text files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input id="chatFileInput" type="file" accept="image/png,image/jpeg,image/webp,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv,.json" multiple hidden>
      <textarea id="chatDraft" placeholder="Message IDRIS AI…" rows="1" aria-label="Message IDRIS"></textarea>
+     <button type="button" class="think-deeply-toggle" id="thinkDeeplyToggle" aria-pressed="false" aria-label="Think Deeply off" title="Toggle Think Deeply">
+      <span class="think-deeply-spark" aria-hidden="true">✦</span><span class="think-deeply-label">Think</span>
+     </button>
      <button class="compose-voice" id="voiceShortcut" type="button" aria-label="Voice input" title="Voice input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button>
      <button class="send-round" id="sendToAI" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
-    </div>
-    <div class="think-deeply-row">
-     <button type="button" class="think-deeply-toggle" id="thinkDeeplyToggle" aria-pressed="false" title="Ask IDRIS to take extra care with complex questions">
-      <span class="think-deeply-spark" aria-hidden="true">✦</span><span>Think Deeply</span><span class="think-deeply-state" id="thinkDeeplyState">OFF</span>
-     </button>
-     <span class="think-deeply-hint">More careful answers for complex questions</span>
     </div>
     <div class="chat-attachment-list" id="chatAttachmentList" aria-live="polite"></div>
     <div class="chat-compose-note">IDRIS AI can make mistakes. Check important information.</div>
@@ -4081,8 +4075,8 @@ const thinkDeeplyToggle=$('thinkDeeplyToggle');
 thinkDeeplyToggle?.addEventListener('click',()=>{
  thinkDeeplyEnabled=!thinkDeeplyEnabled;
  thinkDeeplyToggle.setAttribute('aria-pressed',String(thinkDeeplyEnabled));
- $('thinkDeeplyState').textContent=thinkDeeplyEnabled?'ON':'OFF';
- thinkDeeplyToggle.title=thinkDeeplyEnabled?'Think Deeply is on for chat replies. Tap to turn it off.':'Ask IDRIS to take extra care with complex questions';
+ thinkDeeplyToggle.setAttribute('aria-label',thinkDeeplyEnabled?'Think Deeply on':'Think Deeply off');
+ thinkDeeplyToggle.title=thinkDeeplyEnabled?'Think Deeply is on. Tap to turn it off.':'Turn on Think Deeply for more careful answers';
 });
 let chatAttachments=[];
 function renderChatAttachments(){
