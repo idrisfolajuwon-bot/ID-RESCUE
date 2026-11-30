@@ -4241,6 +4241,15 @@ function startIdrisVoiceMode(){
  setState('listening');listen();
 }
 
+window.addEventListener('idris-native-voice',event=>{
+ const spoken=String(event.detail&&event.detail.text||'').trim();
+ if(!spoken)return;
+ const field=$('chatDraft');
+ if(!field)return;
+ field.value=spoken;
+ field.dispatchEvent(new Event('input',{bubbles:true}));
+ $('sendToAI')?.click();
+});
 $('sendToAI').onclick=async()=>{
  const field=$('chatDraft'),message=field.value.trim(),btn=$('sendToAI'),filesToSend=chatAttachments.slice();
  if(!message&&!filesToSend.length){startIdrisVoiceMode();return;}
