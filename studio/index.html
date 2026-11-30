@@ -903,6 +903,15 @@ input:focus,textarea:focus,select:focus{border-color:#72ead2!important;box-shado
 .chat-compose-dock{width:100%;max-width:790px;margin:0 auto;padding:12px 18px 14px;background:transparent}
 .chat-compose{display:flex;align-items:flex-end;gap:9px;border:1px solid var(--line)!important;border-radius:25px!important;background:var(--panel)!important;padding:9px 10px!important;box-shadow:0 3px 18px #0002!important}
 .chat-compose textarea{flex:1;min-width:0;min-height:42px;max-height:180px;resize:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text)!important;padding:11px 3px!important;font-size:14px}
+.think-deeply-row{display:flex;align-items:center;gap:10px;padding:9px 5px 1px;flex-wrap:wrap}
+.think-deeply-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 11px;font-size:11px;font-weight:750;transition:background .16s,border-color .16s,color .16s}
+.think-deeply-toggle:hover{border-color:var(--violet);color:var(--text)}
+.think-deeply-toggle[aria-pressed="true"]{background:#292044;border-color:var(--violet);color:#e8ddff;box-shadow:0 0 0 2px #b59aff18}
+.think-deeply-spark{font-size:14px;color:var(--violet)}
+.think-deeply-state{font-size:9px;letter-spacing:.8px;border-radius:999px;padding:2px 5px;background:#26354a;color:#9eb0ca}
+.think-deeply-toggle[aria-pressed="true"] .think-deeply-state{background:#514076;color:#fff}
+.think-deeply-hint{font-size:10px;color:var(--muted)}
+@media(max-width:700px){.think-deeply-row{padding:8px 3px 0;gap:8px}.think-deeply-hint{font-size:9px}}
 .compose-plus,.compose-voice{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:24px;display:grid;place-items:center}
 .compose-plus:hover,.compose-voice:hover{background:var(--surface);color:var(--text)}
 .send-round{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:var(--accent)!important;color:#fff!important;font-size:22px;font-weight:700}
@@ -2809,6 +2818,12 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
      <button class="compose-voice" id="voiceShortcut" type="button" aria-label="Voice input" title="Voice input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></button>
      <button class="send-round" id="sendToAI" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
     </div>
+    <div class="think-deeply-row">
+     <button type="button" class="think-deeply-toggle" id="thinkDeeplyToggle" aria-pressed="false" title="Ask IDRIS to take extra care with complex questions">
+      <span class="think-deeply-spark" aria-hidden="true">✦</span><span>Think Deeply</span><span class="think-deeply-state" id="thinkDeeplyState">OFF</span>
+     </button>
+     <span class="think-deeply-hint">More careful answers for complex questions</span>
+    </div>
     <div class="chat-attachment-list" id="chatAttachmentList" aria-live="polite"></div>
     <div class="chat-compose-note">IDRIS AI can make mistakes. Check important information.</div>
     <div class="chat-under-tools" aria-hidden="true">
@@ -4059,6 +4074,16 @@ function addUserAttachmentBubble(message,files){
  files.forEach(file=>{if(file.kind==='image'){const img=document.createElement('img');img.src=file.dataUrl;img.alt=file.name;img.style.cssText='width:92px;height:92px;object-fit:cover;border-radius:9px';row.appendChild(img);}else{const tag=document.createElement('span');tag.textContent='📄 '+file.name;tag.style.cssText='font-size:11px;padding:6px 8px;border-radius:8px;background:#e9edf5';row.appendChild(tag);}});
  el.appendChild(row);$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;
 }
+let thinkDeeplyEnabled=false;
+const THINK_DEEPLY_PROMPT='For this response, use a more deliberate problem-solving approach. Carefully understand the user\'s goal, identify important constraints and assumptions, consider plausible alternatives, check the answer for mistakes and uncertainty, and then give the clearest useful answer. For complex tasks, organize the result into practical steps. Do not reveal private chain-of-thought or hidden internal reasoning; provide only a concise explanation of the key reasoning and conclusions.';
+function withThinkDeeply(messages){return thinkDeeplyEnabled?[{role:'system',content:THINK_DEEPLY_PROMPT},...messages]:messages;}
+const thinkDeeplyToggle=$('thinkDeeplyToggle');
+thinkDeeplyToggle?.addEventListener('click',()=>{
+ thinkDeeplyEnabled=!thinkDeeplyEnabled;
+ thinkDeeplyToggle.setAttribute('aria-pressed',String(thinkDeeplyEnabled));
+ $('thinkDeeplyState').textContent=thinkDeeplyEnabled?'ON':'OFF';
+ thinkDeeplyToggle.title=thinkDeeplyEnabled?'Think Deeply is on for chat replies. Tap to turn it off.':'Ask IDRIS to take extra care with complex questions';
+});
 let chatAttachments=[];
 function renderChatAttachments(){
  const list=$('chatAttachmentList');if(!list)return;list.replaceChildren();
@@ -4184,7 +4209,7 @@ function startIdrisVoiceMode(){
   session.busy=true;setState('thinking');transcript.textContent='You: '+clean;
   chatMessages.push({role:'user',content:clean});addBubble('user',clean);
   try{
-   const messages=[...buildLongTermMemoryContext(clean),...chatMessages.slice(-14)];
+   const messages=withThinkDeeply([...buildLongTermMemoryContext(clean),...chatMessages.slice(-14)]);
    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
    const data=await readApiJson(response);if(!response.ok||!data.reply)throw Error(data.error||'IDRIS could not respond.');
    const reply=String(data.reply);chatMessages.push({role:'assistant',content:reply});addBubble('assistant',reply,data.sources||[]);storeConversation();transcript.textContent=reply;
@@ -4254,7 +4279,7 @@ $('sendToAI').onclick=async()=>{
    }
    storeConversation();
   }else if(textFiles.length){
-   const messagesForAI=[...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}];
+   const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}]);
    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
@@ -4273,7 +4298,7 @@ $('sendToAI').onclick=async()=>{
     wait.remove();const clarification=decision.prompt||'Tell me a little more about what you want me to create.';
     chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification);storeConversation();
    }else{
-    const messagesForAI=[...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}];
+    const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}]);
     const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true})});
     const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
    }
