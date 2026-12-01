@@ -200,6 +200,7 @@ class AssistActivity : Activity() {
 
     override fun onDestroy() {
         stopRecognizer()
+        sendBroadcast(Intent(IdrisWakeWordService.ACTION_ASSISTANT_CLOSED).setPackage(packageName))
         super.onDestroy()
     }
 }
