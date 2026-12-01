@@ -164,7 +164,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         }
         val existing = dictionary.readText()
         if (!Regex("(?m)^IDRIS\\s").containsMatchIn(existing)) {
-            FileWriter(dictionary, true).use { it.append("\nIDRIS IY D R IH S\n") }
+            FileWriter(dictionary, true).use { it.append("\nIDRIS IH D R IH S\n") }
         }
         return root
     }
