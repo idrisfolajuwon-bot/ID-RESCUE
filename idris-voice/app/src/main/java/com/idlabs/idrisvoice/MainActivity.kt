@@ -2,6 +2,7 @@ package com.idlabs.idrisvoice
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,12 +14,15 @@ import android.os.BatteryManager
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.view.Gravity
 import android.graphics.Color
@@ -34,6 +38,9 @@ class MainActivity : Activity() {
     private lateinit var cameraManager: CameraManager
     private var torchCameraId: String? = null
     private var pendingTorch: Boolean? = null
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var micDialog: Dialog? = null
+    private var micStatus: TextView? = null
 
     companion object {
         private const val STUDIO_URL = "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/"
@@ -195,24 +202,172 @@ class MainActivity : Activity() {
         } else launchRecognizer()
     }
 
+    /**
+     * IDRIS owns the visible microphone experience. Android's installed speech
+     * recognition provider may still perform speech-to-text behind this UI.
+     */
     private fun launchRecognizer() {
-        val speech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            toastResult("Speech recognition is unavailable on this phone.")
+            return
+        }
+        showIdrisMicrophone()
+        startIdrisListening()
+    }
+
+    private fun showIdrisMicrophone() {
+        val dialog = Dialog(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(30), dp(28), dp(26))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(10, 12, 28))
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), Color.rgb(91, 82, 220))
+            }
+        }
+        val heading = TextView(this).apply {
+            text = "IDRIS"
+            textSize = 25f
+            letterSpacing = 0.18f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val subtitle = TextView(this).apply {
+            text = "YOUR VOICE ASSISTANT"
+            textSize = 10f
+            letterSpacing = 0.16f
+            setTextColor(Color.rgb(151, 151, 190))
+            gravity = Gravity.CENTER
+        }
+        val mic = TextView(this).apply {
+            text = "🎙"
+            textSize = 42f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(77, 66, 205))
+                setStroke(dp(3), Color.rgb(132, 122, 255))
+            }
+            elevation = dp(8).toFloat()
+        }
+        val status = TextView(this).apply {
+            text = "IDRIS IS STARTING..."
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        micStatus = status
+        val hint = TextView(this).apply {
+            text = "Speak naturally. Your phone's speech service converts your voice to text."
+            textSize = 11f
+            setTextColor(Color.rgb(160, 164, 184))
+            gravity = Gravity.CENTER
+        }
+        val close = TextView(this).apply {
+            text = "CANCEL"
+            textSize = 12f
+            setTextColor(Color.rgb(190, 185, 255))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, 0)
+            setOnClickListener { stopIdrisListening(); dialog.dismiss() }
+        }
+        panel.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(subtitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        panel.addView(mic, LinearLayout.LayoutParams(dp(116), dp(116)).apply {
+            gravity = Gravity.CENTER
+            topMargin = dp(28)
+            bottomMargin = dp(22)
+        })
+        panel.addView(status, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(hint, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12)
+        })
+        panel.addView(close, LinearLayout.LayoutParams(-1, -2))
+        dialog.setContentView(panel)
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setDimAmount(0.72f)
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.90f).toInt(), -2)
+        micDialog = dialog
+    }
+
+    private fun startIdrisListening() {
+        stopIdrisRecognizerOnly()
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
+        val recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+        speechRecognizer = recognizer
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                micStatus?.text = "I'M LISTENING"
+            }
+            override fun onBeginningOfSpeech() {
+                micStatus?.text = "I HEAR YOU..."
+            }
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                micStatus?.text = "PROCESSING YOUR WORDS..."
+            }
+            override fun onError(error: Int) {
+                micStatus?.text = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "I DIDN'T CATCH THAT. TAP THE MIC TO TRY AGAIN."
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I'M STILL HERE. TAP THE MIC TO TRY AGAIN."
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        "NETWORK ISSUE. CHECK YOUR CONNECTION AND TRY AGAIN."
+                    else -> "VOICE INPUT STOPPED. TAP THE MIC TO TRY AGAIN."
+                }
+                speechRecognizer?.destroy()
+                speechRecognizer = null
+            }
+            override fun onResults(results: Bundle?) {
+                val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull().orEmpty()
+                stopIdrisListening()
+                if (phrase.isNotBlank()) handleVoiceCommand(phrase)
+                else toastResult("IDRIS did not receive a clear voice command.")
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                if (!partial.isNullOrBlank()) micStatus?.text = partial.uppercase(Locale.ROOT)
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to IDRIS AI STUDIO")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
-        try { startActivityForResult(speech, REQUEST_SPEECH) }
-        catch (_: Exception) { toastResult("Speech recognition is unavailable on this phone.") }
+        try {
+            recognizer.startListening(request)
+        } catch (_: Exception) {
+            micStatus?.text = "COULDN'T START THE MICROPHONE. TAP TO RETRY."
+        }
+    }
+
+    private fun stopIdrisRecognizerOnly() {
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+        try { speechRecognizer?.destroy() } catch (_: Exception) {}
+        speechRecognizer = null
+    }
+
+    private fun stopIdrisListening() {
+        stopIdrisRecognizerOnly()
+        micDialog?.dismiss()
+        micDialog = null
+        micStatus = null
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
-            REQUEST_SPEECH -> if (resultCode == RESULT_OK) {
-                val phrase = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-                handleVoiceCommand(phrase)
-            }
             REQUEST_CONTACT -> if (resultCode == RESULT_OK && data?.data != null) dialSelectedContact(data.data!!)
             REQUEST_ASSISTANT_ROLE -> {
                 val roles = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
@@ -323,6 +478,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        stopIdrisListening()
         webView.removeJavascriptInterface("IDRIS_PHONE")
         webView.destroy()
         super.onDestroy()
