@@ -49,6 +49,7 @@ jobs:
           cp -R "$UPSTREAM/models/src/main/assets/sync/." idris-voice/app/src/main/assets/pocketsphinx/
           cp "$UPSTREAM/LICENSE" idris-voice/POCKETSPHINX-ANDROID-LICENSE.txt
           cp "$UPSTREAM/LICENSE" idris-voice/app/src/main/assets/pocketsphinx/POCKETSPHINX-LICENSE.txt
+          cp idris-voice/CMUDICT-LICENSE.txt idris-voice/app/src/main/assets/pocketsphinx/CMUDICT-LICENSE.txt
 
       - name: Build debug APK
         working-directory: idris-voice
