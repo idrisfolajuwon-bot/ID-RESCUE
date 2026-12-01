@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         setContentView(root)
         webView.loadUrl(STUDIO_URL)
 
-        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
+        if (intent.getBooleanExtra(EXTRA_START_VOICE, false) || intent.action == Intent.ACTION_ASSIST) {
             root.postDelayed({ requestVoiceCommand() }, 700)
             intent.removeExtra(EXTRA_START_VOICE)
         }
