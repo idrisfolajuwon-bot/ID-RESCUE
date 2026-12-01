@@ -48,6 +48,7 @@ jobs:
           cp "$UPSTREAM/aars/pocketsphinx-android-5prealpha-release.aar" idris-voice/app/libs/
           cp -R "$UPSTREAM/models/src/main/assets/sync/." idris-voice/app/src/main/assets/pocketsphinx/
           cp "$UPSTREAM/LICENSE" idris-voice/POCKETSPHINX-ANDROID-LICENSE.txt
+          cp "$UPSTREAM/LICENSE" idris-voice/app/src/main/assets/pocketsphinx/POCKETSPHINX-LICENSE.txt
 
       - name: Build debug APK
         working-directory: idris-voice
