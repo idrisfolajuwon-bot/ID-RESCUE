@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var micDialog: Dialog? = null
     private var micStatus: TextView? = null
+    private var wakeChip: TextView? = null
 
     companion object {
         private const val STUDIO_URL = "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/"
@@ -50,6 +51,10 @@ class MainActivity : Activity() {
         private const val REQUEST_SPEECH = 4103
         private const val REQUEST_CONTACT = 4104
         private const val REQUEST_ASSISTANT_ROLE = 4105
+        private const val REQUEST_WAKE_MIC = 4106
+        private const val REQUEST_OVERLAY_PERMISSION = 4107
+        private const val WAKE_PREFS = "idris_voice"
+        private const val WAKE_ENABLED = "wake_enabled"
         private const val EXTRA_START_VOICE = "com.idlabs.idrisvoice.START_VOICE"
     }
 
@@ -99,6 +104,11 @@ class MainActivity : Activity() {
             setMargins(dp(14), dp(18), dp(14), 0)
         })
 
+        wakeChip = actionChip(wakeButtonLabel()) { toggleWakeWord() }
+        root.addView(wakeChip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+            setMargins(dp(14), dp(18), dp(14), 0)
+        })
+
         val mic = actionChip("🎙  TALK TO IDRIS") { requestVoiceCommand() }
         root.addView(mic, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
             setMargins(0, 0, dp(18), dp(24))
@@ -109,6 +119,71 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_START_VOICE, false) || intent.action == Intent.ACTION_ASSIST) {
             root.postDelayed({ requestVoiceCommand() }, 700)
             intent.removeExtra(EXTRA_START_VOICE)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        wakeChip?.text = wakeButtonLabel()
+    }
+
+    private fun wakeEnabled(): Boolean =
+        getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).getBoolean(WAKE_ENABLED, false)
+
+    private fun wakeButtonLabel(): String =
+        if (wakeEnabled()) "HEY IDRIS: ON" else "HEY IDRIS: OFF"
+
+    private fun toggleWakeWord() {
+        if (wakeEnabled()) {
+            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, false).apply()
+            stopService(Intent(this, IdrisWakeWordService::class.java))
+            wakeChip?.text = wakeButtonLabel()
+            toastResult("Hey Idris is off. The microphone has stopped.")
+            return
+        }
+
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            toastResult("Allow IDRIS to display its small assistant panel over other apps, then return here.")
+            val settingsIntent = Intent(
+                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivityForResult(settingsIntent, REQUEST_OVERLAY_PERMISSION)
+            return
+        }
+        requestWakePermissions()
+    }
+
+    private fun requestWakePermissions() {
+        val missing = mutableListOf<String>()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (missing.isEmpty()) enableWakeWord()
+        else requestPermissions(missing.toTypedArray(), REQUEST_WAKE_MIC)
+    }
+
+    private fun enableWakeWord() {
+        val serviceIntent = Intent(this, IdrisWakeWordService::class.java)
+            .setAction(IdrisWakeWordService.ACTION_START)
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, true).apply()
+            wakeChip?.text = wakeButtonLabel()
+            toastResult("Hey Idris is on. Say “Hey Idris” while your screen is on.")
+        } catch (_: Exception) {
+            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, false).apply()
+            wakeChip?.text = wakeButtonLabel()
+            toastResult("IDRIS could not start wake listening. Please open the app and try again.")
         }
     }
 
@@ -351,7 +426,7 @@ class MainActivity : Activity() {
         })
         val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
@@ -379,6 +454,10 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
+            REQUEST_OVERLAY_PERMISSION -> {
+                if (android.provider.Settings.canDrawOverlays(this)) requestWakePermissions()
+                else toastResult("The assistant panel permission was not enabled.")
+            }
             REQUEST_CONTACT -> if (resultCode == RESULT_OK && data?.data != null) dialSelectedContact(data.data!!)
             REQUEST_ASSISTANT_ROLE -> {
                 val roles = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
@@ -479,6 +558,13 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         when (requestCode) {
             REQUEST_MIC -> if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) launchRecognizer()
+            REQUEST_WAKE_MIC -> {
+                val hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                val hasNotifications = android.os.Build.VERSION.SDK_INT < 33 ||
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                if (hasMic && hasNotifications) enableWakeWord()
+                else toastResult("Microphone and notification permission are needed to enable Hey Idris.")
+            }
             REQUEST_CAMERA -> {
                 val desired = pendingTorch
                 pendingTorch = null

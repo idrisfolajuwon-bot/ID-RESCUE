@@ -12,11 +12,16 @@ This Android project is the native phone-integration host for the existing IDRIS
 - A spoken `call [name]` command opens Android's contact picker. The user chooses the intended contact; IDRIS opens the system dialler so the user reviews the number and taps Call.
 - Retains flashlight, battery percentage, Wi-Fi/Bluetooth/settings shortcuts, and forwarding of ordinary questions to Studio chat.
 
-## “Hey Idris” wake phrase — not yet implemented
+## “Hey Idris” wake phrase — implemented for device testing
 
-The custom IDRIS microphone panel is **not** an always-listening wake-word detector. A real “Hey Idris” feature needs a dedicated on-device hotword model or an Android/OEM-supported hotword integration, plus a carefully controlled microphone service. The Android default-assistant role and `ACTION_ASSIST` entry point do not create a custom wake phrase by themselves.
+- The Studio home screen has a **HEY IDRIS: OFF/ON** control. Enabling it requests microphone permission and notification permission, then starts a microphone foreground service while the IDRIS app is visible.
+- PocketSphinx performs the wake-phrase check locally on the phone. The phrase is **“Hey Idris”**; the `IDRIS` pronunciation is included in the local dictionary.
+- The foreground notification clearly shows when listening is active and has a **Turn off** action. Audio is processed in memory; IDRIS does not save or upload the wake-word audio.
+- Detection attempts to open the compact `AssistActivity` panel. If Android blocks the automatic panel launch, the notification provides a tap-to-open fallback.
+- Recognition pauses when the display turns off and resumes when it turns on, while the opt-in service remains active. Turning the feature off stops the service.
+- The build workflow fetches the PocketSphinx Android AAR and its English acoustic model from the upstream `cmusphinx/pocketsphinx-android-demo` project at build time. The upstream BSD license is copied into the build output as `POCKETSPHINX-ANDROID-LICENSE.txt`.
 
-We are not adding a permanent microphone loop as a shortcut. The target Tecno Pop 10C has limited resources, and a wake-word detector must be tested for microphone privacy indication, battery use, heat, false activations, lock-screen behavior, and Android 14/HiOS restrictions before it can be called ready. Any future always-listening mode must be explicit opt-in, visibly indicated, easy to turn off, and preferably process the wake phrase on-device.
+**This is a first hardware-test build, not a claim of guaranteed performance.** It must be tested on the Tecno Pop 10C for wake phrase accuracy, battery/heat, false triggers, Android 14/HiOS background behaviour, notification visibility, and microphone privacy indicators. The screen-on wake listener is not intended to work with the display off.
 
 ## Build
 
@@ -42,7 +47,7 @@ GitHub Actions builds a debug APK artifact named `idris-voice-debug-apk`.
 
 ## Device test checklist
 
-1. Install version 0.3.0.
+1. Install version 0.5.0.
 2. Invoke IDRIS using the phone's assistant gesture and confirm the IDRIS-branded microphone panel appears.
 3. Speak a command and verify it is processed.
 4. Test app launching, flashlight, battery, settings, and contact-picker call flow.
