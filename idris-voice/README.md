@@ -56,3 +56,8 @@ GitHub Actions builds a debug APK artifact named `idris-voice-debug-apk`.
 8. Check the phone's microphone privacy indicator and battery/heat during testing.
 
 Passing a cloud build does not establish that the assistant role, voice recognition provider, app visibility, or device-specific behavior works on the Tecno. Physical testing is required.
+
+
+## Android assistant entry point
+
+The Android host registers its main activity for `android.intent.action.ASSIST` and opens the visible speech recognizer when Android invokes that activity. This enables the standard assistant-role activity path; it does not provide an always-on custom wake phrase.
