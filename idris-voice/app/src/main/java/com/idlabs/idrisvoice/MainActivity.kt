@@ -2,12 +2,16 @@ package com.idlabs.idrisvoice
 
 import android.Manifest
 import android.app.Activity
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.speech.RecognizerIntent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -24,7 +28,7 @@ import android.widget.Toast
 import java.util.Locale
 import org.json.JSONObject
 
-/** Android host for the existing IDRIS AI STUDIO web product. */
+/** Native Android host for the existing IDRIS AI STUDIO web product. */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var cameraManager: CameraManager
@@ -37,6 +41,9 @@ class MainActivity : Activity() {
         private const val REQUEST_MIC = 4101
         private const val REQUEST_CAMERA = 4102
         private const val REQUEST_SPEECH = 4103
+        private const val REQUEST_CONTACT = 4104
+        private const val REQUEST_ASSISTANT_ROLE = 4105
+        private const val EXTRA_START_VOICE = "com.idlabs.idrisvoice.START_VOICE"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,49 +70,68 @@ class MainActivity : Activity() {
             }
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (url.startsWith(STUDIO_URL)) {
-                    view.evaluateJavascript("window.IDRIS_PHONE_READY=true;", null)
-                }
+                if (url.startsWith(STUDIO_URL)) view.evaluateJavascript("window.IDRIS_PHONE_READY=true;", null)
             }
         }
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
 
-        val mic = TextView(this).apply {
-            text = "🎙  TALK TO IDRIS"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(91, 78, 218))
-                cornerRadius = dp(24).toFloat()
-            }
-            elevation = dp(8).toFloat()
-            setOnClickListener { requestVoiceCommand() }
+        val assistant = actionChip("SET AS DEFAULT ASSISTANT") {
+            requestAssistantRole()
         }
-        val micParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END)
-            .apply { setMargins(0, 0, dp(18), dp(24)) }
-        root.addView(mic, micParams)
+        root.addView(assistant, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            setMargins(dp(14), dp(18), dp(14), 0)
+        })
+
+        val mic = actionChip("🎙  TALK TO IDRIS") { requestVoiceCommand() }
+        root.addView(mic, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(0, 0, dp(18), dp(24))
+        })
         setContentView(root)
         webView.loadUrl(STUDIO_URL)
+
+        if (intent.getBooleanExtra(EXTRA_START_VOICE, false)) {
+            root.postDelayed({ requestVoiceCommand() }, 700)
+            intent.removeExtra(EXTRA_START_VOICE)
+        }
+    }
+
+    private fun actionChip(label: String, action: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 11f
+        setTextColor(Color.WHITE)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(dp(14), dp(11), dp(14), dp(11))
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(65, 61, 160))
+            cornerRadius = dp(22).toFloat()
+        }
+        elevation = dp(8).toFloat()
+        setOnClickListener { action() }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    private fun requestAssistantRole() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+            toastResult("Android's default assistant role requires Android 10 or newer.")
+            return
+        }
+        val roles = getSystemService(RoleManager::class.java)
+        if (!roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
+            toastResult("This Android version does not offer a default assistant role.")
+            return
+        }
+        if (roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+            toastResult("IDRIS AI STUDIO is already your default assistant.")
+            return
+        }
+        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), REQUEST_ASSISTANT_ROLE)
+    }
+
     inner class StudioBridge {
         @JavascriptInterface
-        fun openApp(app: String): String {
-            val packages = when (app.lowercase(Locale.ROOT)) {
-                "tiktok" -> listOf("com.zhiliaoapp.musically")
-                "freefire" -> listOf("com.dts.freefireth", "com.dts.freefiremax")
-                else -> return "That app is not on the approved command list."
-            }
-            val launch = packages.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
-                ?: return "That app is not installed."
-            runOnUiThread { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(launch) }
-            return "Opening $app."
-        }
+        fun openApp(app: String): String = openInstalledApp(app)
 
         @JavascriptInterface
         fun setFlashlight(enabled: Boolean): String {
@@ -137,6 +163,32 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openInstalledApp(spokenName: String): String {
+        val wanted = spokenName.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+        if (wanted.isBlank()) return "Please say the app name."
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val matches = packageManager.queryIntentActivities(launcher, 0)
+        val chosen = matches.mapNotNull { info ->
+            val label = info.loadLabel(packageManager)?.toString() ?: return@mapNotNull null
+            val normalized = label.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+            Triple(info, label, normalized)
+        }.firstOrNull { it.third == wanted }
+            ?: matches.mapNotNull { info ->
+                val label = info.loadLabel(packageManager)?.toString() ?: return@mapNotNull null
+                val normalized = label.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+                Triple(info, label, normalized)
+            }.firstOrNull { it.third.contains(wanted) || wanted.contains(it.third) }
+            ?: return "I couldn't find an installed app called $spokenName."
+        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setClassName(chosen.first.activityInfo.packageName, chosen.first.activityInfo.name)
+        return try {
+            startActivity(launch)
+            "Opening ${chosen.second}."
+        } catch (_: Exception) {
+            "Android couldn't open ${chosen.second}."
+        }
+    }
+
     private fun requestVoiceCommand() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
@@ -144,46 +196,99 @@ class MainActivity : Activity() {
     }
 
     private fun launchRecognizer() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        val speech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to IDRIS AI STUDIO")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        try { startActivityForResult(intent, REQUEST_SPEECH) }
-        catch (_: Exception) { Toast.makeText(this, "Speech recognition is unavailable.", Toast.LENGTH_LONG).show() }
+        try { startActivityForResult(speech, REQUEST_SPEECH) }
+        catch (_: Exception) { toastResult("Speech recognition is unavailable on this phone.") }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_SPEECH && resultCode == RESULT_OK) {
-            val phrase = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            handleVoiceCommand(phrase)
+        when (requestCode) {
+            REQUEST_SPEECH -> if (resultCode == RESULT_OK) {
+                val phrase = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+                handleVoiceCommand(phrase)
+            }
+            REQUEST_CONTACT -> if (resultCode == RESULT_OK && data?.data != null) dialSelectedContact(data.data!!)
+            REQUEST_ASSISTANT_ROLE -> {
+                val roles = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
+                    getSystemService(RoleManager::class.java) else null
+                toastResult(if (roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true)
+                    "IDRIS AI STUDIO is now your default assistant. Say the assistant command or use your phone's assistant shortcut."
+                else "IDRIS was not selected as the default assistant.")
+            }
+        }
+    }
+
+    private fun dialSelectedContact(uri: Uri) {
+        var number: String? = null
+        var displayName: String? = null
+        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+        try {
+            contentResolver.query(uri, projection, null, null, null)?.use { cursor: Cursor ->
+                if (cursor.moveToFirst()) {
+                    number = cursor.getString(0)
+                    displayName = cursor.getString(1)
+                }
+            }
+        } catch (_: SecurityException) {
+            toastResult("Android did not allow access to that selected contact.")
+            return
+        }
+        if (number.isNullOrBlank()) {
+            toastResult("No phone number was available for that contact.")
+            return
+        }
+        val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+        try {
+            startActivity(dial)
+            toastResult("Review the number for ${displayName ?: "this contact"} and tap Call to confirm.")
+        } catch (_: Exception) {
+            toastResult("The phone dialler is unavailable.")
         }
     }
 
     private fun handleVoiceCommand(raw: String) {
         val command = raw.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ").trim().removePrefix("hey idris ").removePrefix("idris ")
-        val bridge = StudioBridge()
+            .replace(Regex("\\s+"), " ").trim()
+            .removePrefix("hey idris ").removePrefix("idris ")
         when {
-            command.contains("tiktok") || command.contains("tik tok") -> toastResult(bridge.openApp("tiktok"))
-            command.contains("free fire") -> toastResult(bridge.openApp("freefire"))
+            command.startsWith("call ") || command.startsWith("phone ") -> {
+                val requestedName = command.substringAfter(" ").trim()
+                if (requestedName.isBlank()) {
+                    toastResult("Say the contact name, then select the matching contact.")
+                } else {
+                    toastResult("Choose $requestedName from your contacts. Android will ask you to confirm the call.")
+                    try {
+                        startActivityForResult(Intent(Intent.ACTION_PICK,
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQUEST_CONTACT)
+                    } catch (_: Exception) { toastResult("The contacts picker is unavailable.") }
+                }
+            }
+            command.startsWith("open ") || command.startsWith("launch ") -> {
+                val appName = command.removePrefix("open ").removePrefix("launch ").trim()
+                toastResult(openInstalledApp(appName))
+            }
             command.contains("flashlight") || command.contains("torch") ->
-                toastResult(bridge.setFlashlight(!(command.contains("off") || command.contains("disable"))))
+                toastResult(StudioBridge().setFlashlight(!(command.contains("off") || command.contains("disable"))))
             command.contains("battery") -> {
-                val level = bridge.batteryPercent()
+                val level = StudioBridge().batteryPercent()
                 toastResult(if (level >= 0) "Battery is at $level percent." else "Battery level unavailable.")
             }
-            command.contains("wifi settings") -> toastResult(bridge.openPhoneSettings("wifi"))
-            command.contains("bluetooth settings") -> toastResult(bridge.openPhoneSettings("bluetooth"))
-            command.contains("settings") -> toastResult(bridge.openPhoneSettings("general"))
+            command.contains("wifi settings") -> toastResult(StudioBridge().openPhoneSettings("wifi"))
+            command.contains("bluetooth settings") -> toastResult(StudioBridge().openPhoneSettings("bluetooth"))
+            command.contains("settings") -> toastResult(StudioBridge().openPhoneSettings("general"))
             else -> {
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('idris-native-voice',{detail:{text:${JSONObject.quote(raw)}}}));",
                     null
                 )
-                Toast.makeText(this, "Your request was passed to IDRIS AI STUDIO.", Toast.LENGTH_LONG).show()
+                toastResult("Your request was passed to IDRIS AI STUDIO.")
             }
         }
     }
