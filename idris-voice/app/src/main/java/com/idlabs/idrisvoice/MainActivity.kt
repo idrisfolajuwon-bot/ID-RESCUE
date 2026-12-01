@@ -77,7 +77,17 @@ class MainActivity : Activity() {
             }
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                if (url.startsWith(STUDIO_URL)) view.evaluateJavascript("window.IDRIS_PHONE_READY=true;", null)
+                if (url.startsWith(STUDIO_URL)) {
+                    view.evaluateJavascript("window.IDRIS_PHONE_READY=true;", null)
+                    val assistantText = intent.getStringExtra("com.idlabs.idrisvoice.ASSIST_TEXT")
+                    if (!assistantText.isNullOrBlank()) {
+                        view.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('idris-native-voice',{detail:{text:${JSONObject.quote(assistantText)}}}));",
+                            null
+                        )
+                        intent.removeExtra("com.idlabs.idrisvoice.ASSIST_TEXT")
+                    }
+                }
             }
         }
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
