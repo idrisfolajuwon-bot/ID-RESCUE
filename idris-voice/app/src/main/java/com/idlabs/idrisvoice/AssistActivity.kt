@@ -36,6 +36,7 @@ class AssistActivity : Activity() {
         private const val REQUEST_CAMERA = 7002
         private const val REQUEST_CONTACT = 7003
         const val EXTRA_COMMAND = "com.idlabs.idrisvoice.ASSIST_COMMAND"
+        private const val EXTRA_ASSIST_TEXT = "com.idlabs.idrisvoice.ASSIST_TEXT"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
