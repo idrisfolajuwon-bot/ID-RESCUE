@@ -8,7 +8,7 @@ This Android project is the native phone-integration host for the existing IDRIS
 - Includes a **Set as default assistant** entry point that asks Android to show its own role-selection screen.
 - An OS assistant invocation opens IDRIS and starts Android speech recognition.
 - Opens installed launcher apps by their displayed app names, without requesting broad package-inventory permission.
-- A spoken `call [name]` command opens Android's contact picker. The user chooses the contact; IDRIS opens the system dialler with the selected number so the user must tap Call.
+- A spoken `call [name]` command opens Android's contact picker. The user chooses the intended contact; IDRIS opens the system dialler with that selected number so the user must tap Call.
 - Retains flashlight, battery percentage, Wi-Fi/Bluetooth/settings shortcuts, and forwarding of ordinary questions to the Studio chat.
 - Keeps the JavaScript bridge attached only to the trusted Studio page.
 
@@ -20,7 +20,7 @@ Until a device-supported hotword path is validated, invoke IDRIS using Android's
 
 ## Build
 
-Requirements: JDK 17, Android SDK Platform 35, Android Build Tools, and Gradle 8.9.
+Requirements: JDK 17, Android SDK Platform 35, Android Build Tools, and Gradle 8.9. This assistant integration targets Android 12 (API 31) and newer.
 
 From this directory:
 
