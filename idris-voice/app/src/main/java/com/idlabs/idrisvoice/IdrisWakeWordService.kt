@@ -37,8 +37,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 class IdrisWakeWordService : Service(), RecognitionListener {
     @Volatile private var active = false
     @Volatile private var screenOn = true
-    private var initializing = false
-    private var recognizer: SpeechRecognizer? = null
+    @Volatile private var initializing = false
+    @Volatile private var recognizer: SpeechRecognizer? = null
     private val wakeFired = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
     private var receiverRegistered = false
@@ -246,8 +246,11 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         val stopPending = PendingIntent.getService(
             this, 2, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val target = if (message.contains("heard you", ignoreCase = true) ||
+            message.contains("tap this notification to speak", ignoreCase = true)
+        ) AssistActivity::class.java else MainActivity::class.java
         val openIntent = PendingIntent.getActivity(
-            this, 3, Intent(this, MainActivity::class.java),
+            this, 3, Intent(this, target),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, CHANNEL_ID)
