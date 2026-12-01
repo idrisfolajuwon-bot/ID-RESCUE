@@ -253,6 +253,7 @@ class MainActivity : Activity() {
                 setStroke(dp(3), Color.rgb(132, 122, 255))
             }
             elevation = dp(8).toFloat()
+            setOnClickListener { startIdrisListening() }
         }
         val status = TextView(this).apply {
             text = "IDRIS IS STARTING..."
