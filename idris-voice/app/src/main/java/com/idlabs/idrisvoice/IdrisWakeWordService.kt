@@ -147,6 +147,8 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                     .setDictionary(File(modelRoot, "cmudict-en-us.dict"))
                     .recognizer
                 engine.addKeyphraseSearch(SEARCH_NAME, WAKE_PHRASE)
+                // Set an explicit PocketSphinx keyphrase threshold for the wake phrase.
+                engine.setKeyphraseThreshold(SEARCH_NAME, 1e-20)
                 engine.addListener(this)
                 if (!active || !screenOn) {
                     engine.removeListener(this)
