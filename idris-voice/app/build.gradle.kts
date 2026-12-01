@@ -24,3 +24,8 @@ android {
         jvmTarget = "17"
     }
 }
+
+dependencies {
+    implementation(files("libs/pocketsphinx-android-5prealpha-release.aar"))
+    implementation("com.android.support:support-annotations:28.0.0")
+}
