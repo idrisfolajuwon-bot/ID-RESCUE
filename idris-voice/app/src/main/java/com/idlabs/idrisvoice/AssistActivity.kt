@@ -35,7 +35,7 @@ class AssistActivity : Activity() {
         private const val REQUEST_MIC = 7001
         private const val REQUEST_CAMERA = 7002
         private const val REQUEST_CONTACT = 7003
-        private const val EXTRA_ASSIST_TEXT = "com.idlabs.idrisvoice.ASSIST_TEXT"
+        const val EXTRA_COMMAND = "com.idlabs.idrisvoice.ASSIST_COMMAND"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +53,10 @@ class AssistActivity : Activity() {
             dimAmount = 0.28f
         }
         setContentView(buildPanel())
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        val initialCommand = intent.getStringExtra(EXTRA_COMMAND)
+        if (!initialCommand.isNullOrBlank()) {
+            handleCommand(initialCommand)
+        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
         } else startListening()
     }
@@ -164,10 +167,10 @@ class AssistActivity : Activity() {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-NG")
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
         try { sr.startListening(intent) } catch (_: Exception) { status.text = "TAP THE MIC TO TRY AGAIN" }
     }
@@ -202,7 +205,9 @@ class AssistActivity : Activity() {
             command.contains("battery") -> {
                 val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-                showStatus(if (level >= 0) "BATTERY: $level%" else "BATTERY UNAVAILABLE")
+                val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+                val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+                showStatus(if (percent >= 0) "BATTERY: $percent%" else "BATTERY UNAVAILABLE")
             }
             command.contains("wifi settings") || command.contains("open wifi") ->
                 openSettings(android.provider.Settings.ACTION_WIFI_SETTINGS)
