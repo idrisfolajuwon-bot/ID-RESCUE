@@ -145,10 +145,11 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 val engine = SpeechRecognizerSetup.defaultSetup()
                     .setAcousticModel(File(modelRoot, "en-us-ptm"))
                     .setDictionary(File(modelRoot, "cmudict-en-us.dict"))
+                    // Tune keyword spotting using PocketSphinx's supported setup option.
+                    .setKeywordThreshold(1e-30f)
+                    .setBoolean("-allphone_ci", true)
                     .recognizer
                 engine.addKeyphraseSearch(SEARCH_NAME, WAKE_PHRASE)
-                // Set an explicit PocketSphinx keyphrase threshold for the wake phrase.
-                engine.setKeyphraseThreshold(SEARCH_NAME, 1e-20)
                 engine.addListener(this)
                 if (!active || !screenOn) {
                     engine.removeListener(this)
