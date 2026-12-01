@@ -52,6 +52,7 @@ class MainActivity : Activity() {
         private const val REQUEST_CONTACT = 4104
         private const val REQUEST_ASSISTANT_ROLE = 4105
         private const val REQUEST_WAKE_MIC = 4106
+        private const val REQUEST_OVERLAY_PERMISSION = 4107
         private const val WAKE_PREFS = "idris_voice"
         private const val WAKE_ENABLED = "wake_enabled"
         private const val EXTRA_START_VOICE = "com.idlabs.idrisvoice.START_VOICE"
@@ -141,6 +142,19 @@ class MainActivity : Activity() {
             return
         }
 
+        if (!android.provider.Settings.canDrawOverlays(this)) {
+            toastResult("Allow IDRIS to display its small assistant panel over other apps, then return here.")
+            val settingsIntent = Intent(
+                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivityForResult(settingsIntent, REQUEST_OVERLAY_PERMISSION)
+            return
+        }
+        requestWakePermissions()
+    }
+
+    private fun requestWakePermissions() {
         val missing = mutableListOf<String>()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             missing.add(Manifest.permission.RECORD_AUDIO)
@@ -150,11 +164,8 @@ class MainActivity : Activity() {
         ) {
             missing.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (missing.isEmpty()) {
-            enableWakeWord()
-        } else {
-            requestPermissions(missing.toTypedArray(), REQUEST_WAKE_MIC)
-        }
+        if (missing.isEmpty()) enableWakeWord()
+        else requestPermissions(missing.toTypedArray(), REQUEST_WAKE_MIC)
     }
 
     private fun enableWakeWord() {
@@ -443,6 +454,10 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
+            REQUEST_OVERLAY_PERMISSION -> {
+                if (android.provider.Settings.canDrawOverlays(this)) requestWakePermissions()
+                else toastResult("The assistant panel permission was not enabled.")
+            }
             REQUEST_CONTACT -> if (resultCode == RESULT_OK && data?.data != null) dialSelectedContact(data.data!!)
             REQUEST_ASSISTANT_ROLE -> {
                 val roles = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
