@@ -163,9 +163,13 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             throw IllegalStateException("The offline speech model is missing from the app.")
         }
         val existing = dictionary.readText()
-        if (!Regex("(?m)^IDRIS\\s").containsMatchIn(existing)) {
-            FileWriter(dictionary, true).use { it.append("\nIDRIS IH D R IH S\n") }
+        val idrisEntry = Regex("(?m)^IDRIS\\s+.*$")
+        val corrected = if (idrisEntry.containsMatchIn(existing)) {
+            idrisEntry.replace(existing, "IDRIS IH D R IH S")
+        } else {
+            existing.trimEnd() + "\nIDRIS IH D R IH S\n"
         }
+        if (corrected != existing) dictionary.writeText(corrected)
         return root
     }
 
