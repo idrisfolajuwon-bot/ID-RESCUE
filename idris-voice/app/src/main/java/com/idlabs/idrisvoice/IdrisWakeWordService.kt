@@ -148,7 +148,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                     .setAcousticModel(File(modelRoot, "en-us-ptm"))
                     .setDictionary(File(modelRoot, "cmudict-en-us.dict"))
                     // Tune keyword spotting using PocketSphinx's supported setup option.
-                    .setKeywordThreshold(1e-30f)
+                    .setKeywordThreshold(1e-45f)
                     .setBoolean("-allphone_ci", true)
                     .recognizer
                 engine.addKeyphraseSearch(SEARCH_NAME, WAKE_PHRASE)
@@ -606,7 +606,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         private const val CHANNEL_ID = "idris_wake_word"
         private const val NOTIFICATION_ID = 6421
         private const val SEARCH_NAME = "IDRIS_WAKE"
-        private const val WAKE_PHRASE = "hi idris"
+        private const val WAKE_PHRASE = "idris"
         private const val PREFS_NAME = "idris_voice"
         private const val PREF_WAKE_ENABLED = "wake_enabled"
     }
