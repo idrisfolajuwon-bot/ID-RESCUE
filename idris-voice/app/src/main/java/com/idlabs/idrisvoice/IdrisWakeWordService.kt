@@ -193,9 +193,9 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         val existing = dictionary.readText()
         val idrisEntry = Regex("(?m)^IDRIS\\s+.*$")
         val corrected = if (idrisEntry.containsMatchIn(existing)) {
-            idrisEntry.replace(existing, "IDRIS IH D R IH S")
+            idrisEntry.replace(existing, "IDRIS IH1 D R IH0 S")
         } else {
-            existing.trimEnd() + "\nIDRIS IH D R IH S\n"
+            existing.trimEnd() + "\nIDRIS IH1 D R IH0 S\n"
         }
         if (corrected != existing) dictionary.writeText(corrected)
         return root
