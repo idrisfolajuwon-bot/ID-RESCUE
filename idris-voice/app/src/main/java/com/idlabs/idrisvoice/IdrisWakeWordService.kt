@@ -60,7 +60,7 @@ class IdrisWakeWordService : Service() {
                 Intent.ACTION_SCREEN_OFF -> {
                     screenOn = false
                     mainHandler.post { removeAssistantOverlay(resetWake = true) }
-                    worker.execute {
+                    mainHandler.post {
                         releaseRecognizer()
                         updateNotification("Paused while your screen is off.")
                     }
@@ -102,12 +102,10 @@ class IdrisWakeWordService : Service() {
                 active = false
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_WAKE_ENABLED, false).apply()
                 mainHandler.post { removeAssistantOverlay(resetWake = false) }
-                worker.execute {
+                mainHandler.post {
                     releaseRecognizer()
-                    mainHandler.post {
-                        stopForeground(STOP_FOREGROUND_REMOVE)
-                        stopSelf()
-                    }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
                 }
                 return START_NOT_STICKY
             }
@@ -558,7 +556,7 @@ class IdrisWakeWordService : Service() {
             try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
             receiverRegistered = false
         }
-        try { worker.execute { releaseRecognizer() } } catch (_: Exception) {}
+        mainHandler.post { releaseRecognizer() }
         worker.shutdown()
         super.onDestroy()
     }
