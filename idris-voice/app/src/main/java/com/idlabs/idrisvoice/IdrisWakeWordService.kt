@@ -41,7 +41,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Opt-in, on-device "Hey Idris" detector.
+ * Opt-in, on-device "Hey AI" detector.
  * A real application-overlay window is shown after the keyword is heard. This avoids
  * relying on Android allowing a background Service to launch an Activity.
  */
@@ -126,7 +126,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 saveWakeStatus("Starting foreground microphone service…")
                 startForeground(
                     NOTIFICATION_ID,
-                    buildNotification("Listening for “Hey Idris” on this phone."),
+                    buildNotification("Listening for “Hey AI” on this phone."),
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 )
                 saveWakeStatus("Foreground service active; preparing the offline detector…")
@@ -160,8 +160,8 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 }
                 recognizer = engine
                 engine.startListening(SEARCH_NAME)
-                saveWakeStatus("Listening for “Hey Idris” — on-device.")
-                updateNotification("Listening for “Hey Idris” — on-device.")
+                saveWakeStatus("Listening for “Hey AI” — on-device.")
+                updateNotification("Listening for “Hey AI” — on-device.")
             } catch (error: Exception) {
                 Log.e(TAG, "Could not start the local wake-word engine", error)
                 saveWakeStatus("Wake engine failed: ${error.javaClass.simpleName}: ${error.message ?: "no details"}")
@@ -191,11 +191,12 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             throw IllegalStateException("The offline speech model is missing from the app.")
         }
         val existing = dictionary.readText()
-        val idrisEntry = Regex("(?m)^IDRIS\\s+.*$")
-        val corrected = if (idrisEntry.containsMatchIn(existing)) {
-            idrisEntry.replace(existing, "IDRIS IH D R IH S")
+        // Spell out the letters A-I so the test phrase has an explicit pronunciation.
+        val aiEntry = Regex("(?m)^AI\\s+.*$")
+        val corrected = if (aiEntry.containsMatchIn(existing)) {
+            aiEntry.replace(existing, "AI EY1 AY1")
         } else {
-            existing.trimEnd() + "\nIDRIS IH D R IH S\n"
+            existing.trimEnd() + "\nAI EY1 AY1\n"
         }
         if (corrected != existing) dictionary.writeText(corrected)
         return root
@@ -400,7 +401,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-            .removePrefix("hey idris ")
+            .removePrefix("hey ai ")
             .removePrefix("idris ")
 
         when {
@@ -485,7 +486,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         if (resetWake) {
             wakeFired.set(false)
             if (active && screenOn) {
-                updateNotification("Listening for “Hey Idris” — on-device.")
+                updateNotification("Listening for “Hey AI” — on-device.")
                 mainHandler.postDelayed({ beginListening() }, 300)
             }
         }
@@ -504,18 +505,18 @@ class IdrisWakeWordService : Service(), RecognitionListener {
     override fun onBeginningOfSpeech() {
         // PocketSphinx VAD reaching this callback proves that microphone audio
         // is arriving, even if keyphrase spotting never produces a hypothesis.
-        saveWakeStatus("Speech detected by the offline listener; checking for “Hey Idris”…")
-        updateNotification("Speech detected. Checking for “Hey Idris”…")
+        saveWakeStatus("Speech detected by the offline listener; checking for “Hey AI”…")
+        updateNotification("Speech detected. Checking for “Hey AI”…")
     }
 
     override fun onEndOfSpeech() {
         saveWakeStatus("Speech ended, but the wake phrase was not confirmed.")
-        updateNotification("Speech ended. Still waiting for “Hey Idris”.")
+        updateNotification("Speech ended. Still waiting for “Hey AI”.")
     }
 
     override fun onTimeout() {
         saveWakeStatus("No speech activity detected by the offline listener.")
-        updateNotification("No speech detected. Still listening for “Hey Idris”.")
+        updateNotification("No speech detected. Still listening for “Hey AI”.")
     }
 
     override fun onError(error: Exception) {
@@ -547,7 +548,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "IDRIS Wake Word", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Visible status while the optional Hey Idris microphone is active."
+                description = "Visible status while the optional Hey AI microphone is active."
                 setShowBadge(false)
             }
         )
@@ -606,7 +607,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         private const val CHANNEL_ID = "idris_wake_word"
         private const val NOTIFICATION_ID = 6421
         private const val SEARCH_NAME = "IDRIS_WAKE"
-        private const val WAKE_PHRASE = "hey idris"
+        private const val WAKE_PHRASE = "hey ai"
         private const val PREFS_NAME = "idris_voice"
         private const val PREF_WAKE_ENABLED = "wake_enabled"
     }
