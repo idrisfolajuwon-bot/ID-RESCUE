@@ -218,7 +218,15 @@ class IdrisWakeWordService : Service(), RecognitionListener {
     override fun onResult(hypothesis: Hypothesis?) = onWakeHypothesis(hypothesis)
 
     private fun onWakeHypothesis(hypothesis: Hypothesis?) {
-        val heard = hypothesis?.hypstr?.lowercase(Locale.ROOT) ?: return
+        val rawHeard = hypothesis?.hypstr ?: return
+        val heard = rawHeard.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        // Keep the latest decoder hypothesis so a device test can show what
+        // PocketSphinx actually recognised, even when it did not match the wake phrase.
+        saveWakeStatus(if (heard.isBlank()) "Wake detector produced an empty hypothesis."
+            else "Wake detector heard: $heard")
         if (!heard.contains(WAKE_PHRASE) || !wakeFired.compareAndSet(false, true)) return
 
         worker.execute {
