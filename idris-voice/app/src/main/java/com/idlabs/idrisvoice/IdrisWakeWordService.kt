@@ -31,7 +31,6 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -46,7 +45,6 @@ class IdrisWakeWordService : Service() {
     @Volatile private var wakeRecognizer: AndroidSpeechRecognizer? = null
     private var wakeRestartPending = false
     private val wakeFired = AtomicBoolean(false)
-    private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var receiverRegistered = false
     private var overlayRoot: LinearLayout? = null
@@ -557,7 +555,6 @@ class IdrisWakeWordService : Service() {
             receiverRegistered = false
         }
         mainHandler.post { releaseRecognizer() }
-        worker.shutdown()
         super.onDestroy()
     }
 
