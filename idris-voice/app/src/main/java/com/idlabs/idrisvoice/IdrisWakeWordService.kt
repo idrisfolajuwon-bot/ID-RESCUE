@@ -123,11 +123,13 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                     return START_NOT_STICKY
                 }
                 active = true
+                saveWakeStatus("Starting foreground microphone service…")
                 startForeground(
                     NOTIFICATION_ID,
                     buildNotification("Listening for “Hey Idris” on this phone."),
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 )
+                saveWakeStatus("Foreground service active; preparing the offline detector…")
                 if (screenOn) beginListening() else updateNotification("Paused while your screen is off.")
             }
         }
@@ -158,9 +160,11 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 }
                 recognizer = engine
                 engine.startListening(SEARCH_NAME)
+                saveWakeStatus("Listening for “Hey Idris” — on-device.")
                 updateNotification("Listening for “Hey Idris” — on-device.")
             } catch (error: Exception) {
                 Log.e(TAG, "Could not start the local wake-word engine", error)
+                saveWakeStatus("Wake engine failed: ${error.javaClass.simpleName}: ${error.message ?: "no details"}")
                 active = false
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_WAKE_ENABLED, false).apply()
                 updateNotification("Wake detection could not start. Open IDRIS to try again.")
@@ -495,6 +499,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
 
     override fun onError(error: Exception) {
         Log.e(TAG, "Wake-word recognition stopped", error)
+        saveWakeStatus("Wake recognition stopped: ${error.message ?: error.javaClass.simpleName}")
         worker.execute {
             releaseRecognizer()
             if (active && screenOn) {
@@ -508,6 +513,13 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 }
             }
         }
+    }
+
+    private fun saveWakeStatus(message: String) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+            .putString("wake_status", message)
+            .putLong("wake_status_time", System.currentTimeMillis())
+            .apply()
     }
 
     private fun createNotificationChannel() {
