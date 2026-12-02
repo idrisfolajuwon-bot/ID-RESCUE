@@ -125,6 +125,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         wakeChip?.text = wakeButtonLabel()
+        if (wakeEnabled()) {
+            val status = getSharedPreferences(WAKE_PREFS, MODE_PRIVATE)
+                .getString("wake_status", "Waiting for the wake service to report its status.")
+            if (!status.isNullOrBlank()) toastResult("Hey Idris status: $status")
+        }
     }
 
     private fun wakeEnabled(): Boolean =
@@ -179,7 +184,7 @@ class MainActivity : Activity() {
             }
             getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, true).apply()
             wakeChip?.text = wakeButtonLabel()
-            toastResult("Hey Idris is on. Say “Hey Idris” while your screen is on.")
+            toastResult("Starting Hey Idris. I will confirm when the offline listener is ready.")
         } catch (_: Exception) {
             getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, false).apply()
             wakeChip?.text = wakeButtonLabel()
