@@ -214,7 +214,7 @@ class IdrisWakeWordService : Service() {
             .trim()
         if (heard.isBlank()) return
         saveWakeStatus("Recognition heard: $heard")
-        val wakeMatch = Regex("\\bhi\\s+idris\\b").containsMatchIn(heard) ||
+        val wakeMatch = Regex("\\bhi\\s+idris\\b").containsMatchIn(heard)
             Regex("\bhey\\s+idris\\b").containsMatchIn(heard)
         if (!wakeMatch || !wakeFired.compareAndSet(false, true)) return
 
