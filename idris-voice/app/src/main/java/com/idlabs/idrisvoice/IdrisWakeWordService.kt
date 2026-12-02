@@ -501,9 +501,22 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         }
     }
 
-    override fun onBeginningOfSpeech() {}
-    override fun onEndOfSpeech() {}
-    override fun onTimeout() {}
+    override fun onBeginningOfSpeech() {
+        // PocketSphinx VAD reaching this callback proves that microphone audio
+        // is arriving, even if keyphrase spotting never produces a hypothesis.
+        saveWakeStatus("Speech detected by the offline listener; checking for “Hey Idris”…")
+        updateNotification("Speech detected. Checking for “Hey Idris”…")
+    }
+
+    override fun onEndOfSpeech() {
+        saveWakeStatus("Speech ended, but the wake phrase was not confirmed.")
+        updateNotification("Speech ended. Still waiting for “Hey Idris”.")
+    }
+
+    override fun onTimeout() {
+        saveWakeStatus("No speech activity detected by the offline listener.")
+        updateNotification("No speech detected. Still listening for “Hey Idris”.")
+    }
 
     override fun onError(error: Exception) {
         Log.e(TAG, "Wake-word recognition stopped", error)
