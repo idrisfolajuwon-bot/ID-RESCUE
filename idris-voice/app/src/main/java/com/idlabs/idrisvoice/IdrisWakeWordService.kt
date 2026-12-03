@@ -13,8 +13,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.BatteryManager
 import android.os.Handler
@@ -289,42 +287,29 @@ class IdrisWakeWordService : Service() {
             return
         }
 
-        val root = TextView(this).apply {
-            text = "ID"
-            textSize = 20f
-            letterSpacing = 0.08f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(15, 37, 67), Color.rgb(20, 116, 153))
-            ).apply {
-                shape = GradientDrawable.OVAL
-                setStroke(dp(2), Color.rgb(86, 225, 255))
-            }
-            elevation = dp(18).toFloat()
+        val root = IdrisOrbView(this).apply {
             contentDescription = "IDRIS assistant orb. Tap to speak. Long press to close."
+            elevation = dp(18).toFloat()
             setOnClickListener { startCommandListening() }
             setOnLongClickListener {
                 removeAssistantOverlay(resetWake = true)
                 true
             }
         }
-        val status = root
+        val status = TextView(this)
 
         val params = WindowManager.LayoutParams(
-            dp(66),
-            dp(66),
+            dp(64),
+            dp(64),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.BOTTOM or Gravity.END
-            x = dp(18)
-            y = dp(150)
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = dp(24)
         }
 
         try {
