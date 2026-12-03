@@ -27,6 +27,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Keep the Android debug signing key stable between CI runs so
+      # subsequent APKs can update an already-installed app.
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: idris-voice-debug-signing-key-v1
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
