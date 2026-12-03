@@ -11,8 +11,8 @@ android {
         applicationId = "com.idlabs.idrisvoice"
         minSdk = 31
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.9.4"
+        versionCode = 14
+        versionName = "0.9.5"
     }
 
     compileOptions {
