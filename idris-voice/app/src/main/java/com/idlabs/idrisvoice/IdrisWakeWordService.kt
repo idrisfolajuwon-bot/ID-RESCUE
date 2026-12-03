@@ -47,7 +47,7 @@ class IdrisWakeWordService : Service() {
     private val wakeFired = AtomicBoolean(false)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var receiverRegistered = false
-    private var overlayRoot: LinearLayout? = null
+    private var overlayRoot: View? = null
     private var overlayStatus: TextView? = null
     private var commandRecognizer: AndroidSpeechRecognizer? = null
     private var windowManager: WindowManager? = null
@@ -106,6 +106,22 @@ class IdrisWakeWordService : Service() {
                     stopSelf()
                 }
                 return START_NOT_STICKY
+            }
+            ACTION_SHOW_ORB -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    active = false
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                active = true
+                wakeFired.set(true)
+                stopWakeRecognitionSession()
+                startForeground(
+                    NOTIFICATION_ID,
+                    buildNotification("IDRIS orb opened from Quick Settings."),
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                )
+                mainHandler.post { if (screenOn) showAssistantOverlay() }
             }
             ACTION_START, null -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -273,53 +289,42 @@ class IdrisWakeWordService : Service() {
             return
         }
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val root = TextView(this).apply {
+            text = "ID"
+            textSize = 20f
+            letterSpacing = 0.08f
             gravity = Gravity.CENTER
-            setPadding(dp(22), dp(16), dp(22), dp(16))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(9, 11, 27))
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(103, 92, 235))
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(15, 37, 67), Color.rgb(20, 116, 153))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(2), Color.rgb(86, 225, 255))
             }
-            elevation = dp(16).toFloat()
-        }
-        val heading = assistantText("IDRIS", 21f, Color.WHITE, true)
-        val subtitle = assistantText("YOUR ASSISTANT", 10f, Color.rgb(158, 158, 194), false)
-        val status = assistantText("I'M LISTENING", 13f, Color.WHITE, true)
-        val mic = assistantText("🎙   TAP TO SPEAK", 15f, Color.WHITE, true).apply {
-            setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(75, 67, 211))
-                cornerRadius = dp(20).toFloat()
-            }
+            elevation = dp(18).toFloat()
+            contentDescription = "IDRIS assistant orb. Tap to speak. Long press to close."
             setOnClickListener { startCommandListening() }
+            setOnLongClickListener {
+                removeAssistantOverlay(resetWake = true)
+                true
+            }
         }
-        val close = assistantText("CLOSE", 11f, Color.rgb(186, 180, 255), true).apply {
-            setPadding(0, dp(12), 0, 0)
-            setOnClickListener { removeAssistantOverlay(resetWake = true) }
-        }
-        root.addView(heading, LinearLayout.LayoutParams(-1, -2))
-        root.addView(subtitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-        root.addView(mic, LinearLayout.LayoutParams(-2, -2).apply {
-            gravity = Gravity.CENTER
-            topMargin = dp(13)
-            bottomMargin = dp(10)
-        })
-        root.addView(status, LinearLayout.LayoutParams(-1, -2))
-        root.addView(close, LinearLayout.LayoutParams(-1, -2))
+        val status = root
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(66),
+            dp(66),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(22)
+            gravity = Gravity.BOTTOM or Gravity.END
+            x = dp(18)
+            y = dp(150)
         }
 
         try {
@@ -581,6 +586,7 @@ class IdrisWakeWordService : Service() {
     companion object {
         const val ACTION_START = "com.idlabs.idrisvoice.action.START_WAKE_WORD"
         const val ACTION_STOP = "com.idlabs.idrisvoice.action.STOP_WAKE_WORD"
+        const val ACTION_SHOW_ORB = "com.idlabs.idrisvoice.action.SHOW_ORB"
         const val ACTION_ASSISTANT_CLOSED = "com.idlabs.idrisvoice.action.ASSISTANT_CLOSED"
         const val EXTRA_ASSIST_TEXT = "com.idlabs.idrisvoice.ASSIST_TEXT"
         private const val TAG = "IdrisWakeWord"
