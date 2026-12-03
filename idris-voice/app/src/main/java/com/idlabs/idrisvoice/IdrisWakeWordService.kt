@@ -120,7 +120,7 @@ class IdrisWakeWordService : Service() {
                     buildNotification("Listening for “Hi Idris” on this phone."),
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 )
-                saveWakeStatus("Foreground service active; preparing the offline detector…")
+                saveWakeStatus("Foreground service active; preparing speech recognition…")
                 if (screenOn) beginListening() else updateNotification("Paused while your screen is off.")
             }
         }
@@ -234,7 +234,7 @@ class IdrisWakeWordService : Service() {
         // phonetically. Check every alternative returned by the provider.
         val words = heard.split(" ").filter { it.isNotBlank() }
         val greeting = words.firstOrNull() in setOf("hi", "high", "hey")
-        val name = words.drop(1).firstOrNull() in setOf("idris", "idress", "idريس", "address")
+        val name = words.drop(1).firstOrNull() in setOf("idris", "idress", "address")
         val wakeMatch = greeting && name
         if (!wakeMatch || !wakeFired.compareAndSet(false, true)) return
 
