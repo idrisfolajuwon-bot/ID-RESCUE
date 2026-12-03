@@ -3,7 +3,6 @@ package com.idlabs.idrisvoice
 import android.Manifest
 import android.app.Activity
 import android.app.Dialog
-import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
@@ -41,7 +40,6 @@ class MainActivity : Activity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var micDialog: Dialog? = null
     private var micStatus: TextView? = null
-    private var wakeChip: TextView? = null
 
     companion object {
         private const val STUDIO_URL = "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/"
@@ -50,11 +48,9 @@ class MainActivity : Activity() {
         private const val REQUEST_CAMERA = 4102
         private const val REQUEST_SPEECH = 4103
         private const val REQUEST_CONTACT = 4104
-        private const val REQUEST_ASSISTANT_ROLE = 4105
         private const val REQUEST_WAKE_MIC = 4106
         private const val REQUEST_OVERLAY_PERMISSION = 4107
-        private const val WAKE_PREFS = "idris_voice"
-        private const val WAKE_ENABLED = "wake_enabled"
+        private var wakeSetupRequested = false
         private const val EXTRA_START_VOICE = "com.idlabs.idrisvoice.START_VOICE"
     }
 
@@ -97,24 +93,9 @@ class MainActivity : Activity() {
         }
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
 
-        val assistant = actionChip("SET AS DEFAULT ASSISTANT") {
-            requestAssistantRole()
-        }
-        root.addView(assistant, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
-            setMargins(dp(14), dp(18), dp(14), 0)
-        })
-
-        wakeChip = actionChip(wakeButtonLabel()) { toggleWakeWord() }
-        root.addView(wakeChip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
-            setMargins(dp(14), dp(18), dp(14), 0)
-        })
-
-        val mic = actionChip("🎙  TALK TO IDRIS") { requestVoiceCommand() }
-        root.addView(mic, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(0, 0, dp(18), dp(24))
-        })
         setContentView(root)
         webView.loadUrl(STUDIO_URL)
+        root.postDelayed({ prepareWakeWordOnLaunch() }, 500)
 
         if (intent.getBooleanExtra(EXTRA_START_VOICE, false) || intent.action == Intent.ACTION_ASSIST) {
             root.postDelayed({ requestVoiceCommand() }, 700)
@@ -124,31 +105,18 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        wakeChip?.text = wakeButtonLabel()
-        if (wakeEnabled()) {
-            val status = getSharedPreferences(WAKE_PREFS, MODE_PRIVATE)
-                .getString("wake_status", "Waiting for the wake service to report its status.")
-            if (!status.isNullOrBlank()) toastResult("Hey Idris status: $status")
-        }
     }
 
-    private fun wakeEnabled(): Boolean =
-        getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).getBoolean(WAKE_ENABLED, false)
-
-    private fun wakeButtonLabel(): String =
-        if (wakeEnabled()) "HEY IDRIS: ON" else "HEY IDRIS: OFF"
-
-    private fun toggleWakeWord() {
-        if (wakeEnabled()) {
-            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, false).apply()
-            stopService(Intent(this, IdrisWakeWordService::class.java))
-            wakeChip?.text = wakeButtonLabel()
-            toastResult("Hey Idris is off. The microphone has stopped.")
-            return
-        }
+    /**
+     * Start the opt-in wake listener automatically whenever the user opens IDRIS.
+     * Android permissions remain user-controlled and are requested only when needed.
+     */
+    private fun prepareWakeWordOnLaunch() {
+        if (wakeSetupRequested) return
+        wakeSetupRequested = true
 
         if (!android.provider.Settings.canDrawOverlays(this)) {
-            toastResult("Allow IDRIS to display its small assistant panel over other apps, then return here.")
+            toastResult("Allow IDRIS to display its small assistant panel over other apps to use Hey Idris.")
             val settingsIntent = Intent(
                 android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:$packageName")
@@ -182,48 +150,12 @@ class MainActivity : Activity() {
             } else {
                 startService(serviceIntent)
             }
-            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, true).apply()
-            wakeChip?.text = wakeButtonLabel()
-            toastResult("Starting Hey Idris. I will confirm when the offline listener is ready.")
+            getSharedPreferences("idris_voice", MODE_PRIVATE).edit().putBoolean("wake_enabled", true).apply()
+            toastResult("Hey Idris is starting automatically.")
         } catch (_: Exception) {
-            getSharedPreferences(WAKE_PREFS, MODE_PRIVATE).edit().putBoolean(WAKE_ENABLED, false).apply()
-            wakeChip?.text = wakeButtonLabel()
-            toastResult("IDRIS could not start wake listening. Please open the app and try again.")
+            getSharedPreferences("idris_voice", MODE_PRIVATE).edit().putBoolean("wake_enabled", false).apply()
+            toastResult("IDRIS could not start wake listening. Check permissions and open the app again.")
         }
-    }
-
-    private fun actionChip(label: String, action: () -> Unit) = TextView(this).apply {
-        text = label
-        textSize = 11f
-        setTextColor(Color.WHITE)
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
-        setPadding(dp(14), dp(11), dp(14), dp(11))
-        background = GradientDrawable().apply {
-            setColor(Color.rgb(65, 61, 160))
-            cornerRadius = dp(22).toFloat()
-        }
-        elevation = dp(8).toFloat()
-        setOnClickListener { action() }
-    }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
-    private fun requestAssistantRole() {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
-            toastResult("Android's default assistant role requires Android 10 or newer.")
-            return
-        }
-        val roles = getSystemService(RoleManager::class.java)
-        if (!roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT)) {
-            toastResult("This Android version does not offer a default assistant role.")
-            return
-        }
-        if (roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
-            toastResult("IDRIS AI STUDIO is already your default assistant.")
-            return
-        }
-        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), REQUEST_ASSISTANT_ROLE)
     }
 
     inner class StudioBridge {
@@ -461,16 +393,9 @@ class MainActivity : Activity() {
         when (requestCode) {
             REQUEST_OVERLAY_PERMISSION -> {
                 if (android.provider.Settings.canDrawOverlays(this)) requestWakePermissions()
-                else toastResult("The assistant panel permission was not enabled.")
+                else toastResult("The assistant panel permission was not enabled. Hey Idris remains off.")
             }
             REQUEST_CONTACT -> if (resultCode == RESULT_OK && data?.data != null) dialSelectedContact(data.data!!)
-            REQUEST_ASSISTANT_ROLE -> {
-                val roles = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
-                    getSystemService(RoleManager::class.java) else null
-                toastResult(if (roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true)
-                    "IDRIS AI STUDIO is now your default assistant. Say the assistant command or use your phone's assistant shortcut."
-                else "IDRIS was not selected as the default assistant.")
-            }
         }
     }
 
@@ -578,6 +503,8 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
         stopIdrisListening()

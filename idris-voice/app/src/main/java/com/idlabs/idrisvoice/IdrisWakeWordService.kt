@@ -12,9 +12,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.PixelFormat
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.PixelFormat
 import android.os.Build
 import android.os.BatteryManager
 import android.os.Handler
@@ -30,31 +29,24 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import edu.cmu.pocketsphinx.Hypothesis
-import edu.cmu.pocketsphinx.RecognitionListener
-import edu.cmu.pocketsphinx.SpeechRecognizer
-import edu.cmu.pocketsphinx.SpeechRecognizerSetup
-import java.io.File
-import java.io.FileOutputStream
 import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Opt-in, on-device "Hey Idris" detector.
+ * Opt-in, on-device "Hi Idris" detector.
  * A real application-overlay window is shown after the keyword is heard. This avoids
  * relying on Android allowing a background Service to launch an Activity.
  */
-class IdrisWakeWordService : Service(), RecognitionListener {
+class IdrisWakeWordService : Service() {
     @Volatile private var active = false
     @Volatile private var screenOn = true
     @Volatile private var initializing = false
-    @Volatile private var recognizer: SpeechRecognizer? = null
+    @Volatile private var wakeRecognizer: AndroidSpeechRecognizer? = null
+    private var wakeRestartPending = false
     private val wakeFired = AtomicBoolean(false)
-    private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var receiverRegistered = false
-    private var overlayRoot: LinearLayout? = null
+    private var overlayRoot: View? = null
     private var overlayStatus: TextView? = null
     private var commandRecognizer: AndroidSpeechRecognizer? = null
     private var windowManager: WindowManager? = null
@@ -65,7 +57,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 Intent.ACTION_SCREEN_OFF -> {
                     screenOn = false
                     mainHandler.post { removeAssistantOverlay(resetWake = true) }
-                    worker.execute {
+                    mainHandler.post {
                         releaseRecognizer()
                         updateNotification("Paused while your screen is off.")
                     }
@@ -107,14 +99,28 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 active = false
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_WAKE_ENABLED, false).apply()
                 mainHandler.post { removeAssistantOverlay(resetWake = false) }
-                worker.execute {
+                mainHandler.post {
                     releaseRecognizer()
-                    mainHandler.post {
-                        stopForeground(STOP_FOREGROUND_REMOVE)
-                        stopSelf()
-                    }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
                 }
                 return START_NOT_STICKY
+            }
+            ACTION_SHOW_ORB -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    active = false
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                active = true
+                wakeFired.set(true)
+                stopWakeRecognitionSession()
+                startForeground(
+                    NOTIFICATION_ID,
+                    buildNotification("IDRIS orb opened from Quick Settings."),
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                )
+                mainHandler.post { if (screenOn) showAssistantOverlay() }
             }
             ACTION_START, null -> {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -126,117 +132,148 @@ class IdrisWakeWordService : Service(), RecognitionListener {
                 saveWakeStatus("Starting foreground microphone service…")
                 startForeground(
                     NOTIFICATION_ID,
-                    buildNotification("Listening for “Hey Idris” on this phone."),
+                    buildNotification("Listening for “Hi Idris” on this phone."),
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 )
-                saveWakeStatus("Foreground service active; preparing the offline detector…")
+                saveWakeStatus("Foreground service active; preparing speech recognition…")
                 if (screenOn) beginListening() else updateNotification("Paused while your screen is off.")
             }
         }
         return START_NOT_STICKY
     }
 
+    /**
+     * Use Android's installed speech-recognition provider for the wake phrase.
+     * The old PocketSphinx keyphrase search was receiving audio/VAD callbacks but
+     * never yielding a keyword hypothesis on the target device.
+     *
+     * Android SpeechRecognizer is session-based, not a true hardware hotword API:
+     * we restart a short listening session after each result/error while the screen
+     * is on and this foreground service is active.
+     */
     private fun beginListening() {
-        if (!active || !screenOn || initializing || recognizer != null || overlayRoot != null) return
-        initializing = true
-        worker.execute {
-            try {
-                val modelRoot = prepareModelFiles()
-                if (!active || !screenOn) return@execute
-
-                val engine = SpeechRecognizerSetup.defaultSetup()
-                    .setAcousticModel(File(modelRoot, "en-us-ptm"))
-                    .setDictionary(File(modelRoot, "cmudict-en-us.dict"))
-                    // Tune keyword spotting using PocketSphinx's supported setup option.
-                    .setKeywordThreshold(1e-30f)
-                    .setBoolean("-allphone_ci", true)
-                    .recognizer
-                engine.addKeyphraseSearch(SEARCH_NAME, WAKE_PHRASE)
-                engine.addListener(this)
-                if (!active || !screenOn) {
-                    engine.removeListener(this)
-                    engine.shutdown()
-                    return@execute
-                }
-                recognizer = engine
-                engine.startListening(SEARCH_NAME)
-                saveWakeStatus("Listening for “Hey Idris” — on-device.")
-                updateNotification("Listening for “Hey Idris” — on-device.")
-            } catch (error: Exception) {
-                Log.e(TAG, "Could not start the local wake-word engine", error)
-                saveWakeStatus("Wake engine failed: ${error.javaClass.simpleName}: ${error.message ?: "no details"}")
-                active = false
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_WAKE_ENABLED, false).apply()
-                updateNotification("Wake detection could not start. Open IDRIS to try again.")
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            } finally {
-                initializing = false
-                // If screen-on arrived while the model was still being prepared, retry now.
-                if (active && screenOn && recognizer == null && overlayRoot == null) {
-                    mainHandler.post { beginListening() }
-                }
-            }
-        }
+        if (!active || !screenOn || wakeRecognizer != null || overlayRoot != null || wakeRestartPending) return
+        mainHandler.post { startWakeRecognitionSession() }
     }
 
-    private fun prepareModelFiles(): File {
-        val root = File(filesDir, "idris-pocketsphinx")
-        val dictionary = File(root, "cmudict-en-us.dict")
-        val acousticModel = File(root, "en-us-ptm/mdef")
-        if (!dictionary.exists() || dictionary.length() == 0L || !acousticModel.exists() || acousticModel.length() == 0L) {
-            copyAssetTree("pocketsphinx", root)
-        }
-        if (!dictionary.exists() || !acousticModel.exists()) {
-            throw IllegalStateException("The offline speech model is missing from the app.")
-        }
-        val existing = dictionary.readText()
-        val idrisEntry = Regex("(?m)^IDRIS\\s+.*$")
-        val corrected = if (idrisEntry.containsMatchIn(existing)) {
-            idrisEntry.replace(existing, "IDRIS IH D R IH S")
-        } else {
-            existing.trimEnd() + "\nIDRIS IH D R IH S\n"
-        }
-        if (corrected != existing) dictionary.writeText(corrected)
-        return root
-    }
-
-    private fun copyAssetTree(assetPath: String, destination: File) {
-        val children = assets.list(assetPath) ?: emptyArray()
-        if (children.isEmpty()) {
-            destination.parentFile?.mkdirs()
-            assets.open(assetPath).use { input ->
-                FileOutputStream(destination).use { output -> input.copyTo(output) }
-            }
+    private fun startWakeRecognitionSession() {
+        if (!active || !screenOn || wakeRecognizer != null || overlayRoot != null) return
+        if (!AndroidSpeechRecognizer.isRecognitionAvailable(this)) {
+            saveWakeStatus("Android speech recognition is not available on this phone.")
+            updateNotification("Speech recognition unavailable. Open IDRIS to check the phone's voice service.")
             return
         }
-        destination.mkdirs()
-        children.forEach { child -> copyAssetTree("$assetPath/$child", File(destination, child)) }
+        try {
+            val sr = AndroidSpeechRecognizer.createSpeechRecognizer(this)
+            wakeRecognizer = sr
+            sr.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {
+                    saveWakeStatus("Listening for “Hi Idris” with Android speech recognition.")
+                    updateNotification("Listening for “Hi Idris”.")
+                }
+                override fun onBeginningOfSpeech() {
+                    saveWakeStatus("Speech detected. Recognising the words “Hi Idris”…")
+                    updateNotification("Speech detected. Checking for “Hi Idris”…")
+                }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    saveWakeStatus("Speech ended. Waiting for the recognition result…")
+                }
+                override fun onError(error: Int) {
+                    val reason = when (error) {
+                        AndroidSpeechRecognizer.ERROR_AUDIO -> "audio error"
+                        AndroidSpeechRecognizer.ERROR_CLIENT -> "recogniser client stopped"
+                        AndroidSpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "microphone permission missing"
+                        AndroidSpeechRecognizer.ERROR_NETWORK -> "network error"
+                        AndroidSpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network timeout"
+                        AndroidSpeechRecognizer.ERROR_NO_MATCH -> "no words matched"
+                        AndroidSpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "recogniser busy"
+                        AndroidSpeechRecognizer.ERROR_SERVER -> "speech server error"
+                        AndroidSpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no speech arrived"
+                        else -> "recogniser error"
+                    }
+                    Log.w(TAG, "Wake speech session ended: $reason (code $error)")
+                    saveWakeStatus("Speech session ended: $reason (code $error). Restarting.")
+                    stopWakeRecognitionSession()
+                    scheduleWakeRestart(if (error == AndroidSpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1800L else 700L)
+                }
+                override fun onResults(results: android.os.Bundle?) {
+                    val phrases = results?.getStringArrayList(AndroidSpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    if (phrases.isNotEmpty()) {
+                        saveWakeStatus("Android heard: " + phrases.joinToString(" / "))
+                        phrases.forEach { processWakeTranscript(it) }
+                    } else {
+                        saveWakeStatus("Android returned no transcript. Waiting for the next session.")
+                    }
+                    if (!wakeFired.get()) {
+                        stopWakeRecognitionSession()
+                        scheduleWakeRestart(350L)
+                    }
+                }
+                override fun onPartialResults(partialResults: android.os.Bundle?) {
+                    val phrases = partialResults?.getStringArrayList(AndroidSpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    if (phrases.isNotEmpty()) {
+                        saveWakeStatus("Android partial result: " + phrases.joinToString(" / "))
+                        phrases.forEach { processWakeTranscript(it) }
+                    }
+                }
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            }
+            sr.startListening(request)
+            saveWakeStatus("Starting Android speech recognition for “Hi Idris”…")
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not start Android wake recognition", error)
+            saveWakeStatus("Android speech recognition failed to start: ${error.javaClass.simpleName}: ${error.message ?: "no details"}")
+            stopWakeRecognitionSession()
+            scheduleWakeRestart(1800L)
+        }
     }
 
-    override fun onPartialResult(hypothesis: Hypothesis?) = onWakeHypothesis(hypothesis)
-    override fun onResult(hypothesis: Hypothesis?) = onWakeHypothesis(hypothesis)
-
-    private fun onWakeHypothesis(hypothesis: Hypothesis?) {
-        val rawHeard = hypothesis?.hypstr ?: return
-        val heard = rawHeard.lowercase(Locale.ROOT)
+    private fun processWakeTranscript(raw: String) {
+        val heard = raw.lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-        // Keep the latest decoder hypothesis so a device test can show what
-        // PocketSphinx actually recognised, even when it did not match the wake phrase.
-        saveWakeStatus(if (heard.isBlank()) "Wake detector produced an empty hypothesis."
-            else "Wake detector heard: $heard")
-        if (!heard.contains(WAKE_PHRASE) || !wakeFired.compareAndSet(false, true)) return
+        if (heard.isBlank()) return
+        saveWakeStatus("Android heard: $heard")
 
-        worker.execute {
-            releaseRecognizer()
-            if (!active || !screenOn) {
-                wakeFired.set(false)
-                return@execute
-            }
-            updateNotification("IDRIS heard you. Opening your assistant…")
-            mainHandler.post { showAssistantOverlay() }
+        // Speech providers sometimes hear "Hi" as "high" and may spell Idris
+        // phonetically. Check every alternative returned by the provider.
+        val words = heard.split(" ").filter { it.isNotBlank() }
+        val greeting = words.firstOrNull() in setOf("hi", "high", "hey")
+        val name = words.drop(1).firstOrNull() in setOf("idris", "idress", "address")
+        val wakeMatch = greeting && name
+        if (!wakeMatch || !wakeFired.compareAndSet(false, true)) return
+
+        saveWakeStatus("Wake phrase matched: $heard. Opening assistant.")
+        updateNotification("IDRIS heard “Hi Idris”. Opening assistant…")
+        stopWakeRecognitionSession()
+        mainHandler.post { showAssistantOverlay() }
+    }
+
+    private fun scheduleWakeRestart(delayMs: Long) {
+        if (!active || !screenOn || overlayRoot != null || wakeFired.get() || wakeRestartPending) return
+        wakeRestartPending = true
+        mainHandler.postDelayed({
+            wakeRestartPending = false
+            startWakeRecognitionSession()
+        }, delayMs)
+    }
+
+    private fun stopWakeRecognitionSession() {
+        val current = wakeRecognizer
+        wakeRecognizer = null
+        if (current != null) {
+            try { current.cancel() } catch (_: Exception) {}
+            try { current.destroy() } catch (_: Exception) {}
         }
     }
 
@@ -251,45 +288,20 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             return
         }
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(22), dp(16), dp(22), dp(16))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(9, 11, 27))
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(103, 92, 235))
-            }
-            elevation = dp(16).toFloat()
-        }
-        val heading = assistantText("IDRIS", 21f, Color.WHITE, true)
-        val subtitle = assistantText("YOUR ASSISTANT", 10f, Color.rgb(158, 158, 194), false)
-        val status = assistantText("I'M LISTENING", 13f, Color.WHITE, true)
-        val mic = assistantText("🎙   TAP TO SPEAK", 15f, Color.WHITE, true).apply {
-            setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(75, 67, 211))
-                cornerRadius = dp(20).toFloat()
-            }
+        val root = IdrisOrbView(this).apply {
+            contentDescription = "IDRIS assistant orb. Tap to speak. Long press to close."
+            elevation = dp(18).toFloat()
             setOnClickListener { startCommandListening() }
+            setOnLongClickListener {
+                removeAssistantOverlay(resetWake = true)
+                true
+            }
         }
-        val close = assistantText("CLOSE", 11f, Color.rgb(186, 180, 255), true).apply {
-            setPadding(0, dp(12), 0, 0)
-            setOnClickListener { removeAssistantOverlay(resetWake = true) }
-        }
-        root.addView(heading, LinearLayout.LayoutParams(-1, -2))
-        root.addView(subtitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
-        root.addView(mic, LinearLayout.LayoutParams(-2, -2).apply {
-            gravity = Gravity.CENTER
-            topMargin = dp(13)
-            bottomMargin = dp(10)
-        })
-        root.addView(status, LinearLayout.LayoutParams(-1, -2))
-        root.addView(close, LinearLayout.LayoutParams(-1, -2))
+        val status = TextView(this)
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(64),
+            dp(64),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -297,7 +309,8 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(22)
+            x = 0
+            y = dp(24)
         }
 
         try {
@@ -400,7 +413,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
-            .removePrefix("hey idris ")
+            .removePrefix("hi idris ")
             .removePrefix("idris ")
 
         when {
@@ -485,42 +498,15 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         if (resetWake) {
             wakeFired.set(false)
             if (active && screenOn) {
-                updateNotification("Listening for “Hey Idris” — on-device.")
+                updateNotification("Listening for “Hi Idris” — on-device.")
                 mainHandler.postDelayed({ beginListening() }, 300)
             }
         }
     }
 
     private fun releaseRecognizer() {
-        val current = recognizer
-        recognizer = null
-        if (current != null) {
-            try { current.removeListener(this) } catch (_: Exception) {}
-            try { current.cancel() } catch (_: Exception) {}
-            try { current.shutdown() } catch (_: Exception) {}
-        }
-    }
-
-    override fun onBeginningOfSpeech() {}
-    override fun onEndOfSpeech() {}
-    override fun onTimeout() {}
-
-    override fun onError(error: Exception) {
-        Log.e(TAG, "Wake-word recognition stopped", error)
-        saveWakeStatus("Wake recognition stopped: ${error.message ?: error.javaClass.simpleName}")
-        worker.execute {
-            releaseRecognizer()
-            if (active && screenOn) {
-                active = false
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(PREF_WAKE_ENABLED, false).apply()
-                updateNotification("Wake detection stopped. Open IDRIS to restart it.")
-                mainHandler.post {
-                    removeAssistantOverlay(resetWake = false)
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
-            }
-        }
+        stopWakeRecognitionSession()
+        wakeRestartPending = false
     }
 
     private fun saveWakeStatus(message: String) {
@@ -534,7 +520,7 @@ class IdrisWakeWordService : Service(), RecognitionListener {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "IDRIS Wake Word", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Visible status while the optional Hey Idris microphone is active."
+                description = "Visible status while the optional Hi Idris microphone is active."
                 setShowBadge(false)
             }
         )
@@ -579,21 +565,19 @@ class IdrisWakeWordService : Service(), RecognitionListener {
             try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
             receiverRegistered = false
         }
-        try { worker.execute { releaseRecognizer() } } catch (_: Exception) {}
-        worker.shutdown()
+        mainHandler.post { releaseRecognizer() }
         super.onDestroy()
     }
 
     companion object {
         const val ACTION_START = "com.idlabs.idrisvoice.action.START_WAKE_WORD"
         const val ACTION_STOP = "com.idlabs.idrisvoice.action.STOP_WAKE_WORD"
+        const val ACTION_SHOW_ORB = "com.idlabs.idrisvoice.action.SHOW_ORB"
         const val ACTION_ASSISTANT_CLOSED = "com.idlabs.idrisvoice.action.ASSISTANT_CLOSED"
         const val EXTRA_ASSIST_TEXT = "com.idlabs.idrisvoice.ASSIST_TEXT"
         private const val TAG = "IdrisWakeWord"
         private const val CHANNEL_ID = "idris_wake_word"
         private const val NOTIFICATION_ID = 6421
-        private const val SEARCH_NAME = "IDRIS_WAKE"
-        private const val WAKE_PHRASE = "hey idris"
         private const val PREFS_NAME = "idris_voice"
         private const val PREF_WAKE_ENABLED = "wake_enabled"
     }

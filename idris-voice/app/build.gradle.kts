@@ -11,8 +11,8 @@ android {
         applicationId = "com.idlabs.idrisvoice"
         minSdk = 31
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 14
+        versionName = "0.9.5"
     }
 
     compileOptions {
@@ -25,7 +25,3 @@ android {
     }
 }
 
-dependencies {
-    implementation(files("libs/pocketsphinx-android-5prealpha-release.aar"))
-    implementation("com.android.support:support-annotations:28.0.0")
-}
