@@ -166,26 +166,41 @@ class IdrisWakeWordService : Service() {
                     saveWakeStatus("Speech ended. Waiting for the recognition result…")
                 }
                 override fun onError(error: Int) {
-                    Log.w(TAG, "Wake speech session ended with error=$error")
-                    saveWakeStatus("Speech session ended (code $error); restarting listener.")
+                    val reason = when (error) {
+                        AndroidSpeechRecognizer.ERROR_AUDIO -> "audio error"
+                        AndroidSpeechRecognizer.ERROR_CLIENT -> "recogniser client stopped"
+                        AndroidSpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "microphone permission missing"
+                        AndroidSpeechRecognizer.ERROR_NETWORK -> "network error"
+                        AndroidSpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network timeout"
+                        AndroidSpeechRecognizer.ERROR_NO_MATCH -> "no words matched"
+                        AndroidSpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "recogniser busy"
+                        AndroidSpeechRecognizer.ERROR_SERVER -> "speech server error"
+                        AndroidSpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no speech arrived"
+                        else -> "recogniser error"
+                    }
+                    Log.w(TAG, "Wake speech session ended: $reason (code $error)")
+                    saveWakeStatus("Speech session ended: $reason (code $error). Restarting.")
                     stopWakeRecognitionSession()
                     scheduleWakeRestart(if (error == AndroidSpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1800L else 700L)
                 }
                 override fun onResults(results: android.os.Bundle?) {
                     val phrases = results?.getStringArrayList(AndroidSpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-                    val heard = phrases.firstOrNull().orEmpty()
-                    processWakeTranscript(heard)
+                    if (phrases.isNotEmpty()) {
+                        saveWakeStatus("Android heard: " + phrases.joinToString(" / "))
+                        phrases.forEach { processWakeTranscript(it) }
+                    } else {
+                        saveWakeStatus("Android returned no transcript. Waiting for the next session.")
+                    }
                     if (!wakeFired.get()) {
                         stopWakeRecognitionSession()
                         scheduleWakeRestart(350L)
                     }
                 }
                 override fun onPartialResults(partialResults: android.os.Bundle?) {
-                    val heard = partialResults?.getStringArrayList(AndroidSpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull().orEmpty()
-                    if (heard.isNotBlank()) {
-                        saveWakeStatus("Recognition heard: $heard")
-                        processWakeTranscript(heard)
+                    val phrases = partialResults?.getStringArrayList(AndroidSpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                    if (phrases.isNotEmpty()) {
+                        saveWakeStatus("Android partial result: " + phrases.joinToString(" / "))
+                        phrases.forEach { processWakeTranscript(it) }
                     }
                 }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
@@ -213,14 +228,19 @@ class IdrisWakeWordService : Service() {
             .replace(Regex("\\s+"), " ")
             .trim()
         if (heard.isBlank()) return
-        saveWakeStatus("Recognition heard: $heard")
-        val wakeMatch = Regex("\\bhi\\s+idris\\b").containsMatchIn(heard)
-            Regex("\bhey\\s+idris\\b").containsMatchIn(heard)
+        saveWakeStatus("Android heard: $heard")
+
+        // Speech providers sometimes hear "Hi" as "high" and may spell Idris
+        // phonetically. Check every alternative returned by the provider.
+        val words = heard.split(" ").filter { it.isNotBlank() }
+        val greeting = words.firstOrNull() in setOf("hi", "high", "hey")
+        val name = words.drop(1).firstOrNull() in setOf("idris", "idress", "idريس", "address")
+        val wakeMatch = greeting && name
         if (!wakeMatch || !wakeFired.compareAndSet(false, true)) return
 
-        saveWakeStatus("“Hi Idris” recognised. Opening assistant.")
+        saveWakeStatus("Wake phrase matched: $heard. Opening assistant.")
+        updateNotification("IDRIS heard “Hi Idris”. Opening assistant…")
         stopWakeRecognitionSession()
-        updateNotification("IDRIS heard you. Opening your assistant…")
         mainHandler.post { showAssistantOverlay() }
     }
 
