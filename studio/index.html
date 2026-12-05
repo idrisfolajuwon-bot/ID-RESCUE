@@ -4370,6 +4370,172 @@ $('importVault').onclick=()=>$('importFile').click();$('importFile').addEventLis
 $('clearVault').onclick=()=>{if(confirm('Delete every saved item from this browser? Export a backup first if you may need them.')){putItems([]);renderVault();toast('Vault cleared.')}};
 refreshCounts();renderArt();checkAI();initAuth();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+
+/* Chat menu logic runs inside the conversation scope. */
+(()=>{
+ const menu=document.getElementById('chatMoreMenu'),trigger=document.getElementById('chatMoreBtn');
+ if(!menu||!trigger)return;
+ const $id=id=>document.getElementById(id);
+ const closeChatMenu=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false')};
+ const openChatMenu=()=>{refreshMenuState();menu.hidden=false;trigger.setAttribute('aria-expanded','true')};
+ trigger.addEventListener('click',event=>{event.stopPropagation();menu.hidden?openChatMenu():closeChatMenu()});
+ document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap'))closeChatMenu()});
+ document.querySelectorAll('.chat-top-controls [data-new-chat]').forEach(button=>button.addEventListener('click',closeChatMenu));
+
+ const originalStore=storeConversation;
+ storeConversation=function(){
+  const previous=activeConversationId?conversations.find(item=>item.id===activeConversationId):null;
+  const metadata=previous?{pinned:!!previous.pinned,archived:!!previous.archived,customTitle:!!previous.customTitle,title:previous.title}:null;
+  originalStore();
+  const current=activeConversationId?conversations.find(item=>item.id===activeConversationId):null;
+  if(current&&metadata){Object.assign(current,metadata);persistConversations(false)}
+  renderHistory();refreshMenuState();
+ };
+ const originalSync=syncConversations;
+ syncConversations=async function(){
+  const metadata=new Map(conversations.map(item=>[item.id,{pinned:!!item.pinned,archived:!!item.archived,customTitle:!!item.customTitle,title:item.title}]));
+  await originalSync();
+  conversations.forEach(item=>{const saved=metadata.get(item.id);if(saved)Object.assign(item,saved)});
+  persistConversations(false);renderHistory();refreshMenuState();
+ };
+ const originalRender=renderHistory;
+ renderHistory=function(){
+  const saved=conversations;
+  conversations=[...conversations].filter(item=>!item.archived).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.updated||0)-new Date(a.updated||0));
+  originalRender();
+  conversations=saved;
+  refreshMenuState();
+ };
+ const activeChat=()=>{if(chatMessages.length)storeConversation();return activeConversationId?conversations.find(item=>item.id===activeConversationId)||null:null};
+ function refreshMenuState(){
+  const item=activeConversationId?conversations.find(entry=>entry.id===activeConversationId):null;
+  const has=!!item||chatMessages.length>0;
+  ['rename','share','export','pin','archive','delete'].forEach(action=>{const button=menu.querySelector('[data-chat-action="'+action+'"]');if(button)button.disabled=!has});
+  const pin=$id('chatPinActionLabel'),archive=$id('chatArchiveActionLabel');
+  if(pin)pin.textContent=item&&item.pinned?'Unpin chat':'Pin chat';
+  if(archive)archive.textContent=item&&item.archived?'Unarchive chat':'Archive chat';
+ }
+ function chatText(){return chatMessages.map(message=>(message.role==='user'?'YOU':'IDRIS')+':\n'+String(message.content||'')).join('\n\n')}
+ function exportCurrentChat(){
+  const item=activeChat();if(!item){toast('Start or open a conversation first.');return}
+  const content='IDRIS AI STUDIO — '+(item.title||'Chat')+'\n'+new Date().toLocaleString()+'\n\n'+chatText();
+  const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'})),anchor=document.createElement('a');
+  anchor.href=url;anchor.download='idris-chat-'+new Date().toISOString().slice(0,10)+'.txt';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Chat exported as a text file.');
+ }
+ async function shareCurrentChat(){
+  const item=activeChat();if(!item){toast('Start or open a conversation first.');return}
+  const text='IDRIS AI STUDIO — '+(item.title||'Chat')+'\n\n'+chatText();
+  try{if(navigator.share)await navigator.share({title:'IDRIS AI chat',text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('Conversation copied. You can paste it into a message.')}else throw new Error('Sharing is unavailable here. Use Export chat instead.')}
+  catch(error){if(error?.name!=='AbortError')toast(error.message||'Could not share this conversation.')}
+ }
+ function ensureDialog(){
+  let layer=$id('studioActionDialog');if(layer)return layer;
+  layer=document.createElement('div');layer.id='studioActionDialog';layer.className='studio-dialog-layer';layer.hidden=true;
+  layer.innerHTML='<section class="studio-dialog-card" role="dialog" aria-modal="true" aria-labelledby="studioDialogTitle"><header class="studio-dialog-head"><div><div class="studio-dialog-kicker">IDRIS AI STUDIO</div><h2 id="studioDialogTitle">Chat history</h2></div><button type="button" class="studio-dialog-close" data-dialog-close aria-label="Close">×</button></header><div class="studio-dialog-body" id="studioDialogBody"></div></section>';
+  layer.addEventListener('click',event=>{if(event.target===layer||event.target.closest('[data-dialog-close]'))closeStudioDialog()});
+  document.body.appendChild(layer);return layer;
+ }
+ function openStudioDialog(title,content){const layer=ensureDialog();$id('studioDialogTitle').textContent=title;$id('studioDialogBody').innerHTML=content;layer.hidden=false}
+ function closeStudioDialog(){const layer=$id('studioActionDialog');if(layer)layer.hidden=true}
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeChatMenu();closeStudioDialog()}});
+ let historyFilter='all';
+ function renderHistoryDialog(){
+  const host=$id('chatHistoryDialogList'),search=$id('chatHistoryDialogSearch');if(!host)return;
+  const query=(search?.value||'').trim().toLowerCase();
+  const items=conversations.filter(item=>{
+   const matches=!query||(String(item.title||'')+' '+(item.messages||[]).map(message=>message.content||'').join(' ')).toLowerCase().includes(query);
+   const category=historyFilter==='pinned'?!!item.pinned:historyFilter==='archived'?!!item.archived:true;
+   return matches&&category;
+  }).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.updated||0)-new Date(a.updated||0));
+  host.innerHTML=items.length?items.map(item=>'<button type="button" class="chat-history-row" data-history-open="'+safe(item.id)+'"><span><b>'+safe(item.title||'Untitled conversation')+'</b><small>'+safe(new Date(item.updated||Date.now()).toLocaleString())+' · '+(item.messages?.length||0)+' messages</small></span><span class="chat-history-badges">'+(item.pinned?'PINNED ':'')+(item.archived?'ARCHIVED':'OPEN')+' ↗</span></button>').join(''):'<div class="chat-history-empty">No conversations found in this section.</div>';
+  host.querySelectorAll('[data-history-open]').forEach(button=>button.addEventListener('click',()=>{
+   const item=conversations.find(entry=>entry.id===button.dataset.historyOpen);if(item?.archived){item.archived=false;persistConversations(false);renderHistory()}
+   openConversation(button.dataset.historyOpen);closeStudioDialog();closeChatMenu();
+  }));
+ }
+ function openChatHistory(){
+  historyFilter='all';openStudioDialog('Chat history','<div class="chat-history-tools"><input class="chat-history-search" id="chatHistoryDialogSearch" type="search" placeholder="Search your conversations…" aria-label="Search conversations"><div class="chat-history-tabs"><button type="button" data-history-filter="all" class="active">All chats</button><button type="button" data-history-filter="pinned">Pinned</button><button type="button" data-history-filter="archived">Archived</button></div></div><div id="chatHistoryDialogList"></div>');
+  $id('chatHistoryDialogSearch').addEventListener('input',renderHistoryDialog);
+  document.querySelectorAll('[data-history-filter]').forEach(button=>button.addEventListener('click',()=>{historyFilter=button.dataset.historyFilter;document.querySelectorAll('[data-history-filter]').forEach(tab=>tab.classList.toggle('active',tab===button));renderHistoryDialog()}));
+  renderHistoryDialog();
+ }
+ function applyTheme(theme){
+  localStorage.setItem('idris-ai-theme-v1',theme);
+  const systemLight=window.matchMedia?.('(prefers-color-scheme: light)').matches;
+  document.body.classList.toggle('idris-light-theme',theme==='light'||(theme==='system'&&systemLight));
+ }
+ function openPreference(kind){
+  closeChatMenu();
+  if(kind==='about'){closeStudioDialog();go('about');return}
+  if(kind==='privacy'){openStudioDialog('Privacy & security','<div class="studio-setting-stack"><p>Your account chat history and saved AI memory can sync through your signed-in IDRIS account. Some preferences are saved in this browser. Do not save passwords, PINs, payment details or other secrets in chat memory.</p><div class="studio-setting-note">IDRIS AI does not gain automatic access to your phone, camera, microphone, files or location from this menu. Those permissions are requested only by features that need them.</div><div class="studio-setting-actions"><a class="primary" href="./privacy.html" target="_blank" rel="noopener">Read privacy policy ↗</a></div></div>');return}
+  if(kind==='personalisation'){
+   const style=localStorage.getItem('idris-ai-response-style-v1')||'balanced',note=localStorage.getItem('idris-ai-custom-instruction-v1')||'';
+   openStudioDialog('Personalisation','<div class="studio-setting-stack"><div><label for="idrisReplyStyle">Reply style</label><select id="idrisReplyStyle"><option value="balanced">Balanced</option><option value="concise">Concise</option><option value="detailed">Detailed</option></select></div><div><label for="idrisCustomInstruction">Additional instructions</label><textarea id="idrisCustomInstruction" rows="4" maxlength="500" placeholder="Example: use simple explanations and practical examples.">'+safe(note)+'</textarea></div><div class="studio-setting-note">These preferences guide future IDRIS replies. You can change or clear them at any time.</div><div class="studio-setting-actions"><button type="button" class="primary" id="saveIdrisPersonalisation">Save preferences</button><button type="button" id="clearIdrisPersonalisation">Clear</button></div></div>');
+   $id('idrisReplyStyle').value=style;
+   $id('saveIdrisPersonalisation').onclick=()=>{localStorage.setItem('idris-ai-response-style-v1',$id('idrisReplyStyle').value);localStorage.setItem('idris-ai-custom-instruction-v1',$id('idrisCustomInstruction').value.trim());closeStudioDialog();toast('Personalisation preferences saved.')};
+   $id('clearIdrisPersonalisation').onclick=()=>{localStorage.removeItem('idris-ai-response-style-v1');localStorage.removeItem('idris-ai-custom-instruction-v1');closeStudioDialog();toast('Personalisation preferences cleared.')};return;
+  }
+  if(kind==='appearance'){
+   const current=localStorage.getItem('idris-ai-theme-v1')||'system';
+   openStudioDialog('Appearance','<div class="studio-setting-stack"><p>Choose how IDRIS AI STUDIO looks on this device.</p><div class="studio-setting-actions"><button type="button" class="studio-choice-btn" data-theme-choice="system">System</button><button type="button" class="studio-choice-btn" data-theme-choice="dark">Dark</button><button type="button" class="studio-choice-btn" data-theme-choice="light">Light</button></div><div class="studio-setting-note">Your choice is saved in this browser.</div></div>');
+   document.querySelectorAll('[data-theme-choice]').forEach(button=>{button.classList.toggle('active',button.dataset.themeChoice===current);button.onclick=()=>{applyTheme(button.dataset.themeChoice);document.querySelectorAll('[data-theme-choice]').forEach(choice=>choice.classList.toggle('active',choice===button));toast('Appearance updated.')}});
+   return;
+  }
+  if(kind==='language'){
+   const current=localStorage.getItem('idris-ai-language-v1')||'automatic';
+   openStudioDialog('Language','<div class="studio-setting-stack"><p>Choose the language IDRIS should normally use for its replies.</p><div><label for="idrisReplyLanguage">Reply language</label><select id="idrisReplyLanguage"><option value="automatic">Automatic</option><option value="English">English</option><option value="Nigerian Pidgin">Nigerian Pidgin</option><option value="Yoruba">Yoruba</option><option value="Hausa">Hausa</option><option value="Igbo">Igbo</option><option value="French">French</option></select></div><div class="studio-setting-actions"><button type="button" class="primary" id="saveIdrisLanguage">Save language</button></div></div>');
+   $id('idrisReplyLanguage').value=current;$id('saveIdrisLanguage').onclick=()=>{localStorage.setItem('idris-ai-language-v1',$id('idrisReplyLanguage').value);closeStudioDialog();toast('Reply language saved.')};return;
+  }
+  if(kind==='notifications'){
+   const current=localStorage.getItem('idris-ai-notifications-v1')==='on',permission=window.Notification?Notification.permission:'unsupported';
+   openStudioDialog('Notifications','<div class="studio-setting-stack"><p>Browser notifications are optional. IDRIS will only ask for permission after you tap Enable.</p><div class="studio-setting-note" id="idrisNotificationStatus">Browser permission: '+safe(permission)+'. '+(current?'Notifications are enabled in IDRIS preferences.':'Notifications are currently off in IDRIS preferences.')+'</div><div class="studio-setting-actions"><button type="button" class="primary" id="enableIdrisNotifications">Enable</button><button type="button" id="disableIdrisNotifications">Disable</button></div><p>Background push notifications are not connected yet. Enabling this allows the browser to show notifications when IDRIS explicitly sends one.</p></div>');
+   $id('enableIdrisNotifications').onclick=async()=>{if(!('Notification' in window)){toast('Browser notifications are not supported here.');return}const result=await Notification.requestPermission();localStorage.setItem('idris-ai-notifications-v1',result==='granted'?'on':'off');$id('idrisNotificationStatus').textContent='Browser permission: '+result+'. '+(result==='granted'?'Notifications are enabled.':'Notifications were not enabled.');if(result==='granted'){try{new Notification('IDRIS AI STUDIO',{body:'Browser notifications are enabled on this device.'})}catch{}}};
+   $id('disableIdrisNotifications').onclick=()=>{localStorage.setItem('idris-ai-notifications-v1','off');$id('idrisNotificationStatus').textContent='IDRIS notifications are off. To revoke browser permission fully, use your browser or Android site settings.'};return;
+  }
+ }
+ function requireActiveChat(){const item=activeChat();if(!item){toast('Start or open a conversation first.');return null}return item}
+ async function handleAction(action){
+  closeChatMenu();
+  if(action==='history'){openChatHistory();return}
+  if(['personalisation','appearance','language','privacy','notifications','about'].includes(action)){openPreference(action);return}
+  const item=requireActiveChat();if(!item)return;
+  if(action==='rename'){
+   const name=prompt('Rename this conversation:',item.title||'New conversation');if(name===null)return;
+   const clean=name.trim().slice(0,65);if(!clean){toast('Enter a chat name first.');return}
+   item.title=clean;item.customTitle=true;item.updated=new Date().toISOString();persistConversations();renderHistory();toast('Chat renamed.');return;
+  }
+  if(action==='share'){await shareCurrentChat();return}
+  if(action==='export'){exportCurrentChat();return}
+  if(action==='pin'){item.pinned=!item.pinned;item.updated=new Date().toISOString();persistConversations();renderHistory();toast(item.pinned?'Chat pinned.':'Chat unpinned.');return}
+  if(action==='archive'){
+   item.archived=!item.archived;item.updated=new Date().toISOString();persistConversations(false);
+   if(item.archived){chatMessages=[];activeConversationId=null;$id('chatLog').innerHTML='';$id('chat')?.classList.remove('has-messages');$id('chatDraft').value='';toast('Chat archived. Find it in Chat history → Archived.')}
+   else toast('Chat restored from archive.');
+   renderHistory();return;
+  }
+  if(action==='delete'){
+   if(!confirm('Delete this conversation? This cannot be undone.'))return;
+   const id=item.id;
+   if(currentUserId&&supabaseClient){try{const result=await supabaseClient.from('ai_conversations').delete().eq('user_id',currentUserId).eq('conversation_id',id);if(result.error)throw result.error}catch(error){toast('The chat could not be deleted from your account. Try again when connected.');return}}
+   conversations=conversations.filter(entry=>entry.id!==id);persistConversations(false);chatMessages=[];activeConversationId=null;$id('chatLog').innerHTML='';$id('chat')?.classList.remove('has-messages');$id('chatDraft').value='';renderHistory();toast('Conversation deleted.');
+  }
+ }
+ menu.querySelectorAll('[data-chat-action]').forEach(button=>button.addEventListener('click',()=>handleAction(button.dataset.chatAction)));
+ const originalContext=buildLongTermMemoryContext;
+ buildLongTermMemoryContext=function(currentMessage=''){
+  const existing=originalContext(currentMessage),instructions=[];
+  const language=localStorage.getItem('idris-ai-language-v1')||'automatic',style=localStorage.getItem('idris-ai-response-style-v1')||'balanced',custom=(localStorage.getItem('idris-ai-custom-instruction-v1')||'').trim();
+  if(language!=='automatic')instructions.push('Preferred reply language: '+language+'. Reply in this language unless the user requests another language.');
+  if(style==='concise')instructions.push('Preferred response style: concise and direct, while still answering fully.');
+  else if(style==='detailed')instructions.push('Preferred response style: detailed, with clear explanations and useful examples.');
+  if(custom)instructions.push('Additional user preferences: '+custom);
+  if(instructions.length)existing.push({role:'system',content:'USER-SELECTED IDRIS PREFERENCES. Apply these as preferences, while following higher-priority instructions and safety requirements:\n'+instructions.join('\n')});
+  return existing;
+ };
+ applyTheme(localStorage.getItem('idris-ai-theme-v1')||'system');
+ refreshMenuState();
+})();
+
 })();
 </script>
 <script>
@@ -4806,169 +4972,5 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 })();
 </script>
 
-<script id="idris-chat-menu-logic">
-(()=>{
- const menu=document.getElementById('chatMoreMenu'),trigger=document.getElementById('chatMoreBtn');
- if(!menu||!trigger)return;
- const $id=id=>document.getElementById(id);
- const closeChatMenu=()=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false')};
- const openChatMenu=()=>{refreshMenuState();menu.hidden=false;trigger.setAttribute('aria-expanded','true')};
- trigger.addEventListener('click',event=>{event.stopPropagation();menu.hidden?openChatMenu():closeChatMenu()});
- document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap'))closeChatMenu()});
- document.querySelectorAll('.chat-top-controls [data-new-chat]').forEach(button=>button.addEventListener('click',closeChatMenu));
 
- const originalStore=storeConversation;
- storeConversation=function(){
-  const previous=activeConversationId?conversations.find(item=>item.id===activeConversationId):null;
-  const metadata=previous?{pinned:!!previous.pinned,archived:!!previous.archived,customTitle:!!previous.customTitle,title:previous.title}:null;
-  originalStore();
-  const current=activeConversationId?conversations.find(item=>item.id===activeConversationId):null;
-  if(current&&metadata){Object.assign(current,metadata);persistConversations(false)}
-  renderHistory();refreshMenuState();
- };
- const originalSync=syncConversations;
- syncConversations=async function(){
-  const metadata=new Map(conversations.map(item=>[item.id,{pinned:!!item.pinned,archived:!!item.archived,customTitle:!!item.customTitle,title:item.title}]));
-  await originalSync();
-  conversations.forEach(item=>{const saved=metadata.get(item.id);if(saved)Object.assign(item,saved)});
-  persistConversations(false);renderHistory();refreshMenuState();
- };
- const originalRender=renderHistory;
- renderHistory=function(){
-  const saved=conversations;
-  conversations=[...conversations].filter(item=>!item.archived).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.updated||0)-new Date(a.updated||0));
-  originalRender();
-  conversations=saved;
-  refreshMenuState();
- };
- const activeChat=()=>{if(chatMessages.length)storeConversation();return activeConversationId?conversations.find(item=>item.id===activeConversationId)||null:null};
- function refreshMenuState(){
-  const item=activeConversationId?conversations.find(entry=>entry.id===activeConversationId):null;
-  const has=!!item||chatMessages.length>0;
-  ['rename','share','export','pin','archive','delete'].forEach(action=>{const button=menu.querySelector('[data-chat-action="'+action+'"]');if(button)button.disabled=!has});
-  const pin=$id('chatPinActionLabel'),archive=$id('chatArchiveActionLabel');
-  if(pin)pin.textContent=item&&item.pinned?'Unpin chat':'Pin chat';
-  if(archive)archive.textContent=item&&item.archived?'Unarchive chat':'Archive chat';
- }
- function chatText(){return chatMessages.map(message=>(message.role==='user'?'YOU':'IDRIS')+':\n'+String(message.content||'')).join('\n\n')}
- function exportCurrentChat(){
-  const item=activeChat();if(!item){toast('Start or open a conversation first.');return}
-  const content='IDRIS AI STUDIO — '+(item.title||'Chat')+'\n'+new Date().toLocaleString()+'\n\n'+chatText();
-  const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'})),anchor=document.createElement('a');
-  anchor.href=url;anchor.download='idris-chat-'+new Date().toISOString().slice(0,10)+'.txt';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Chat exported as a text file.');
- }
- async function shareCurrentChat(){
-  const item=activeChat();if(!item){toast('Start or open a conversation first.');return}
-  const text='IDRIS AI STUDIO — '+(item.title||'Chat')+'\n\n'+chatText();
-  try{if(navigator.share)await navigator.share({title:'IDRIS AI chat',text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);toast('Conversation copied. You can paste it into a message.')}else throw new Error('Sharing is unavailable here. Use Export chat instead.')}
-  catch(error){if(error?.name!=='AbortError')toast(error.message||'Could not share this conversation.')}
- }
- function ensureDialog(){
-  let layer=$id('studioActionDialog');if(layer)return layer;
-  layer=document.createElement('div');layer.id='studioActionDialog';layer.className='studio-dialog-layer';layer.hidden=true;
-  layer.innerHTML='<section class="studio-dialog-card" role="dialog" aria-modal="true" aria-labelledby="studioDialogTitle"><header class="studio-dialog-head"><div><div class="studio-dialog-kicker">IDRIS AI STUDIO</div><h2 id="studioDialogTitle">Chat history</h2></div><button type="button" class="studio-dialog-close" data-dialog-close aria-label="Close">×</button></header><div class="studio-dialog-body" id="studioDialogBody"></div></section>';
-  layer.addEventListener('click',event=>{if(event.target===layer||event.target.closest('[data-dialog-close]'))closeStudioDialog()});
-  document.body.appendChild(layer);return layer;
- }
- function openStudioDialog(title,content){const layer=ensureDialog();$id('studioDialogTitle').textContent=title;$id('studioDialogBody').innerHTML=content;layer.hidden=false}
- function closeStudioDialog(){const layer=$id('studioActionDialog');if(layer)layer.hidden=true}
- document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeChatMenu();closeStudioDialog()}});
- let historyFilter='all';
- function renderHistoryDialog(){
-  const host=$id('chatHistoryDialogList'),search=$id('chatHistoryDialogSearch');if(!host)return;
-  const query=(search?.value||'').trim().toLowerCase();
-  const items=conversations.filter(item=>{
-   const matches=!query||(String(item.title||'')+' '+(item.messages||[]).map(message=>message.content||'').join(' ')).toLowerCase().includes(query);
-   const category=historyFilter==='pinned'?!!item.pinned:historyFilter==='archived'?!!item.archived:true;
-   return matches&&category;
-  }).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.updated||0)-new Date(a.updated||0));
-  host.innerHTML=items.length?items.map(item=>'<button type="button" class="chat-history-row" data-history-open="'+safe(item.id)+'"><span><b>'+safe(item.title||'Untitled conversation')+'</b><small>'+safe(new Date(item.updated||Date.now()).toLocaleString())+' · '+(item.messages?.length||0)+' messages</small></span><span class="chat-history-badges">'+(item.pinned?'PINNED ':'')+(item.archived?'ARCHIVED':'OPEN')+' ↗</span></button>').join(''):'<div class="chat-history-empty">No conversations found in this section.</div>';
-  host.querySelectorAll('[data-history-open]').forEach(button=>button.addEventListener('click',()=>{
-   const item=conversations.find(entry=>entry.id===button.dataset.historyOpen);if(item?.archived){item.archived=false;persistConversations(false);renderHistory()}
-   openConversation(button.dataset.historyOpen);closeStudioDialog();closeChatMenu();
-  }));
- }
- function openChatHistory(){
-  historyFilter='all';openStudioDialog('Chat history','<div class="chat-history-tools"><input class="chat-history-search" id="chatHistoryDialogSearch" type="search" placeholder="Search your conversations…" aria-label="Search conversations"><div class="chat-history-tabs"><button type="button" data-history-filter="all" class="active">All chats</button><button type="button" data-history-filter="pinned">Pinned</button><button type="button" data-history-filter="archived">Archived</button></div></div><div id="chatHistoryDialogList"></div>');
-  $id('chatHistoryDialogSearch').addEventListener('input',renderHistoryDialog);
-  document.querySelectorAll('[data-history-filter]').forEach(button=>button.addEventListener('click',()=>{historyFilter=button.dataset.historyFilter;document.querySelectorAll('[data-history-filter]').forEach(tab=>tab.classList.toggle('active',tab===button));renderHistoryDialog()}));
-  renderHistoryDialog();
- }
- function applyTheme(theme){
-  localStorage.setItem('idris-ai-theme-v1',theme);
-  const systemLight=window.matchMedia?.('(prefers-color-scheme: light)').matches;
-  document.body.classList.toggle('idris-light-theme',theme==='light'||(theme==='system'&&systemLight));
- }
- function openPreference(kind){
-  closeChatMenu();
-  if(kind==='about'){closeStudioDialog();go('about');return}
-  if(kind==='privacy'){openStudioDialog('Privacy & security','<div class="studio-setting-stack"><p>Your account chat history and saved AI memory can sync through your signed-in IDRIS account. Some preferences are saved in this browser. Do not save passwords, PINs, payment details or other secrets in chat memory.</p><div class="studio-setting-note">IDRIS AI does not gain automatic access to your phone, camera, microphone, files or location from this menu. Those permissions are requested only by features that need them.</div><div class="studio-setting-actions"><a class="primary" href="./privacy.html" target="_blank" rel="noopener">Read privacy policy ↗</a></div></div>');return}
-  if(kind==='personalisation'){
-   const style=localStorage.getItem('idris-ai-response-style-v1')||'balanced',note=localStorage.getItem('idris-ai-custom-instruction-v1')||'';
-   openStudioDialog('Personalisation','<div class="studio-setting-stack"><div><label for="idrisReplyStyle">Reply style</label><select id="idrisReplyStyle"><option value="balanced">Balanced</option><option value="concise">Concise</option><option value="detailed">Detailed</option></select></div><div><label for="idrisCustomInstruction">Additional instructions</label><textarea id="idrisCustomInstruction" rows="4" maxlength="500" placeholder="Example: use simple explanations and practical examples.">'+safe(note)+'</textarea></div><div class="studio-setting-note">These preferences guide future IDRIS replies. You can change or clear them at any time.</div><div class="studio-setting-actions"><button type="button" class="primary" id="saveIdrisPersonalisation">Save preferences</button><button type="button" id="clearIdrisPersonalisation">Clear</button></div></div>');
-   $id('idrisReplyStyle').value=style;
-   $id('saveIdrisPersonalisation').onclick=()=>{localStorage.setItem('idris-ai-response-style-v1',$id('idrisReplyStyle').value);localStorage.setItem('idris-ai-custom-instruction-v1',$id('idrisCustomInstruction').value.trim());closeStudioDialog();toast('Personalisation preferences saved.')};
-   $id('clearIdrisPersonalisation').onclick=()=>{localStorage.removeItem('idris-ai-response-style-v1');localStorage.removeItem('idris-ai-custom-instruction-v1');closeStudioDialog();toast('Personalisation preferences cleared.')};return;
-  }
-  if(kind==='appearance'){
-   const current=localStorage.getItem('idris-ai-theme-v1')||'system';
-   openStudioDialog('Appearance','<div class="studio-setting-stack"><p>Choose how IDRIS AI STUDIO looks on this device.</p><div class="studio-setting-actions"><button type="button" class="studio-choice-btn" data-theme-choice="system">System</button><button type="button" class="studio-choice-btn" data-theme-choice="dark">Dark</button><button type="button" class="studio-choice-btn" data-theme-choice="light">Light</button></div><div class="studio-setting-note">Your choice is saved in this browser.</div></div>');
-   document.querySelectorAll('[data-theme-choice]').forEach(button=>{button.classList.toggle('active',button.dataset.themeChoice===current);button.onclick=()=>{applyTheme(button.dataset.themeChoice);document.querySelectorAll('[data-theme-choice]').forEach(choice=>choice.classList.toggle('active',choice===button));toast('Appearance updated.')}});
-   return;
-  }
-  if(kind==='language'){
-   const current=localStorage.getItem('idris-ai-language-v1')||'automatic';
-   openStudioDialog('Language','<div class="studio-setting-stack"><p>Choose the language IDRIS should normally use for its replies.</p><div><label for="idrisReplyLanguage">Reply language</label><select id="idrisReplyLanguage"><option value="automatic">Automatic</option><option value="English">English</option><option value="Nigerian Pidgin">Nigerian Pidgin</option><option value="Yoruba">Yoruba</option><option value="Hausa">Hausa</option><option value="Igbo">Igbo</option><option value="French">French</option></select></div><div class="studio-setting-actions"><button type="button" class="primary" id="saveIdrisLanguage">Save language</button></div></div>');
-   $id('idrisReplyLanguage').value=current;$id('saveIdrisLanguage').onclick=()=>{localStorage.setItem('idris-ai-language-v1',$id('idrisReplyLanguage').value);closeStudioDialog();toast('Reply language saved.')};return;
-  }
-  if(kind==='notifications'){
-   const current=localStorage.getItem('idris-ai-notifications-v1')==='on',permission=window.Notification?Notification.permission:'unsupported';
-   openStudioDialog('Notifications','<div class="studio-setting-stack"><p>Browser notifications are optional. IDRIS will only ask for permission after you tap Enable.</p><div class="studio-setting-note" id="idrisNotificationStatus">Browser permission: '+safe(permission)+'. '+(current?'Notifications are enabled in IDRIS preferences.':'Notifications are currently off in IDRIS preferences.')+'</div><div class="studio-setting-actions"><button type="button" class="primary" id="enableIdrisNotifications">Enable</button><button type="button" id="disableIdrisNotifications">Disable</button></div><p>Background push notifications are not connected yet. Enabling this allows the browser to show notifications when IDRIS explicitly sends one.</p></div>');
-   $id('enableIdrisNotifications').onclick=async()=>{if(!('Notification' in window)){toast('Browser notifications are not supported here.');return}const result=await Notification.requestPermission();localStorage.setItem('idris-ai-notifications-v1',result==='granted'?'on':'off');$id('idrisNotificationStatus').textContent='Browser permission: '+result+'. '+(result==='granted'?'Notifications are enabled.':'Notifications were not enabled.');if(result==='granted'){try{new Notification('IDRIS AI STUDIO',{body:'Browser notifications are enabled on this device.'})}catch{}}};
-   $id('disableIdrisNotifications').onclick=()=>{localStorage.setItem('idris-ai-notifications-v1','off');$id('idrisNotificationStatus').textContent='IDRIS notifications are off. To revoke browser permission fully, use your browser or Android site settings.'};return;
-  }
- }
- function requireActiveChat(){const item=activeChat();if(!item){toast('Start or open a conversation first.');return null}return item}
- async function handleAction(action){
-  closeChatMenu();
-  if(action==='history'){openChatHistory();return}
-  if(['personalisation','appearance','language','privacy','notifications','about'].includes(action)){openPreference(action);return}
-  const item=requireActiveChat();if(!item)return;
-  if(action==='rename'){
-   const name=prompt('Rename this conversation:',item.title||'New conversation');if(name===null)return;
-   const clean=name.trim().slice(0,65);if(!clean){toast('Enter a chat name first.');return}
-   item.title=clean;item.customTitle=true;item.updated=new Date().toISOString();persistConversations();renderHistory();toast('Chat renamed.');return;
-  }
-  if(action==='share'){await shareCurrentChat();return}
-  if(action==='export'){exportCurrentChat();return}
-  if(action==='pin'){item.pinned=!item.pinned;item.updated=new Date().toISOString();persistConversations();renderHistory();toast(item.pinned?'Chat pinned.':'Chat unpinned.');return}
-  if(action==='archive'){
-   item.archived=!item.archived;item.updated=new Date().toISOString();persistConversations(false);
-   if(item.archived){chatMessages=[];activeConversationId=null;$id('chatLog').innerHTML='';$id('chat')?.classList.remove('has-messages');$id('chatDraft').value='';toast('Chat archived. Find it in Chat history → Archived.')}
-   else toast('Chat restored from archive.');
-   renderHistory();return;
-  }
-  if(action==='delete'){
-   if(!confirm('Delete this conversation? This cannot be undone.'))return;
-   const id=item.id;
-   if(currentUserId&&supabaseClient){try{const result=await supabaseClient.from('ai_conversations').delete().eq('user_id',currentUserId).eq('conversation_id',id);if(result.error)throw result.error}catch(error){toast('The chat could not be deleted from your account. Try again when connected.');return}}
-   conversations=conversations.filter(entry=>entry.id!==id);persistConversations(false);chatMessages=[];activeConversationId=null;$id('chatLog').innerHTML='';$id('chat')?.classList.remove('has-messages');$id('chatDraft').value='';renderHistory();toast('Conversation deleted.');
-  }
- }
- menu.querySelectorAll('[data-chat-action]').forEach(button=>button.addEventListener('click',()=>handleAction(button.dataset.chatAction)));
- const originalContext=buildLongTermMemoryContext;
- buildLongTermMemoryContext=function(currentMessage=''){
-  const existing=originalContext(currentMessage),instructions=[];
-  const language=localStorage.getItem('idris-ai-language-v1')||'automatic',style=localStorage.getItem('idris-ai-response-style-v1')||'balanced',custom=(localStorage.getItem('idris-ai-custom-instruction-v1')||'').trim();
-  if(language!=='automatic')instructions.push('Preferred reply language: '+language+'. Reply in this language unless the user requests another language.');
-  if(style==='concise')instructions.push('Preferred response style: concise and direct, while still answering fully.');
-  else if(style==='detailed')instructions.push('Preferred response style: detailed, with clear explanations and useful examples.');
-  if(custom)instructions.push('Additional user preferences: '+custom);
-  if(instructions.length)existing.push({role:'system',content:'USER-SELECTED IDRIS PREFERENCES. Apply these as preferences, while following higher-priority instructions and safety requirements:\n'+instructions.join('\n')});
-  return existing;
- };
- applyTheme(localStorage.getItem('idris-ai-theme-v1')||'system');
- refreshMenuState();
-})();
-</script>
 </body></html>
