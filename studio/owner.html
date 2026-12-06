@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<title>Owner Analytics · IDRIS AI STUDIO</title>
+<style>
+:root{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#20283b;background:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#e9e6ff,transparent 38%),#f5f7fb;min-height:100vh}
+main{max-width:1000px;margin:auto;padding:24px 18px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 18px;border-bottom:1px solid #e5e8f0}
+.brand{font-size:12px;font-weight:900;letter-spacing:1.4px}.sub{color:#808ba0;font-size:10px;margin-top:4px;letter-spacing:1.1px}
+.actions{display:flex;gap:8px;align-items:center}button,a{font:inherit}button,.link{border:1px solid #e0e5ef;border-radius:11px;padding:10px 13px;background:white;color:#46516a;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.hero{padding:38px 0 22px}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:900;color:#6657d9}.hero h1{margin:10px 0 6px;font-size:clamp(31px,5vw,46px);letter-spacing:-1.8px}.hero p{margin:0;color:#7c879c;font-size:13px;line-height:1.6}
+.status{display:flex;align-items:center;gap:7px;color:#248653;font-size:10px;font-weight:800}.dot{width:8px;height:8px;border-radius:50%;background:#35b878}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.card{min-width:0;background:#fff;border:1px solid #e6eaf2;border-radius:17px;padding:16px;box-shadow:0 8px 24px #23365a08}
+.card .label{font-size:10px;color:#77839a;font-weight:800;letter-spacing:.45px}
+.card strong{display:block;font-size:clamp(25px,4vw,32px);letter-spacing:-1.2px;margin:10px 0 3px}
+.card small{font-size:10px;color:#9aa3b3}
+.section{margin-top:18px}.section h2{font-size:13px;margin:0 0 11px}
+.chart-card{background:#fff;border:1px solid #e6eaf2;border-radius:17px;padding:18px;box-shadow:0 8px 24px #23365a08}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:#758198;font-size:10px;margin-bottom:14px}.legend span{display:flex;align-items:center;gap:6px}.key{width:8px;height:8px;border-radius:3px;background:#695be2}.key.alt{background:#83b9f7}
+.chart{height:172px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:7px;min-width:0}
+.bars{height:140px;width:100%;display:flex;align-items:end;justify-content:center;gap:4px;border-bottom:1px solid #edf0f5}
+.bar{width:min(22px,40%);min-height:2px;border-radius:6px 6px 2px 2px;background:#695be2}
+.bar.alt{background:#83b9f7}
+.day label{font-size:9px;color:#8a95a8;white-space:nowrap}
+.meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.meta{background:#fff;border:1px solid #e6eaf2;border-radius:15px;padding:15px}
+.meta span{display:block;font-size:10px;color:#758198}.meta b{display:block;font-size:22px;margin-top:6px}
+.note{font-size:10px;line-height:1.7;color:#7c879b;padding:15px 2px 0}
+.error{margin:35px auto;padding:24px;max-width:520px;text-align:center;background:#fff;border:1px solid #f0d8df;border-radius:16px;color:#b43b58;font-size:13px;line-height:1.7}
+footer{text-align:center;color:#a0a8b7;font-size:9px;letter-spacing:1.2px;padding:27px 0 0}
+@media(max-width:760px){main{padding:16px 13px 36px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.hero{padding:30px 0 20px}.meta-grid{grid-template-columns:1fr}.chart{gap:3px}.bars{gap:2px}.day label{font-size:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="brand">I D LABS · IDRIS AI STUDIO</div><div class="sub">PRIVATE OWNER ANALYTICS</div></div>
+ <div class="actions"><a class="link" href="./">Open Studio ↗</a><button id="refresh" type="button">Refresh</button></div>
+</header>
+<section class="hero">
+ <div class="eyebrow">OWNER CONTROL PANEL</div>
+ <h1>Studio Analytics</h1>
+ <p>See how IDRIS AI STUDIO is growing. Figures refresh automatically every minute.</p>
+ <div class="status" style="margin-top:13px"><span class="dot"></span> Owner-only connection <span id="updated" style="color:#8993a6;font-weight:500"></span></div>
+</section>
+<section class="grid" aria-label="User statistics">
+ <article class="card"><div class="label">REGISTERED ACCOUNTS</div><strong id="totalUsers">—</strong><small>All non-deleted accounts</small></article>
+ <article class="card"><div class="label">ACTIVE · LAST 30 MIN</div><strong id="activeNow30m">—</strong><small>Recently active users</small></article>
+ <article class="card"><div class="label">ACTIVE · TODAY</div><strong id="activeToday">—</strong><small>Nigeria time</small></article>
+ <article class="card"><div class="label">ACTIVE · LAST 7 DAYS</div><strong id="active7Days">—</strong><small>Unique users</small></article>
+ <article class="card"><div class="label">NEW USERS · TODAY</div><strong id="newUsersToday">—</strong><small>Accounts created today</small></article>
+ <article class="card"><div class="label">NEW USERS · LAST 7 DAYS</div><strong id="newUsers7Days">—</strong><small>Recent registrations</small></article>
+ <article class="card"><div class="label">AI CONVERSATIONS</div><strong id="totalConversations">—</strong><small>Stored conversations</small></article>
+ <article class="card"><div class="label">STORED MESSAGES</div><strong id="totalMessages">—</strong><small>Messages inside conversations</small></article>
+</section>
+<section class="section">
+ <h2>Last 7 days</h2>
+ <div class="chart-card">
+  <div class="legend"><span><i class="key"></i> Active users</span><span><i class="key alt"></i> New registrations</span></div>
+  <div class="chart" id="dailyChart" aria-label="Daily active users and signups"></div>
+ </div>
+</section>
+<section class="section meta-grid">
+ <article class="meta"><span>Studio page views · today</span><b id="pageViewsToday">—</b></article>
+ <article class="meta"><span>AI requests · last 7 days</span><b id="aiRequests7Days">—</b></article>
+</section>
+<p class="note">Privacy: this panel shows totals and activity counts only. It does not display users’ email addresses, chat text, device identifiers, IP addresses or location. Activity tracking begins when each user opens the updated Studio.</p>
+<div id="errorBox" class="error" hidden></div>
+<footer>SECURE ANALYTICS · I D LABS</footer>
+</main>
+<script type="module">
+const SUPABASE_URL='https://fgkylbebokqcviqcbmoi.supabase.co';
+const SUPABASE_KEY='sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj';
+const $=id=>document.getElementById(id);
+const fmt=value=>Number(value||0).toLocaleString();
+let client=null;
+function setError(message){
+ $('errorBox').hidden=false;
+ $('errorBox').textContent=message;
+ $('errorBox').setAttribute('role','alert');
+ $('refresh').disabled=true;
+}
+function renderChart(rows){
+ const host=$('dailyChart');host.replaceChildren();
+ const max=Math.max(1,...rows.flatMap(x=>[Number(x.activeUsers||0),Number(x.newUsers||0)]));
+ rows.forEach(row=>{
+  const day=document.createElement('div');day.className='day';
+  const bars=document.createElement('div');bars.className='bars';
+  const active=document.createElement('div');active.className='bar';
+  active.style.height=(Number(row.activeUsers||0)/max*100)+'%';
+  active.title=Number(row.activeUsers||0)+' active users';
+  const signup=document.createElement('div');signup.className='bar alt';
+  signup.style.height=(Number(row.newUsers||0)/max*100)+'%';
+  signup.title=Number(row.newUsers||0)+' new users';
+  const label=document.createElement('label');label.textContent=String(row.day||'');
+  bars.append(active,signup);day.append(bars,label);host.append(day);
+ });
+}
+function render(data){
+ ['totalUsers','activeNow30m','activeToday','active7Days','newUsersToday','newUsers7Days','totalConversations','totalMessages','pageViewsToday','aiRequests7Days'].forEach(key=>{
+  const node=$(key);if(node)node.textContent=fmt(data[key]);
+ });
+ renderChart(Array.isArray(data.daily)?data.daily:[]);
+ $('updated').textContent='· updated '+new Date().toLocaleTimeString();
+ $('errorBox').hidden=true;$('refresh').disabled=false;
+}
+async function load(){
+ $('refresh').disabled=true;$('refresh').textContent='Loading…';
+ try{
+  if(!client){
+   const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+   client=mod.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+   const {data:{session},error}=await client.auth.getSession();
+   if(error)throw error;
+   if(!session){location.replace('./');return;}
+  }
+  const {data,error}=await client.rpc('studio_owner_stats');
+  if(error){
+   if(error.code==='42501'||error.status===403)throw new Error('Access denied. This dashboard is reserved for the Studio owner account.');
+   throw error;
+  }
+  if(!data||typeof data!=='object')throw new Error('Analytics returned an unexpected response.');
+  render(data);
+ }catch(error){
+  setError(error.message||'The private analytics dashboard could not load.');
+ }finally{
+  $('refresh').textContent='Refresh';
+  if(!$('errorBox').hidden)$('refresh').disabled=false;
+ }
+}
+$('refresh').addEventListener('click',load);
+load();
+setInterval(load,60000);
+</script>
+</body>
+</html>
