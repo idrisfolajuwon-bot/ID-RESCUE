@@ -2610,6 +2610,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <div class="nav-group-label">Manage</div>
     <button data-page="plans"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></span><span>Plans &amp; Usage</span></button>
     <button data-page="about"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.7 1l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.7-1l-1.5.6-1.5-2.6 1.2-1a7 7 0 0 1 0-2l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.7-1l.3-1.6h3l.3 1.6a8 8 0 0 1 1.7 1l1.5-.6 1.5 2.6-1.2 1a7 7 0 0 1 0 2Z"/></svg></span><span>Settings</span></button>
+    <button id="ownerAnalyticsNav" type="button" hidden><span class="ico" aria-hidden="true">◈</span><span>Owner Analytics</span></button>
    </div>
   </nav>
   <div class="sidebar-history-heading">Recent</div>
@@ -3129,6 +3130,7 @@ const BRAIN_URL=SUPABASE_URL+'/functions/v1/idris-ai-brain';
 async function apiFetch(url,options={}){
  const rawUrl=String(url),path=rawUrl.startsWith(API_URL)?rawUrl.slice(API_URL.length):rawUrl.startsWith(BRAIN_URL)?'/brain':'';
  const timeout=path==='/health'?12000:90000;
+ if(path==='/chat'||path==='/brain')void recordStudioEvent(currentUserId,'ai_request');
  let attempt=0;
  while(true){
   const controller=new AbortController();
@@ -3169,6 +3171,35 @@ async function readApiJson(response){
 }
 
 let supabaseClient=null,authMode='login';
+const OWNER_ACCOUNT_ID='e1af7c64-e9ec-4d2e-9606-0ed68a357d60';
+let studioAnalyticsUser=null,studioAnalyticsHeartbeat=null;
+async function recordStudioEvent(userId,eventName){
+ if(!supabaseClient||!userId)return;
+ try{
+  const {error}=await supabaseClient.from('studio_analytics_events').insert({user_id:userId,event_name:eventName});
+  if(error)console.warn('[IDRIS analytics] event was not recorded:',error.message);
+ }catch(error){console.warn('[IDRIS analytics] event was not recorded:',error?.message||error)}
+}
+function startStudioTracking(userId){
+ if(studioAnalyticsUser===userId&&studioAnalyticsHeartbeat)return;
+ if(studioAnalyticsHeartbeat)clearInterval(studioAnalyticsHeartbeat);
+ studioAnalyticsUser=userId;
+ void recordStudioEvent(userId,'app_open');
+ void recordStudioEvent(userId,'page_view');
+ studioAnalyticsHeartbeat=setInterval(()=>{
+  if(document.visibilityState==='visible'&&currentUserId===userId)void recordStudioEvent(userId,'active_ping');
+ },5*60*1000);
+}
+function stopStudioTracking(){
+ if(studioAnalyticsHeartbeat)clearInterval(studioAnalyticsHeartbeat);
+ studioAnalyticsHeartbeat=null;studioAnalyticsUser=null;
+}
+document.addEventListener('click',event=>{
+ const target=event.target;
+ if(target instanceof Element&&target.closest('#sideNav [data-page],.idris-bottom-nav [data-go]')){
+  if(currentUserId)void recordStudioEvent(currentUserId,'page_view');
+ }
+});
 async function initAuth(){
  const gate=$('authGate'),shell=document.querySelector('.shell');
  const showAuth=()=>{gate.hidden=false;shell.style.visibility='hidden'};
@@ -3229,6 +3260,7 @@ async function initAuth(){
   }catch(ex){err(ex.message||'Authentication failed.')}
   finally{btn.disabled=false;btn.textContent=old}
  });
+ $('ownerAnalyticsNav')?.addEventListener('click',()=>{window.location.href='./owner.html'});
  $('accountSignOut').onclick=async()=>{
   const btn=$('accountSignOut');
   try{
@@ -3256,10 +3288,14 @@ async function initAuth(){
     loadConversations(nextUserId);$('aiMemory').value=readLocalMemory(nextUserId);
     renderHistory();refreshCounts();
    }
+   const ownerNav=$('ownerAnalyticsNav');
+   if(ownerNav)ownerNav.hidden=nextUserId!==OWNER_ACCOUNT_ID;
    if(nextUserId){
+    startStudioTracking(nextUserId);
     showApp();
     if(changed)setTimeout(()=>{if(currentUserId===nextUserId){syncConversations();syncMemoryForAccount(nextUserId)}},0);
    }else{
+    stopStudioTracking();
     conversations=[];chatMessages=[];activeConversationId=null;
     $('chatLog').innerHTML='';$('aiMemory').value='';renderHistory();refreshCounts();showAuth();
    }
