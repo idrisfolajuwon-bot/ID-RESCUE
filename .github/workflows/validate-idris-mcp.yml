@@ -25,3 +25,6 @@ jobs:
       - name: Run MCP protocol and safety tests
         run: npm test
         working-directory: chatgpt-app
+      - name: Check live Supabase OAuth discovery
+        run: node discovery-check.mjs
+        working-directory: chatgpt-app
