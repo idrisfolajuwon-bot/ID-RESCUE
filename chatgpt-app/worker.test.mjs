@@ -140,6 +140,28 @@ test("tokens for a different audience are rejected before Supabase user lookup",
   assert.equal(body.result.isError, true);
 });
 
+test("expired OAuth tokens are rejected", async () => {
+  const token = makeToken({ exp: Math.floor(Date.now() / 1000) - 10 });
+  const { response, body } = await post({
+    jsonrpc: "2.0", id: 20, method: "tools/call",
+    params: { name: "ask_idris_ai", arguments: { question: "Say hello." } }
+  }, { Authorization: "Bearer " + token }, makeEnv());
+
+  assert.equal(response.status, 401);
+  assert.equal(body.result.isError, true);
+});
+
+test("tokens without the IDRIS permission claims are rejected", async () => {
+  const token = makeToken({ idris_mcp_access: false, idris_mcp_scopes: [] });
+  const { response, body } = await post({
+    jsonrpc: "2.0", id: 21, method: "tools/call",
+    params: { name: "ask_idris_ai", arguments: { question: "Say hello." } }
+  }, { Authorization: "Bearer " + token }, makeEnv());
+
+  assert.equal(response.status, 401);
+  assert.equal(body.result.isError, true);
+});
+
 test("a valid Supabase OAuth token can call IDRIS AI and is rate-limited by account", async () => {
   const token = makeToken();
   const env = makeEnv();
