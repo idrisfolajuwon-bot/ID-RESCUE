@@ -20,7 +20,6 @@ create table if not exists private.idris_mcp_oauth_clients (
   constraint idris_mcp_oauth_client_id_nonempty check (length(trim(client_id)) > 0)
 );
 
-revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to supabase_auth_admin;
 revoke all on table private.idris_mcp_oauth_clients from public, anon, authenticated;
 grant select on table private.idris_mcp_oauth_clients to supabase_auth_admin;
