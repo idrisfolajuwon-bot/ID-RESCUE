@@ -161,6 +161,9 @@ async function verifySupabaseAccessToken(token, request, env) {
     !claims.client_id ||
     claims.role !== "authenticated" ||
     claims.is_anonymous === true ||
+    claims.idris_mcp_access !== true ||
+    !Array.isArray(claims.idris_mcp_scopes) ||
+    !claims.idris_mcp_scopes.includes("email") ||
     !Number.isFinite(claims.exp) ||
     claims.exp <= now ||
     (Number.isFinite(claims.nbf) && claims.nbf > now)
