@@ -26,7 +26,7 @@ The Worker accepts only tokens containing:
 - `idris_mcp_scopes: ["email"]`
 - An `aud` claim containing both `authenticated` and the exact deployed MCP HTTPS origin.
 
-The Supabase custom access-token hook template adds these claims only to tokens containing Supabase's OAuth-specific `client_id` claim. Normal Studio password and Google sign-in sessions are not changed.
+The Supabase custom access-token hook adds these claims only when the exact OAuth `client_id` is present in the private `private.idris_mcp_oauth_clients` allowlist. The Worker independently requires the same exact ID in the `IDRIS_MCP_OAUTH_CLIENT_ID` environment variable. Normal Studio password/Google sessions and other OAuth clients are not granted IDRIS access.
 
 ## Live OAuth preflight — 2026-12-08
 
@@ -83,7 +83,8 @@ The automated tests cover OAuth resource discovery, missing/invalid token challe
 - OAuth-protected MCP source: prepared on a separate feature branch
 - OAuth consent page: prepared on the feature branch
 - Supabase OAuth server: enabled; authorization path confirmed; Dynamic Client Registration advertised; discovery preflight passes
-- Custom access-token hook: SQL template only; not applied
+- Custom access-token hook: SQL template updated with a private OAuth-client allowlist; not applied
+- Exact OAuth client ID: not yet registered/known; both server and hook will fail closed until the same verified ID is configured
 - Cloudflare MCP Worker: not deployed
 - ChatGPT connection: not configured
 - OpenAI directory review: not submitted
