@@ -172,7 +172,9 @@ async function verifySupabaseAccessToken(token, request, env) {
   }
 
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
-  if (!publishableKey) return { ok: false, unavailable: true };
+  const allowedOAuthClientId = String(env.IDRIS_MCP_OAUTH_CLIENT_ID || "").trim();
+  if (!publishableKey || !allowedOAuthClientId) return { ok: false, unavailable: true };
+  if (claims.client_id !== allowedOAuthClientId) return { ok: false };
 
   let response;
   try {
