@@ -3,6 +3,10 @@ main = "worker.js"
 compatibility_date = "2026-11-14"
 workers_dev = true
 
+[vars]
+SUPABASE_URL = "https://fgkylbebokqcviqcbmoi.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj"
+
 [[ratelimits]]
 name = "IDRIS_MCP_CLIENT_LIMIT"
 namespace_id = "2026111401"
