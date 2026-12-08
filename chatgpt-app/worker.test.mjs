@@ -34,6 +34,7 @@ function makeEnv(options = {}) {
   return {
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY: SUPABASE_KEY,
+    IDRIS_MCP_OAUTH_CLIENT_ID: "test-oauth-client",
     MCP_RESOURCE_URL: RESOURCE_URL,
     IDRIS_API: {
       fetch: async request => {
@@ -138,6 +139,30 @@ test("tokens for a different audience are rejected before Supabase user lookup",
 
   assert.equal(response.status, 401);
   assert.equal(body.result.isError, true);
+});
+
+test("tokens from an unapproved OAuth client are rejected before Supabase user lookup", async () => {
+  const token = makeToken({ client_id: "different-oauth-client" });
+  const { response, body } = await post({
+    jsonrpc: "2.0", id: 22, method: "tools/call",
+    params: { name: "ask_idris_ai", arguments: { question: "Say hello." } }
+  }, { Authorization: "Bearer " + token }, makeEnv());
+
+  assert.equal(response.status, 401);
+  assert.equal(body.result.isError, true);
+});
+
+test("MCP authentication fails closed when the approved OAuth client is not configured", async () => {
+  const token = makeToken();
+  const env = makeEnv();
+  delete env.IDRIS_MCP_OAUTH_CLIENT_ID;
+  const { response, body } = await post({
+    jsonrpc: "2.0", id: 23, method: "tools/call",
+    params: { name: "ask_idris_ai", arguments: { question: "Say hello." } }
+  }, { Authorization: "Bearer " + token }, env);
+
+  assert.equal(response.status, 503);
+  assert.equal(body.error.code, -32002);
 });
 
 test("expired OAuth tokens are rejected", async () => {
