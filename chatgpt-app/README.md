@@ -82,7 +82,7 @@ The automated tests cover OAuth resource discovery, missing/invalid token challe
 
 - OAuth-protected MCP source: prepared on a separate feature branch
 - OAuth consent page: prepared on the feature branch
-- Supabase OAuth server: enabled (confirmed by owner); authorization path and live discovery metadata not yet verified
+- Supabase OAuth server: enabled; authorization path confirmed; live discovery verified, but DCR/CIMD is not advertised yet
 - Custom access-token hook: SQL template only; not applied
 - Cloudflare MCP Worker: not deployed
 - ChatGPT connection: not configured
