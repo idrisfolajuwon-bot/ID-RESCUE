@@ -1,82 +1,87 @@
 # IDRIS AI STUDIO — ChatGPT MCP integration
 
-This folder contains the remote MCP server for connecting IDRIS AI STUDIO to a compatible ChatGPT app/client.
+This folder contains the remote MCP server source for connecting the independent IDRIS AI STUDIO service to a compatible ChatGPT app/client.
 
 ## Tools
 
 - `ask_idris_ai` — sends a text question to the existing IDRIS AI STUDIO backend.
 - `create_image` — sends an image prompt to the existing IDRIS AI STUDIO image endpoint and returns the generated image.
 
-The MCP server wraps the existing backend. It does not replace the Studio website, its account system, or the current AI backend.
+The MCP server wraps the existing private backend. It does not replace the Studio website, Supabase accounts, or current AI backend.
 
-## Authentication design
+## Authentication and security
 
-The MCP endpoint is protected by Supabase OAuth 2.1. It is not intended to expose anonymous access to the AI tools.
+The MCP endpoint is designed to use Supabase OAuth 2.1 and does not allow anonymous tool execution.
 
-- Supabase Auth is the authorization server and uses existing IDRIS accounts.
-- `studio/oauth-consent.html` is the account sign-in and approval screen. It only approves HTTPS callback URLs on ChatGPT's documented `chatgpt.com` callback paths and requires the `email` scope.
-- The Worker publishes OAuth protected-resource metadata at `/.well-known/oauth-protected-resource`.
-- Tool calls require a valid Bearer access token.
-- The Worker checks the token issuer, expiry, authenticated role, OAuth client ID, exact MCP audience, and an IDRIS-specific access/scope claim. It then calls Supabase Auth's `/user` endpoint with that token to verify the signed token and live user session before allowing the tool call.
+- Supabase Auth is the authorization server and reuses existing IDRIS accounts.
+- `studio/oauth-consent.html` is the account sign-in and consent screen. It checks the requesting application, requires the `email` scope, and only accepts HTTPS redirects on ChatGPT's documented `chatgpt.com` callback paths.
+- The Worker publishes resource metadata at `/.well-known/oauth-protected-resource`.
+- Every tool call requires a Bearer access token.
+- The Worker checks token issuer, expiry, audience, authenticated role, OAuth `client_id`, and IDRIS-specific access/scope claims. It then asks Supabase Auth's `/user` endpoint to verify the token and current user before executing a tool.
 - Rate limits are applied per authenticated account and globally. Missing or failing rate-limit bindings fail closed.
-- Only the user's Supabase ID is used as the per-user limit key. The Worker does not store chat messages or image prompts.
+- Only the Supabase user ID is used as the per-user rate-limit key. The Worker does not store prompts or conversations.
 
-The tools require the `email` scope only. OpenAI may request all OIDC scopes advertised by the authorization server, not just the per-tool scope. Inspect Supabase's live discovery metadata before enabling OAuth; Supabase requires asymmetric signing for OIDC ID tokens when `openid` is requested.
+The Worker accepts only tokens containing:
+- `idris_mcp_access: true`
+- `idris_mcp_scopes: ["email"]`
+- An `aud` claim containing both `authenticated` and the exact deployed MCP HTTPS origin.
 
-## Setup checklist — not yet applied
+The Supabase custom access-token hook template adds these claims only to tokens containing Supabase's OAuth-specific `client_id` claim. Normal Studio password and Google sign-in sessions are not changed.
 
-This checklist is deliberately separate from the code changes. Do not configure the production Auth hook until the Worker has a final public HTTPS address.
+## Setup checklist — not applied
 
-1. Deploy the Worker only after reviewing Cloudflare's current plan and usage costs. Obtain its exact HTTPS origin.
-2. Set these Worker environment variables:
+These are future deployment steps. None of the production settings below have been changed.
+
+1. Review Cloudflare's current usage limits and pricing. Only deploy after confirming that the intended setup can remain within the free allowance.
+2. After deployment, set the Worker variables:
    - `SUPABASE_URL` = `https://fgkylbebokqcviqcbmoi.supabase.co`
-   - `SUPABASE_PUBLISHABLE_KEY` = the project's publishable key (not a secret/service-role key)
-   - `MCP_RESOURCE_URL` = the exact HTTPS origin of the deployed MCP Worker (no path or trailing slash)
-3. In the Supabase dashboard, open Authentication → URL Configuration. Set the Site URL to the Studio's published base URL:
+   - `SUPABASE_PUBLISHABLE_KEY` = the project's public publishable key (never a secret/service-role key)
+   - `MCP_RESOURCE_URL` = the exact HTTPS origin of the deployed Worker, with no path or trailing slash
+3. In Supabase Authentication → URL Configuration, add the published Studio and consent-page URLs to the allowed redirect URLs. Keep the Studio Site URL as:
    `https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio`
-4. Open Authentication → OAuth Server. Inspect the authorization-server discovery document before enabling it. OpenAI requests OIDC scopes that the provider advertises; if `openid` is advertised, confirm the project uses an asymmetric JWT signing key (RS256 or ES256) before continuing. Then enable the OAuth 2.1 server and set the authorization path to `/oauth-consent.html`. Enable dynamic client registration only after reviewing the allowed-client and redirect-URI controls. The resulting consent page should be:
+4. Inspect the live Supabase OAuth authorization-server discovery document before enabling OAuth. Confirm it advertises authorization-code flow with PKCE S256 and a token endpoint authentication method ChatGPT supports. Check every advertised OIDC scope: OpenAI may request scopes the provider advertises. If `openid` is advertised/requested, confirm the Supabase project uses an asymmetric JWT signing key (RS256 or ES256) before proceeding, because Supabase requires asymmetric signing for OIDC ID tokens.
+5. Only after discovery checks, enable Supabase Authentication → OAuth Server and set the authorization path to `/oauth-consent.html`. Review dynamic client registration and redirect URI controls before enabling registration. The resulting page should be:
    `https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/oauth-consent.html`
-5. Replace the resource-origin placeholder in `supabase/idris-mcp-access-token-hook.sql` with the exact Worker origin. Review the SQL, then apply it and select `public.idris_mcp_access_token_hook` under Authentication → Hooks (Beta).
-6. Verify Supabase's OAuth discovery metadata advertises authorization-code + PKCE with S256 and a token endpoint authentication method ChatGPT supports. Confirm the \`email\` scope is enabled, and test the complete flow, including consent denial, expired tokens, wrong audiences, and revoked grants.
-7. Only after those checks, configure the ChatGPT connection and consider directory submission.
+6. Replace `REPLACE_WITH_DEPLOYED_MCP_HTTPS_ORIGIN` in `supabase/idris-mcp-access-token-hook.sql` with the exact Worker origin. Review the SQL, apply it, then select `public.idris_mcp_access_token_hook` under Authentication → Hooks (Beta).
+7. Run a real authorization-code + PKCE test. Check approval and denial, token refresh, invalid/expired token rejection, wrong audience rejection, and grant revocation. Only after end-to-end checks should the ChatGPT connection or directory submission be considered.
 
-The custom access-token hook changes the JWT audience only when Supabase is issuing or refreshing an OAuth token that contains a `client_id`. It retains the `authenticated` audience, adds the MCP Worker origin, and adds `idris_mcp_access` plus `idris_mcp_scopes: ["email"]`. The resource server requires these claims. Ordinary Studio password sign-ins and other non-MCP tokens are left unchanged. This matters because the MCP server needs a resource-specific audience and explicit app permission claim.
+The resource-specific audience is configured in the custom Auth hook because the MCP resource server must verify that a token was issued for its exact HTTPS origin. The hook retains Supabase's `authenticated` audience so Supabase Auth can continue validating the same token.
 
 ## Environment and secrets
 
-The publishable Supabase key is designed for use in public clients and is already used by the Studio frontend. Never put a Supabase secret/service-role key, OAuth client secret, password, or signing secret in this repository or in browser code.
+The Supabase publishable key is intended for public clients and is already used by the Studio frontend. Never commit a Supabase secret/service-role key, OAuth client secret, password, JWT signing secret, or Auth hook secret.
 
-The Worker also depends on the existing private Cloudflare service binding `IDRIS_API` and rate-limit bindings defined in `wrangler.toml`. Do not replace the private service binding with a public backend URL.
+The Worker also depends on the existing private Cloudflare service binding `IDRIS_API` and the two Cloudflare rate-limit bindings in `wrangler.toml`. Do not replace the private service binding with a public backend URL.
 
 ## Automated tests
 
-Run from this directory:
+Run from this folder:
 
 ```sh
 npm test
 node --check worker.js
 ```
 
-The test suite covers public MCP discovery, OAuth challenge behavior, token issuer/audience/expiry checks, Supabase user verification, per-user rate limiting, malformed requests, and legacy/modern protocol discovery. Unit tests mock the Supabase Auth `/user` endpoint; they do not replace a real end-to-end OAuth test.
+The automated tests cover OAuth resource discovery, missing/invalid token challenges, issuer and audience checks, IDRIS permission claims, Supabase user verification (mocked), per-user rate limits, malformed/oversized requests, MCP protocol discovery, and consent-page syntax/redirect checks. They are not a substitute for a real Supabase OAuth + ChatGPT end-to-end test.
 
 ## Current status
 
-- OAuth-protected MCP source: prepared on a feature branch
+- OAuth-protected MCP source: prepared on a separate feature branch
 - OAuth consent page: prepared on the feature branch
 - Supabase OAuth server settings: not enabled or changed
 - Custom access-token hook: SQL template only; not applied
 - Cloudflare MCP Worker: not deployed
 - ChatGPT connection: not configured
 - OpenAI directory review: not submitted
-- Charges incurred by this work: none
+- Charges incurred by this preparation work: none
 
 ## Deployment
 
-The Worker endpoint will be `https://<worker-host>/mcp`; its health check will be `https://<worker-host>/health`. Deploy only after the account owner has reviewed the code and any applicable Cloudflare usage costs.
+The future Worker endpoint will be `https://<worker-host>/mcp`; its health check will be `https://<worker-host>/health`. Do not deploy until the owner has reviewed the code, the exact Worker origin, and any provider usage costs.
 
 ## ChatGPT availability
 
-A deployed MCP endpoint does not automatically become a public ChatGPT app. Custom connections and public app-directory submission have separate eligibility, domain-verification, security-review, and publishing requirements. Review the current official OpenAI Apps SDK and submission documentation before proceeding.
+A deployed MCP endpoint does not automatically become a public ChatGPT app. Custom connections and public app-directory submissions have separate eligibility, domain-verification, security-review, and publishing requirements. Review OpenAI's current official Apps SDK and submission guidance before proceeding.
 
 ## Product identity
 
