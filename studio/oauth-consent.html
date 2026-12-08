@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://fgkylbebokqcviqcbmoi.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Connect IDRIS AI STUDIO</title>
+<style>
+:root{color-scheme:dark;--bg:#07101d;--panel:#101d2e;--line:#253952;--text:#edf5ff;--muted:#9aacc3;--accent:#65d8e8;--danger:#ff9b9b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0,#142b43 0,transparent 55%),var(--bg);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
+main{width:min(100%,520px);padding:clamp(22px,5vw,36px);border:1px solid var(--line);border-radius:24px;background:rgba(16,29,46,.96);box-shadow:0 24px 80px #0008}
+.brand{font-size:12px;letter-spacing:.18em;font-weight:800;color:var(--accent)}
+h1{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:13px 0}
+p{color:var(--muted);margin:8px 0 18px}
+label{display:block;margin:14px 0 6px;font-size:13px;color:#c8d5e7}
+input{width:100%;padding:13px 14px;border:1px solid #39516d;border-radius:12px;background:#091522;color:var(--text);font:inherit}
+button{width:100%;padding:13px 15px;margin-top:12px;border:0;border-radius:12px;background:var(--accent);color:#06131d;font:700 15px system-ui;cursor:pointer}
+button.secondary{background:#1b3048;color:var(--text);border:1px solid #39516d}
+button.deny{background:#26384d;color:#ffdede;border:1px solid #654b59}
+button:disabled{opacity:.55;cursor:wait}
+.small{font-size:13px}
+.status{min-height:24px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.error{color:var(--danger)}
+.panel{padding:15px;margin:16px 0;border:1px solid var(--line);border-radius:14px;background:#091522}
+.panel strong{color:var(--text)}
+.scope{display:inline-block;padding:4px 9px;margin:5px 5px 0 0;border:1px solid #3d5b75;border-radius:999px;font-size:12px;color:#d7e7f7}
+.note{padding:13px;border-left:3px solid var(--accent);background:#13283b;border-radius:8px;font-size:13px;color:#d0deef}
+.hidden{display:none!important}
+a{color:var(--accent)}
+footer{margin-top:22px;text-align:center;color:#7186a0;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">IDRIS AI STUDIO · I D LABS</div>
+  <section id="loginPanel">
+    <h1>Connect your IDRIS account</h1>
+    <p>Sign in to review and approve the connection requested by ChatGPT.</p>
+    <form id="authForm">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <button id="authSubmit" type="submit">Sign in</button>
+    </form>
+    <button class="secondary" id="toggleMode" type="button">Create an IDRIS account instead</button>
+    <button class="secondary" id="googleSignIn" type="button">Continue with Google</button>
+    <div class="status" id="loginStatus" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="consentPanel" class="hidden">
+    <h1>Review this connection</h1>
+    <p>Check who is requesting access before approving.</p>
+    <div class="panel">
+      <div class="small">REQUESTING APPLICATION</div>
+      <p><strong id="clientName">Loading…</strong></p>
+      <div class="small">REDIRECT ADDRESS</div>
+      <p id="redirectUri" class="small"></p>
+      <div class="small">REQUESTED PERMISSIONS</div>
+      <div id="scopeList"></div>
+    </div>
+    <div class="note">This connection lets ChatGPT send prompts to IDRIS AI STUDIO for text answers and image creation. It does not request access to your Studio chat history or saved memory. Approve only if you started this connection yourself and recognize the requesting application.</div>
+    <button id="approve" type="button">Approve connection</button>
+    <button id="deny" class="deny" type="button">Deny connection</button>
+    <div class="status" id="consentStatus" role="status" aria-live="polite"></div>
+  </section>
+  <footer>Secure sign-in and permissions are handled by Supabase Auth. Never share your password or sign-in code.</footer>
+</main>
+<script type="module">
+const SUPABASE_URL = "https://fgkylbebokqcviqcbmoi.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj";
+const authorizationId = new URL(location.href).searchParams.get("authorization_id");
+
+const $ = id => document.getElementById(id);
+const loginPanel = $("loginPanel");
+const consentPanel = $("consentPanel");
+const loginStatus = $("loginStatus");
+const consentStatus = $("consentStatus");
+let client;
+let mode = "login";
+let authDetails = null;
+let busy = false;
+
+function message(element, text, isError = false) {
+  element.textContent = text || "";
+  element.classList.toggle("error", Boolean(isError));
+}
+function setBusy(value) {
+  busy = value;
+  for (const button of document.querySelectorAll("button")) button.disabled = value;
+}
+function showLogin(text = "") {
+  loginPanel.classList.remove("hidden");
+  consentPanel.classList.add("hidden");
+  message(loginStatus, text);
+}
+function showConsent() {
+  loginPanel.classList.add("hidden");
+  consentPanel.classList.remove("hidden");
+}
+function safeRedirect(value) {
+  const target = new URL(value);
+  if (target.protocol !== "https:" || target.username || target.password) {
+    throw new Error("The authorization service returned an unsafe redirect. No connection was approved.");
+  }
+  location.replace(target.href);
+}
+function renderAuthorization(details) {
+  authDetails = details;
+  const name = details?.client?.name;
+  if (typeof name !== "string" || !name.trim()) throw new Error("The requesting application could not be identified.");
+  $("clientName").textContent = name;
+  $("redirectUri").textContent = typeof details.redirect_uri === "string" ? details.redirect_uri : "Not supplied";
+  const scopes = typeof details.scope === "string" ? details.scope.split(/\s+/).filter(Boolean) : [];
+  const list = $("scopeList");
+  list.replaceChildren();
+  if (!scopes.length) {
+    const item = document.createElement("span");
+    item.className = "scope";
+    item.textContent = "No profile scopes requested";
+    list.append(item);
+  } else {
+    for (const scope of scopes) {
+      const item = document.createElement("span");
+      item.className = "scope";
+      item.textContent = scope;
+      list.append(item);
+    }
+  }
+  showConsent();
+}
+async function loadAuthorization() {
+  if (!authorizationId || authorizationId.length > 512) {
+    showLogin("This authorization link is missing or invalid. Start the connection again from ChatGPT.");
+    return;
+  }
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError || !userData?.user) {
+    showLogin("Sign in to your IDRIS AI STUDIO account to review this request.");
+    return;
+  }
+  const { data, error } = await client.auth.oauth.getAuthorizationDetails(authorizationId);
+  if (error) throw error;
+  if (data && !("authorization_id" in data) && typeof data.redirect_url === "string") {
+    safeRedirect(data.redirect_url);
+    return;
+  }
+  if (!data || data.authorization_id !== authorizationId) {
+    throw new Error("This authorization request is invalid or has expired.");
+  }
+  renderAuthorization(data);
+}
+async function init() {
+  if (!authorizationId) {
+    showLogin("This page is only used when you start a connection from ChatGPT.");
+    return;
+  }
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    client = mod.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    await loadAuthorization();
+  } catch (error) {
+    showLogin(error?.message || "Secure sign-in could not load. Check your connection and retry.");
+  }
+}
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || !client) return;
+  setBusy(true);
+  message(loginStatus, "");
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  try {
+    if (mode === "signup") {
+      if (password.length < 8) throw new Error("Use at least 8 characters for your password.");
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: location.href }
+      });
+      if (error) throw error;
+      if (!data.session) {
+        message(loginStatus, "Account created. Verify your email, then return to this page and sign in.");
+      } else {
+        await loadAuthorization();
+      }
+    } else {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await loadAuthorization();
+    }
+  } catch (error) {
+    message(loginStatus, error?.message || "Sign-in failed. Please try again.", true);
+  } finally {
+    setBusy(false);
+  }
+});
+$("toggleMode").addEventListener("click", () => {
+  mode = mode === "login" ? "signup" : "login";
+  $("authSubmit").textContent = mode === "signup" ? "Create account" : "Sign in";
+  $("toggleMode").textContent = mode === "signup" ? "I already have an account" : "Create an IDRIS account instead";
+  $("password").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  message(loginStatus, "");
+});
+$("googleSignIn").addEventListener("click", async () => {
+  if (busy || !client) return;
+  setBusy(true);
+  try {
+    const { error } = await client.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: location.href }
+    });
+    if (error) throw error;
+  } catch (error) {
+    message(loginStatus, error?.message || "Google sign-in is not available. Use email and password.", true);
+    setBusy(false);
+  }
+});
+$("approve").addEventListener("click", async () => {
+  if (busy || !client || !authDetails) return;
+  setBusy(true);
+  message(consentStatus, "Approving connection…");
+  try {
+    const { data, error } = await client.auth.oauth.approveAuthorization(authorizationId);
+    if (error) throw error;
+    safeRedirect(data.redirect_url);
+  } catch (error) {
+    message(consentStatus, error?.message || "The connection could not be approved.", true);
+    setBusy(false);
+  }
+});
+$("deny").addEventListener("click", async () => {
+  if (busy || !client) return;
+  setBusy(true);
+  message(consentStatus, "Declining connection…");
+  try {
+    const { data, error } = await client.auth.oauth.denyAuthorization(authorizationId);
+    if (error) throw error;
+    safeRedirect(data.redirect_url);
+  } catch (error) {
+    message(consentStatus, error?.message || "The connection could not be declined.", true);
+    setBusy(false);
+  }
+});
+void init();
+</script>
+</body>
+</html>
