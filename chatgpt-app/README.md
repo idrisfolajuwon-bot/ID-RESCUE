@@ -41,9 +41,7 @@ Verified live metadata:
 - The `email` scope is advertised.
 - `authorization_response_iss_parameter_supported` is `false`; ChatGPT should use its callback-ID-specific redirect URI, which the consent page already allows.
 
-**Registration setting update:** the owner has now enabled Supabase Dynamic Client Registration. The live discovery document must be rechecked to confirm the registration endpoint is actually advertised before proceeding.
-
-**Current registration blocker:** the live metadata has no `registration_endpoint` and `client_id_metadata_document_supported` is `false`. Therefore ChatGPT cannot automatically identify/register itself with this OAuth server. Enable **Allow Dynamic Client Registration** in Supabase Authentication → OAuth Server, or configure a supported pre-registered OAuth client in the OpenAI app configuration. The next preflight should confirm that the registration endpoint appears.
+**Registration verified:** the owner enabled Supabase Dynamic Client Registration. The live discovery document now advertises `https://fgkylbebokqcviqcbmoi.supabase.co/auth/v1/oauth/clients/register`. The automated discovery preflight passes, along with all 19 local tests.
 
 **Resource-audience caution:** OpenAI requires the requested MCP `resource` to be bound to the issued access token audience. Supabase's public OAuth docs list a `resource` parameter, but the implementation change that stores it in the session and adds it to `aud` is still an open upstream pull request: https://github.com/supabase/auth/pull/2894. The custom access-token hook below is prepared to add the fixed IDRIS Worker origin to `aud`, but it is only a workaround for this single resource; it has not been applied or verified with a real authorization-code exchange. Do not claim OAuth compatibility until a real token proves the exact audience and the Worker verifies it.
 
@@ -84,7 +82,7 @@ The automated tests cover OAuth resource discovery, missing/invalid token challe
 
 - OAuth-protected MCP source: prepared on a separate feature branch
 - OAuth consent page: prepared on the feature branch
-- Supabase OAuth server: enabled; authorization path confirmed; live discovery verified, but DCR/CIMD is not advertised yet
+- Supabase OAuth server: enabled; authorization path confirmed; Dynamic Client Registration advertised; discovery preflight passes
 - Custom access-token hook: SQL template only; not applied
 - Cloudflare MCP Worker: not deployed
 - ChatGPT connection: not configured
