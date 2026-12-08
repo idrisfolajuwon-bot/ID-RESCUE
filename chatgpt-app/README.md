@@ -37,7 +37,7 @@ This checklist is deliberately separate from the code changes. Do not configure 
 4. Open Authentication → OAuth Server. Enable the OAuth 2.1 server and set the authorization path to `/oauth-consent.html`. Enable dynamic client registration only after reviewing the allowed-client and redirect-URI controls. The resulting consent page should be:
    `https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/oauth-consent.html`
 5. Replace the resource-origin placeholder in `supabase/idris-mcp-access-token-hook.sql` with the exact Worker origin. Review the SQL, then apply it and select `public.idris_mcp_access_token_hook` under Authentication → Hooks (Beta).
-6. Verify Supabase's OAuth discovery metadata and test the complete authorization-code + PKCE flow, including consent denial, expired tokens, wrong audiences, and revoked grants.
+6. Verify Supabase's OAuth discovery metadata advertises authorization-code + PKCE with S256 and a token endpoint authentication method ChatGPT supports. Confirm the \`email\` scope is enabled, and test the complete flow, including consent denial, expired tokens, wrong audiences, and revoked grants.
 7. Only after those checks, configure the ChatGPT connection and consider directory submission.
 
 The custom access-token hook changes the JWT audience only when Supabase is issuing an OAuth token that contains a `client_id`. It retains the `authenticated` audience and adds the MCP Worker origin. Ordinary Studio password sign-ins and other non-MCP tokens are left unchanged. This matters because Supabase's OAuth token needs a custom access-token hook to carry the MCP resource audience expected by the MCP server.
