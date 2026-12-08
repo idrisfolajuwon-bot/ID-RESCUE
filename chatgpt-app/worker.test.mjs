@@ -21,6 +21,8 @@ function makeToken(overrides = {}) {
     role: "authenticated",
     client_id: "test-oauth-client",
     is_anonymous: false,
+    idris_mcp_access: true,
+    idris_mcp_scopes: ["email"],
     ...overrides
   };
   return encodeJson({ alg: "RS256", typ: "JWT", kid: "test-key" }) +
