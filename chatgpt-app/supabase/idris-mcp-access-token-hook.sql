@@ -5,9 +5,9 @@
 -- origin is known. Replace the placeholder below with that origin, for example:
 --   https://<your-worker>.<your-account>.workers.dev
 --
--- This hook changes the audience only for Supabase OAuth authorization-code
--- tokens (which carry a client_id). Normal Studio password, Google sign-in,
--- refresh, and other non-MCP session tokens are left unchanged.
+-- This hook changes the audience only for Supabase OAuth tokens carrying a
+-- client_id, including their token refreshes. Normal Studio password and
+-- Google sign-in sessions are left unchanged.
 --
 -- The "authenticated" audience is retained so normal Supabase Auth APIs can
 -- continue validating the token. The MCP origin is added as a second audience
