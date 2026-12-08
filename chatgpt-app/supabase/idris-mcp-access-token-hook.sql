@@ -5,9 +5,9 @@
 -- origin is known. Replace the placeholder below with that origin, for example:
 --   https://<your-worker>.<your-account>.workers.dev
 --
--- This hook changes the audience only for Supabase OAuth tokens carrying a
--- client_id, including their token refreshes. Normal Studio password and
--- Google sign-in sessions are left unchanged.
+-- This hook changes the audience only when Supabase includes its OAuth-only
+-- client_id claim, including token refreshes. Normal Studio password and
+-- Google sign-in sessions do not carry client_id and remain unchanged.
 --
 -- The "authenticated" audience is retained so normal Supabase Auth APIs can
 -- continue validating the token. The MCP origin is added as a second audience
@@ -23,8 +23,7 @@ declare
   claims jsonb := event -> 'claims';
   mcp_resource_origin text := 'REPLACE_WITH_DEPLOYED_MCP_HTTPS_ORIGIN';
 begin
-  if event ->> 'authentication_method' in ('oauth', 'token_refresh')
-     and jsonb_typeof(claims) = 'object'
+  if jsonb_typeof(claims) = 'object'
      and nullif(claims ->> 'client_id', '') is not null then
 
     if mcp_resource_origin = 'REPLACE_WITH_DEPLOYED_MCP_HTTPS_ORIGIN'
