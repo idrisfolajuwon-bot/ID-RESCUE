@@ -23,7 +23,7 @@ declare
   claims jsonb := event -> 'claims';
   mcp_resource_origin text := 'REPLACE_WITH_DEPLOYED_MCP_HTTPS_ORIGIN';
 begin
-  if event ->> 'authentication_method' = 'oauth'
+  if event ->> 'authentication_method' in ('oauth', 'token_refresh')
      and jsonb_typeof(claims) = 'object'
      and nullif(claims ->> 'client_id', '') is not null then
 
