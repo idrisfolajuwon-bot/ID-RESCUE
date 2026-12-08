@@ -15,7 +15,7 @@ function encodeJson(value) {
 function makeToken(overrides = {}) {
   const claims = {
     iss: SUPABASE_AUTH,
-    aud: RESOURCE_URL,
+    aud: ["authenticated", RESOURCE_URL],
     exp: Math.floor(Date.now() / 1000) + 600,
     sub: USER_ID,
     role: "authenticated",
