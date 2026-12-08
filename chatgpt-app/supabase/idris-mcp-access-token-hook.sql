@@ -38,6 +38,8 @@ begin
       jsonb_build_array('authenticated', mcp_resource_origin),
       true
     );
+    claims := jsonb_set(claims, '{idris_mcp_access}', 'true'::jsonb, true);
+    claims := jsonb_set(claims, '{idris_mcp_scopes}', '[ "email" ]'::jsonb, true);
 
     event := jsonb_set(event, '{claims}', claims, true);
   end if;
