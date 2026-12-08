@@ -87,7 +87,7 @@ function rpcError(id, code, message) {
 
 
 function getSupabaseAuthBase(env) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   if (!base) throw new Error("SUPABASE_URL is not configured.");
   const parsed = new URL(base);
   if (parsed.protocol !== "https:") throw new Error("SUPABASE_URL must use HTTPS.");
@@ -130,7 +130,7 @@ function decodeJwtPayload(token) {
 
 function bearerToken(request) {
   const header = request.headers.get("Authorization") || "";
-  const match = /^Bearer\\s+([^\\s]+)$/i.exec(header);
+  const match = /^Bearer\s+([^\s]+)$/i.exec(header);
   return match ? match[1] : "";
 }
 
