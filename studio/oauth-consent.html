@@ -113,8 +113,27 @@ function renderAuthorization(details) {
   const name = details?.client?.name;
   if (typeof name !== "string" || !name.trim()) throw new Error("The requesting application could not be identified.");
   $("clientName").textContent = name;
-  $("redirectUri").textContent = typeof details.redirect_uri === "string" ? details.redirect_uri : "Not supplied";
+  if (typeof details.redirect_uri !== "string") {
+    throw new Error("The requesting application did not provide a valid callback address.");
+  }
+  let callback;
+  try { callback = new URL(details.redirect_uri); } catch {
+    throw new Error("The callback address is invalid. No access was approved.");
+  }
+  const approvedCallback =
+    callback.protocol === "https:" &&
+    callback.hostname === "chatgpt.com" &&
+    (callback.pathname === "/connector_platform_oauth_redirect" ||
+     /^\/connector\/oauth\/[^/]+$/.test(callback.pathname)) &&
+    !callback.username && !callback.password;
+  if (!approvedCallback) {
+    throw new Error("This page only approves ChatGPT's official callback address. No access was approved.");
+  }
+  $("redirectUri").textContent = callback.origin + callback.pathname;
   const scopes = typeof details.scope === "string" ? details.scope.split(/\s+/).filter(Boolean) : [];
+  if (!scopes.includes("email")) {
+    throw new Error("The request must include the email permission for this IDRIS connection. No access was approved.");
+  }
   const list = $("scopeList");
   list.replaceChildren();
   if (!scopes.length) {
