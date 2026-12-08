@@ -101,12 +101,23 @@ function showConsent() {
   loginPanel.classList.add("hidden");
   consentPanel.classList.remove("hidden");
 }
-function safeRedirect(value) {
-  const target = new URL(value);
-  if (target.protocol !== "https:" || target.username || target.password) {
-    throw new Error("The authorization service returned an unsafe redirect. No connection was approved.");
+function isAllowedChatGPTCallback(value) {
+  try {
+    const target = new URL(value);
+    return target.protocol === "https:" &&
+      target.hostname === "chatgpt.com" &&
+      (target.pathname === "/connector_platform_oauth_redirect" ||
+       /^\/connector\/oauth\/[^/]+$/.test(target.pathname)) &&
+      !target.username && !target.password;
+  } catch {
+    return false;
   }
-  location.replace(target.href);
+}
+function safeRedirect(value) {
+  if (!isAllowedChatGPTCallback(value)) {
+    throw new Error("The authorization service returned an unapproved callback address. No connection was approved.");
+  }
+  location.replace(new URL(value).href);
 }
 function renderAuthorization(details) {
   authDetails = details;
