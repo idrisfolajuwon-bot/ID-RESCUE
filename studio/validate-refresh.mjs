@@ -1,0 +1,35 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (name) => fs.readFileSync(new URL(name, import.meta.url), "utf8");
+const html = read("./index.html");
+const css = read("./idris-ai-refresh.css");
+const js = read("./idris-ai-refresh.js");
+const manifest = JSON.parse(read("./manifest.webmanifest"));
+const sw = read("./sw.js");
+
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=2"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=2"/, "main page must load refresh JS");
+assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
+assert.match(html, /id="chat"/, "chat page must remain");
+assert.match(html, /id="appbuilder"/, "App Builder page must remain");
+assert.match(html, /id="vault"/, "Library page must remain");
+assert.match(js, /Where should we begin\?/, "chat welcome heading must match the approved workshop design");
+assert.match(js, /put\(\x27#vault \.hero h1\x27,\x27Library\x27\)/, "Library page must use the approved name");
+assert.match(html, /id="abGenerate"/, "existing app generation action must remain");
+assert.match(html, /id="abDownload"/, "existing app download action must remain");
+assert.match(html, /id="abSaveVault"/, "existing save-to-library action must remain");
+assert.match(js, /primaryPages=\['chat','appbuilder','vault'\]/, "sidebar order must be Chat, App Builder, Library");
+assert.match(js, /prefers-color-scheme: dark|prefers-color-scheme/);
+assert.match(js, /idris-prompt-grid/, "workshop welcome prompt cards must be present");
+assert.match(js, /dispatchEvent\(new Event\(\x27input\x27/, "welcome prompts must use the existing chat composer");
+assert.match(css, /\.idris-prompt-grid/, "workshop prompt cards must be styled");
+assert.match(css, /@media\s*\(max-width:\s*650px\)/, "phone layout rules must exist");
+assert.match(css, /@media\s*\(prefers-color-scheme:\s*dark\)/, "automatic dark mode must exist");
+assert.match(css, /#4B3FD6|--idris-accent:\s*#4B3FD6/i, "requested accent color must exist");
+assert.match(css, /min-height:\s*44px/, "touch target sizing must be present");
+assert.equal(manifest.background_color, "#FBFAF7");
+assert.equal(manifest.theme_color, "#FBFAF7");
+assert.match(sw, /idris-ai-refresh\.css/);
+assert.match(sw, /idris-ai-refresh\.js/);
+console.log("Idris AI Studio refresh and workshop integration checks passed.");
