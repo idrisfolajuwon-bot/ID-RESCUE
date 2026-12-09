@@ -135,6 +135,9 @@ node openai-plugin/prepare-package.mjs --check-only
 
 When the endpoint is ready, build the package folder with `MCP_SERVER_URL=https://YOUR-VERIFIED-HOST/mcp node openai-plugin/prepare-package.mjs`. The output is a package folder, not yet a submission; complete the end-to-end tests and add verified review evidence before creating and uploading the ZIP.
 
+
+The package validator also checks the listing text limits, square SVG icon, required listing URLs, five/three review-case draft counts, and brand-color contrast. The check uses a dummy `.invalid` MCP URL only in check-only mode; it does not produce a deployable package or claim that the service is live.
+
 ## Product identity
 
 IDRIS AI STUDIO is an independent I D LABS product. It is not ChatGPT and is not affiliated with or endorsed by OpenAI.
