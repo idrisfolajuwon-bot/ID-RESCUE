@@ -306,3 +306,15 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
   .mobile-nav{background:rgba(25,22,34,.97)!important;border-color:var(--idris-line)!important}
   .drawer-scrim{background:rgba(0,0,0,.58)!important}
 }
+
+
+/* Welcome prompt cards adapted from the approved Idris AI Workshop design. */
+#chat .idris-prompt-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;width:100%!important;max-width:760px!important;margin:26px auto 0!important;text-align:left!important}
+#chat .idris-prompt-card{display:flex!important;align-items:flex-start!important;gap:12px!important;min-width:0!important;min-height:82px!important;padding:14px!important;border:1px solid var(--idris-line)!important;border-radius:16px!important;background:var(--idris-paper)!important;color:var(--idris-ink)!important;text-align:left!important;box-shadow:0 3px 14px rgba(31,28,65,.035)!important;transition:border-color .16s,transform .16s,box-shadow .16s!important}
+#chat .idris-prompt-card:hover{border-color:#C9C3F5!important;transform:translateY(-1px)!important;box-shadow:0 8px 22px rgba(31,28,65,.07)!important}
+#chat .idris-prompt-icon{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:12px!important;background:var(--idris-accent-soft)!important;color:var(--idris-accent)!important;font-size:17px!important;font-weight:700!important}
+#chat .idris-prompt-copy{display:grid!important;gap:4px!important;min-width:0!important;padding-top:1px!important}
+#chat .idris-prompt-copy strong{color:var(--idris-ink)!important;font-size:12px!important;font-weight:750!important}
+#chat .idris-prompt-copy small{color:var(--idris-muted)!important;font-size:10px!important;line-height:1.45!important}
+@media(max-width:650px){#chat .idris-prompt-grid{gap:8px!important;margin-top:20px!important}#chat .idris-prompt-card{min-height:76px!important;gap:8px!important;padding:10px!important;border-radius:13px!important}#chat .idris-prompt-icon{width:32px!important;height:32px!important;flex-basis:32px!important;font-size:15px!important}#chat .idris-prompt-copy strong{font-size:11px!important}#chat .idris-prompt-copy small{font-size:9px!important}}
+@media(prefers-color-scheme:dark){#chat .idris-prompt-card{background:var(--idris-paper)!important;border-color:var(--idris-line)!important;color:var(--idris-ink)!important}#chat .idris-prompt-icon{background:#302B4C!important;color:#DAD4FF!important}#chat .idris-prompt-copy strong{color:var(--idris-ink)!important}#chat .idris-prompt-copy small{color:var(--idris-muted)!important}}
