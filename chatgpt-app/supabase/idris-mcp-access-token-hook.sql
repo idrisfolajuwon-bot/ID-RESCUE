@@ -10,6 +10,12 @@
 -- The allowlist prevents unrelated OAuth clients in this Supabase project from
 -- receiving IDRIS MCP permissions. Normal Studio password/Google sessions and
 -- unapproved OAuth clients are left unchanged.
+--
+-- Supabase Custom Access Token Hooks run for OAuth token issuance and can
+-- customize aud. This template pins one allowlisted client to one fixed MCP
+-- resource origin. It does NOT prove that Supabase propagated/validated the
+-- RFC 8707 resource parameter. Keep this hook unapplied until a real OAuth
+-- authorization-code + PKCE exchange and refresh test confirms the audience.
 
 create schema if not exists private;
 
@@ -36,16 +42,14 @@ stable
 set search_path = ''
 as $$
 declare
-  claims jsonb := event -> 'claims';
+  claims jsonb := coalesce(event -> 'claims', '{}'::jsonb);
   oauth_client_id text;
   mcp_resource_origin text := 'REPLACE_WITH_DEPLOYED_MCP_HTTPS_ORIGIN';
   approved_client boolean := false;
 begin
   oauth_client_id := claims ->> 'client_id';
 
-  if jsonb_typeof(claims) = 'object'
-     and nullif(oauth_client_id, '') is not null then
-
+  if nullif(oauth_client_id, '') is not null then
     select exists (
       select 1
       from private.idris_mcp_oauth_clients c
@@ -67,12 +71,12 @@ begin
       );
       claims := jsonb_set(claims, '{idris_mcp_access}', 'true'::jsonb, true);
       claims := jsonb_set(claims, '{idris_mcp_scopes}', '[ "email" ]'::jsonb, true);
-
-      event := jsonb_set(event, '{claims}', claims, true);
     end if;
   end if;
 
-  return event;
+  -- Supabase expects the hook result to contain the updated claims object.
+  -- Return unchanged claims for every client outside the private allowlist.
+  return jsonb_build_object('claims', claims);
 end;
 $$;
 
