@@ -39,7 +39,7 @@
           "Help me improve this piece of writing.",
           "Create an original image from my idea."
         ],
-        "brandColor": "#68F0D1",
+        "brandColor": "#176B5B",
         "brandColorDark": "#8CB4FF",
         "logo": "./assets/idris-ai-studio.svg",
         "composerIcon": "./assets/idris-ai-studio.svg"
