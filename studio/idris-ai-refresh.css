@@ -321,3 +321,9 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 
 /* Keep secondary sign-in actions visually quiet. */
 .auth-links button{background:transparent!important;border:0!important;box-shadow:none!important}
+
+
+/* Mobile WebView tap reliability for the sign-in gate */
+#authGate{z-index:2147483647!important;pointer-events:auto!important;isolation:isolate!important;touch-action:manipulation!important}
+#authGate *{pointer-events:auto!important;touch-action:manipulation!important}
+#authGate input,#authGate button,#authGate label{position:relative;z-index:1}
