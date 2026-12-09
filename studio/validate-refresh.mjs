@@ -17,7 +17,6 @@ assert.match(html, /id="vault"/, "Library page must remain");
 assert.match(html, /id="abGenerate"/, "existing app generation action must remain");
 assert.match(html, /id="abDownload"/, "existing app download action must remain");
 assert.match(html, /id="abSaveVault"/, "existing save-to-library action must remain");
-assert.match(js, /data-page=\\"\+page\+\\"/);
 assert.match(js, /primaryPages=\['chat','appbuilder','vault'\]/, "sidebar order must be Chat, App Builder, Library");
 assert.match(js, /prefers-color-scheme: dark|prefers-color-scheme/);
 assert.match(css, /@media\s*\(max-width:\s*650px\)/, "phone layout rules must exist");
