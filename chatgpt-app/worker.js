@@ -147,9 +147,10 @@ async function verifySupabaseAccessToken(token, request, env) {
     return { ok: false, unavailable: true };
   }
 
-  const audMatches = typeof claims.aud === "string"
-    ? claims.aud === expectedAudience
-    : Array.isArray(claims.aud) && claims.aud.includes(expectedAudience);
+  const audiences = typeof claims.aud === "string"
+    ? [claims.aud]
+    : Array.isArray(claims.aud) ? claims.aud : [];
+  const audMatches = audiences.includes("authenticated") && audiences.includes(expectedAudience);
 
   const now = Math.floor(Date.now() / 1000);
   if (
