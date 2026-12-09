@@ -14,7 +14,7 @@ assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain"
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
 assert.match(html, /id="authPassword"/, "password input must remain");
-assert.match(html, /authForm').addEventListener\('submit'/, "sign-in form must have a submit handler");
+assert.ok(html.includes("authForm').addEventListener('submit'"), "sign-in form must have a submit handler");
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
