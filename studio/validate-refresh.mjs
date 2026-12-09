@@ -14,6 +14,8 @@ assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain"
 assert.match(html, /id="chat"/, "chat page must remain");
 assert.match(html, /id="appbuilder"/, "App Builder page must remain");
 assert.match(html, /id="vault"/, "Library page must remain");
+assert.match(js, /Where should we begin\?/, "chat welcome heading must match the approved workshop design");
+assert.match(js, /put\(\x27#vault \.hero h1\x27,\x27Library\x27\)/, "Library page must use the approved name");
 assert.match(html, /id="abGenerate"/, "existing app generation action must remain");
 assert.match(html, /id="abDownload"/, "existing app download action must remain");
 assert.match(html, /id="abSaveVault"/, "existing save-to-library action must remain");
