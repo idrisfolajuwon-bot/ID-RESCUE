@@ -32,7 +32,12 @@ if (mcp.mcpServers["idris-ai-studio"].extensions["com.openai"].auth.client.mode 
 const iconPath = path.join(here, "assets", "idris-ai-studio.svg");
 if (!fs.existsSync(iconPath)) fail("The app listing icon is missing.");
 const icon = fs.readFileSync(iconPath, "utf8");
-if (!/<svg\\b/.test(icon) || !/viewBox="0 0 512 512"/.test(icon)) fail("The app icon must be a square SVG with a 512 by 512 viewBox.");
+if (!/<svg\b/.test(icon) || !/viewBox="0 0 512 512"/.test(icon)) fail("The app icon must be a square SVG with a 512 by 512 viewBox.");
+const review = JSON.parse(fs.readFileSync(path.join(here, "review-cases.draft.json"), "utf8"));
+if (!Array.isArray(review.positive) || review.positive.length !== 5 || !Array.isArray(review.negative) || review.negative.length !== 3) {
+  fail("The review plan must contain exactly five positive and three negative cases.");
+}
+if (review.status !== "DRAFT_ONLY_NOT_YET_EXECUTED") fail("Review cases must remain clearly marked as unexecuted until real tests are complete.");
 
 if (checkOnly) {
   console.log("OpenAI plugin templates are valid. A real deployed MCP URL and end-to-end review evidence are still required.");
