@@ -30,8 +30,10 @@
   put('.topbar-overline','Idris AI Studio · by ID Labs');
   put('.crumb','Idris AI');
   put('.welcome-kicker','Idris AI Studio');
-  put('#chatFirstGreeting h1','Idris AI');
-  put('.welcome-subtitle','Ask a question, explore an idea or build something useful.');
+  put('#chatFirstGreeting h1','Where should we begin?');
+  put('.welcome-subtitle','Ask Idris AI to shape an idea, make a plan, or bring clarity to your notes.');
+  put('#vault .hero h1','Library');
+  put('#vault .hero p','Your ideas, prompts, drafts and app concepts in one calm place.');
   put('#abGenerate','Build app');
   put('#abDownload','Download');
   put('#abSaveVault','Save to Library');
