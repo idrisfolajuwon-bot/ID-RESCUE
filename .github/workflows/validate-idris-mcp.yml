@@ -28,3 +28,8 @@ jobs:
       - name: Check live Supabase OAuth discovery
         run: node discovery-check.mjs
         working-directory: chatgpt-app
+      - name: Validate OpenAI plugin package templates
+        run: |
+          node --check openai-plugin/prepare-package.mjs
+          node openai-plugin/prepare-package.mjs --check-only
+        working-directory: chatgpt-app
