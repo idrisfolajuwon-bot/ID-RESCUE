@@ -130,6 +130,17 @@ test("unauthenticated tool calls receive an OAuth challenge", async () => {
   assert.ok(body.result._meta["mcp/www_authenticate"][0].includes('error="invalid_token"'));
 });
 
+test("tokens missing the authenticated audience are rejected", async () => {
+  const token = makeToken({ aud: RESOURCE_URL });
+  const { response, body } = await post({
+    jsonrpc: "2.0", id: 24, method: "tools/call",
+    params: { name: "ask_idris_ai", arguments: { question: "Say hello." } }
+  }, { Authorization: "Bearer " + token }, makeEnv());
+
+  assert.equal(response.status, 401);
+  assert.equal(body.result.isError, true);
+});
+
 test("tokens for a different audience are rejected before Supabase user lookup", async () => {
   const token = makeToken({ aud: "https://another-resource.example" });
   const { response, body } = await post({
