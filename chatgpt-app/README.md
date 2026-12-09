@@ -98,6 +98,43 @@ The future Worker endpoint will be `https://<worker-host>/mcp`; its health check
 
 A deployed MCP endpoint does not automatically become a public ChatGPT app. OpenAI's current help guidance says private custom MCP server connections are available on ChatGPT Business and Enterprise/Edu workspaces through ChatGPT web; mobile setup is not supported. Public app-directory submission is a separate route with its own eligibility, domain-verification, safety review, and publishing requirements. See https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt and https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk. Do not promise that a personal Free account can privately add this server. Keep the integration in draft until a supported test account/workspace and all OAuth checks are available.
 
+
+## OpenAI Agent Plugin directory package — preparation draft
+
+The current OpenAI public directory workflow uses an Agent Plugin ZIP containing a root `plugin.json` and `mcp.json`; it is not the retired legacy ChatGPT plugin manifest format. The source templates and package preparation validator are in `openai-plugin/`.
+
+Prepared on this branch:
+- Listing metadata template with website, support, privacy and terms URLs.
+- Supabase OAuth 2.1 authorization, token and Dynamic Client Registration endpoints in the MCP configuration template.
+- IDRIS AI STUDIO listing icon in SVG format.
+- Five positive and three negative proposed reviewer cases, clearly marked as unexecuted.
+- A package preparation script that refuses to build without a real public HTTPS MCP URL ending in `/mcp`.
+
+Important: the terms page is visibly marked as a draft and must be reviewed and approved before publication. The privacy page now describes the ChatGPT integration's prompt processing, account verification and rate-limit identifier use. The new support and terms pages are on this feature branch and are not public until the website deployment includes them.
+
+### Official submission requirements
+
+OpenAI's current remote MCP plugin review guidance requires a publicly reachable production MCP endpoint, verified publisher identity, the `api.apps.write` permission, domain verification, a successful tool scan, and completed listing details. An MCP submission also needs exactly five positive and three negative test cases, a tested reviewer account if sign-in is required, and an accessible video walkthrough. Reviewer credentials are entered in the secure dashboard and must never be committed to this repository.
+
+The submission portal accepts a ZIP with `plugin.json` and `mcp.json`. The `mcp.json.template` uses Supabase's documented HTTPS OAuth endpoints and Dynamic Client Registration. The final MCP URL must be set only after the Worker has been deployed and its exact URL verified. Never put OAuth client secrets, private keys, passwords or tokens in the ZIP.
+
+### Remaining blockers — do not submit yet
+
+1. The MCP Worker is not deployed; no production endpoint exists yet.
+2. The actual OpenAI OAuth registration, resource audience and full authorization-code + PKCE + refresh flow have not been verified end to end.
+3. The Supabase access-token hook is a template only; it has not been applied.
+4. The proposed reviewer cases have not been run. A dedicated review account with sample data and a walkthrough recording still need to be prepared.
+5. The Terms of Service draft requires human/legal review and approval.
+6. Publisher identity verification and the required OpenAI Platform organization permissions must be completed by the actual publisher through the official dashboard.
+
+Run the package template check from this directory:
+
+```sh
+node openai-plugin/prepare-package.mjs --check-only
+```
+
+When the endpoint is ready, build the package folder with `MCP_SERVER_URL=https://YOUR-VERIFIED-HOST/mcp node openai-plugin/prepare-package.mjs`. The output is a package folder, not yet a submission; complete the end-to-end tests and add verified review evidence before creating and uploading the ZIP.
+
 ## Product identity
 
 IDRIS AI STUDIO is an independent I D LABS product. It is not ChatGPT and is not affiliated with or endorsed by OpenAI.
