@@ -15,7 +15,7 @@
 <body><div class="wrap">
 <header class="top"><a class="brand" href="../idris-ai-studio/">IDRIS AI STUDIO</a><a class="back" href="../idris-ai-studio/">Back to website</a></header>
 <main>
-<div class="hero"><div class="eyebrow">I D LABS · PRIVACY</div><h1>Privacy Policy</h1><p>Last updated: 10 November 2026</p><p>This policy explains how information is handled when you use IDRIS AI STUDIO, an independent project developed under I D LABS.</p></div>
+<div class="hero"><div class="eyebrow">I D LABS · PRIVACY</div><h1>Privacy Policy</h1><p>Last updated: 9 December 2026</p><p>This policy explains how information is handled when you use IDRIS AI STUDIO, an independent project developed under I D LABS.</p></div>
 <div class="panel notice"><strong>Important service note</strong><p>This policy describes the data flows identified in the current published Studio code and its connected services. Some service-provider retention periods and infrastructure logs are controlled by those providers and are not configured or independently verified here. Do not submit passwords, payment details, government ID numbers, confidential business information, or other sensitive information in prompts or uploads.</p></div>
 <h2>1. Information you provide</h2>
 <ul>
@@ -53,6 +53,10 @@
 <p>For privacy questions, data requests or support, contact I D LABS at:</p>
 <p><a class="contact" href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Privacy%20Request">support.idrisailabs@gmail.com</a></p>
 <p class="small">IDRIS AI STUDIO is an independent project developed under I D LABS. It is not affiliated with or endorsed by OpenAI.</p>
+<h2>12. ChatGPT app integration</h2>
+<p>If you choose to connect IDRIS AI STUDIO through a ChatGPT app, the integration receives the specific text question or image prompt that you ask ChatGPT to send to IDRIS. That input is forwarded to the IDRIS AI STUDIO backend for processing. The integration does not request or read your existing Studio chat history, saved items or optional AI memory.</p>
+<p>When you connect, Supabase Auth processes sign-in and consent and issues access tokens. The MCP service checks the token and verifies the account with Supabase before running a tool. The authenticated account identifier is used as a rate-limit key. The MCP Worker does not intentionally store prompts or conversation transcripts. AI requests are processed by the providers described in section 3; provider-side logging and retention are subject to their own terms and settings.</p>
+<p>You can stop using the integration by disconnecting it in ChatGPT and revoking access through the account/service controls where available. Disconnecting a ChatGPT app does not automatically delete information already processed by service providers.</p>
 </main>
 <footer class="foot">© 2026 IDRIS AI STUDIO · <a href="../idris-ai-studio/">Home</a> · <a href="mailto:support.idrisailabs@gmail.com">Contact support</a></footer>
 </div></body></html>
