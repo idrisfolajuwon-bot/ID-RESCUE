@@ -27,6 +27,16 @@ for (const field of ["displayName", "shortDescription", "longDescription", "deve
   if (typeof ui?.[field] !== "string" || !ui[field].trim()) fail("Missing required listing field: " + field);
 }
 if (ui.displayName.length > 30 || ui.shortDescription.length > 30) fail("Display name or short description exceeds OpenAI's published limit.");
+function luminance(hex) {
+  const values = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+}
+function contrast(a, b) {
+  const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+if (!/^#[0-9A-Fa-f]{6}$/.test(ui.brandColor || "") || contrast(ui.brandColor, "#FFFFFF") < 2) fail("brandColor must have at least 2:1 contrast against white.");
+if (ui.brandColorDark && (!/^#[0-9A-Fa-f]{6}$/.test(ui.brandColorDark) || contrast(ui.brandColorDark, "#212121") < 2)) fail("brandColorDark must have at least 2:1 contrast against #212121.");
 if (mcp?.mcpServers?.["idris-ai-studio"]?.url !== serverUrl) fail("Generated MCP server URL does not match MCP_SERVER_URL.");
 if (mcp.mcpServers["idris-ai-studio"].extensions["com.openai"].auth.client.mode !== "dcr") fail("Expected Supabase Dynamic Client Registration configuration.");
 const iconPath = path.join(here, "assets", "idris-ai-studio.svg");
