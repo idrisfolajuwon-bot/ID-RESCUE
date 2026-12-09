@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070a12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg"><meta name="description" content="IDRIS AI STUDIO — a creative workspace by I D LABS.">
+<meta name="theme-color" content="#FBFAF7"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon.svg"><meta name="description" content="Idris AI Studio by ID Labs, with Idris AI for chat, research and app building.">
 <title>IDRIS AI STUDIO — I D LABS</title>
 <style>
 :root{color-scheme:dark;--bg:#080d19;--surface:#101a2b;--surface2:#15233a;--surface3:#1b2d47;--line:#263b59;--text:#f2f6ff;--muted:#96a8c4;--mint:#68f0d1;--blue:#8cb4ff;--violet:#b59aff;--gold:#ffd58a;--danger:#ff8c9b;--shadow:0 18px 50px #0004}
@@ -2557,6 +2557,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
 .account-signout:disabled{opacity:.55;cursor:wait}
 .account-signout span{font-size:16px}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><style id="idris-first-paint">html,body,#authGate{background:#FBFAF7!important;color:#14172B!important}#authGate{min-height:100dvh}</style>
 </head>
 <body>
 <div id="authGate"><div class="auth-card"><div class="auth-brand">IDRIS AI STUDIO <span style="color:#7185a8">/ I D LABS</span></div><h1 id="authHeading">Welcome back</h1><p id="authIntro">Sign in to continue to your AI workspace.</p><form id="authForm"><div id="authNameWrap" hidden><label for="authName">Your name</label><input id="authName" autocomplete="name" placeholder="Name"></div><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="auth-action" id="authSubmit" type="submit">Sign in</button></form><button class="auth-action auth-google" id="authGoogle" type="button">Continue with Google</button><div class="auth-error" id="authError" role="status"></div><div class="auth-links"><button id="authSwitch" type="button">Create account</button><button id="authForgot" type="button">Forgot password?</button></div><div class="auth-note">Your password is handled securely by Supabase. Never share it with anyone.</div></div></div>
@@ -5009,4 +5010,8 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 </script>
 
 
+
+<!-- Idris AI Studio interface refresh -->
+<link rel="stylesheet" href="./idris-ai-refresh.css?v=2">
+<script src="./idris-ai-refresh.js?v=2"></script>
 </body></html>
