@@ -8,8 +8,8 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=4"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=4"/, "main page must load refresh JS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=5"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=5"/, "main page must load refresh JS");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
@@ -18,6 +18,7 @@ assert.match(html, /authForm').addEventListener\('submit'/, "sign-in form must h
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
+assert.match(html, /const items=q\?conversations\.filter\(c=>searchable\(c\)\.toLowerCase\(\)\.includes\(q\)\):conversations;/, "chat history must not scan every saved message when search is empty");
 assert.match(html, /id="appbuilder"/, "App Builder page must remain");
 assert.match(html, /id="vault"/, "Library page must remain");
 assert.match(js, /Where should we begin\?/, "chat welcome heading must match the approved workshop design");
