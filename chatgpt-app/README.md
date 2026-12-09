@@ -45,12 +45,12 @@ Verified live metadata:
 
 **Resource-audience caution:** OpenAI's MCP authorization guidance requires the client to send the MCP `resource` value through authorization and token requests and requires the issued access token to contain that resource as its audience. Supabase's current documentation now confirms that Custom Access Token Hooks run for OAuth token issuance and can customize `aud` based on `client_id`: https://supabase.com/docs/guides/auth/oauth-server/token-security and https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook. The prepared hook therefore pins the one allowlisted IDRIS client to the fixed IDRIS Worker origin. This is a single-resource workaround, not proof that Supabase validates or propagates the actual RFC 8707 `resource` request parameter. Supabase's upstream resource-indicator implementation remains an open pull request: https://github.com/supabase/auth/pull/2894. Keep the hook unapplied until a real authorization-code + PKCE exchange and refresh test confirms the token audience, the client identity, and the Worker validation.
 
-The OAuth discovery preflight script is `discovery-check.mjs`. The CI check is intentionally red while the registration method is unavailable; the JavaScript syntax and all 19 local MCP/consent tests passed.
+The OAuth discovery preflight script is `discovery-check.mjs`. The latest GitHub Actions run on this branch passed, including Worker syntax, MCP protocol/safety tests, and live Supabase OAuth discovery. These automated checks do not replace a real OAuth authorization-code + PKCE exchange.
 
 ## Setup checklist — not applied
 
-1. Enable Supabase Dynamic Client Registration, then rerun the discovery preflight. If using a pre-registered client instead, configure its exact ID and token-auth method in the OpenAI app configuration.
-2. Verify the Cloudflare account's current Workers plan and cost exposure before deploying. The connected Cloudflare access does not currently permit billing reads, so the plan could not be verified. No Worker has been deployed.
+1. Supabase Dynamic Client Registration is already enabled and advertised by live discovery. The exact ChatGPT client ID is still unknown until a supported client registration flow is completed.
+2. The Cloudflare account is currently on Workers Free, with no payment method on file. Recheck current limits and any usage-based costs before deployment. No Worker has been deployed.
 3. After approval to deploy, set the Worker variables:
    - `SUPABASE_URL` = `https://fgkylbebokqcviqcbmoi.supabase.co`
    - `SUPABASE_PUBLISHABLE_KEY` = the project's public publishable key (never a secret/service-role key)
@@ -84,10 +84,10 @@ The automated tests cover OAuth resource discovery, missing/invalid token challe
 - OAuth consent page: prepared on the feature branch
 - Supabase OAuth server: enabled; authorization path confirmed; Dynamic Client Registration advertised; discovery preflight passes
 - Custom access-token hook: SQL template updated with a private OAuth-client allowlist; not applied
-- Exact OAuth client ID: not yet registered/known; both server and hook will fail closed until the same verified ID is configured
+- Exact OAuth client ID: not yet known; both server and hook will fail closed until the same verified ID is configured
 - Cloudflare MCP Worker: not deployed
 - ChatGPT connection: not configured
-- OpenAI directory review: not submitted
+- OpenAI directory review: not submitted; public submission requires a stable public HTTPS MCP endpoint, domain verification, completed listing metadata (including website, support, privacy and terms URLs), publisher identity verification, tool scanning, reviewer test cases/credentials where authentication is required, and OpenAI review
 - Charges incurred by this preparation work: none
 
 ## Deployment
