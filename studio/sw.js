@@ -1,5 +1,5 @@
-const CACHE="idris-ai-studio-v69";
-const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./idris-ai-refresh.css","./idris-ai-refresh.js"];
+const CACHE="idris-ai-studio-v70";
+const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg","./idris-ai-refresh.css?v=2","./idris-ai-refresh.js?v=2"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("idris-ai-studio-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",event=>{
