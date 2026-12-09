@@ -88,4 +88,38 @@
     const observer=new MutationObserver(keepChatTitle);
     observer.observe(chatPage,{attributes:true,attributeFilter:['class']});
   }
+
+  /* Lovable-approved welcome prompts, adapted to the existing chat composer. */
+  const greeting = $('#chatFirstGreeting');
+  const promptItems = [
+    ['✦','Shape an idea','Turn a rough thought into a clear concept','Help me turn a rough idea into a clear, practical product concept.'],
+    ['☷','Make a plan','Break a goal into focused steps','Create a simple three-step plan for a project I want to complete.'],
+    ['✎','Improve my writing','Make a draft clearer and more natural','Give me a checklist for making my writing clearer and more natural.'],
+    ['◎','Understand people','Find patterns in feedback','How should I organize customer feedback to find the most useful patterns?']
+  ];
+  if(greeting&&!$('.idris-prompt-grid',greeting)){
+    const grid=document.createElement('div');
+    grid.className='idris-prompt-grid';
+    promptItems.forEach(([icon,title,description,prompt])=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='idris-prompt-card';
+      button.setAttribute('aria-label',title+': '+description);
+      const mark=document.createElement('span');mark.className='idris-prompt-icon';mark.setAttribute('aria-hidden','true');mark.textContent=icon;
+      const copy=document.createElement('span');copy.className='idris-prompt-copy';
+      const heading=document.createElement('strong');heading.textContent=title;
+      const detail=document.createElement('small');detail.textContent=description;
+      copy.append(heading,detail);button.append(mark,copy);
+      button.addEventListener('click',()=>{
+        const field=$('#chatDraft');
+        if(!field)return;
+        field.value=prompt;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        field.focus();
+      });
+      grid.appendChild(button);
+    });
+    greeting.appendChild(grid);
+  }
+
 })();
