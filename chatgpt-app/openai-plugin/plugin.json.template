@@ -1,0 +1,56 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "idris-ai-studio",
+  "version": "0.1.0",
+  "description": "An independent AI assistant for text help and original image generation.",
+  "author": {
+    "name": "I D LABS",
+    "email": "support.idrisailabs@gmail.com",
+    "url": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/"
+  },
+  "homepage": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/",
+  "repository": "https://github.com/idrisfolajuwon-bot/ID-RESCUE",
+  "keywords": [
+    "AI assistant",
+    "writing",
+    "learning",
+    "image generation",
+    "productivity"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "IDRIS AI STUDIO",
+        "shortDescription": "Your independent AI workspace",
+        "longDescription": "Ask questions, get help with explanations, writing and ideas, and create original images using IDRIS AI STUDIO. Connect with an IDRIS account before using its tools. The integration sends the text or image prompt you choose to submit to IDRIS AI STUDIO for processing; it does not provide ChatGPT access to your Studio chat history or saved memory. IDRIS AI STUDIO is an independent I D LABS product and is not affiliated with or endorsed by OpenAI.",
+        "developerName": "I D LABS",
+        "category": "Productivity",
+        "capabilities": [
+          "Ask questions and get AI-assisted explanations",
+          "Get help with writing and ideas",
+          "Generate original images"
+        ],
+        "websiteURL": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/",
+        "supportURL": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/support.html",
+        "privacyPolicyURL": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/privacy.html",
+        "termsOfServiceURL": "https://idrisfolajuwon-bot.github.io/ID-RESCUE/studio/terms.html",
+        "defaultPrompt": [
+          "Explain a topic clearly and step by step.",
+          "Help me improve this piece of writing.",
+          "Create an original image from my idea."
+        ],
+        "brandColor": "#68F0D1",
+        "brandColorDark": "#8CB4FF",
+        "logo": "./assets/idris-ai-studio.svg",
+        "composerIcon": "./assets/idris-ai-studio.svg"
+      },
+      "review": {
+        "commerce": false,
+        "commerce_description": "IDRIS AI STUDIO does not sell goods or process payments through this app."
+      },
+      "publication": {
+        "release_notes": "Initial public listing package for IDRIS AI STUDIO. Text assistance and original image generation through an authenticated IDRIS account."
+      }
+    }
+  }
+}
