@@ -96,7 +96,7 @@ The future Worker endpoint will be `https://<worker-host>/mcp`; its health check
 
 ## ChatGPT availability
 
-A deployed MCP endpoint does not automatically become a public ChatGPT app. Custom connections and public app-directory submissions have separate eligibility, domain-verification, security-review, and publishing requirements. Review OpenAI's current official Apps SDK and submission guidance before proceeding.
+A deployed MCP endpoint does not automatically become a public ChatGPT app. OpenAI's current help guidance says private custom MCP server connections are available on ChatGPT Business and Enterprise/Edu workspaces through ChatGPT web; mobile setup is not supported. Public app-directory submission is a separate route with its own eligibility, domain-verification, safety review, and publishing requirements. See https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt and https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk. Do not promise that a personal Free account can privately add this server. Keep the integration in draft until a supported test account/workspace and all OAuth checks are available.
 
 ## Product identity
 
