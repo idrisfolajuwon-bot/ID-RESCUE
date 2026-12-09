@@ -318,3 +318,6 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 #chat .idris-prompt-copy small{color:var(--idris-muted)!important;font-size:10px!important;line-height:1.45!important}
 @media(max-width:650px){#chat .idris-prompt-grid{gap:8px!important;margin-top:20px!important}#chat .idris-prompt-card{min-height:76px!important;gap:8px!important;padding:10px!important;border-radius:13px!important}#chat .idris-prompt-icon{width:32px!important;height:32px!important;flex-basis:32px!important;font-size:15px!important}#chat .idris-prompt-copy strong{font-size:11px!important}#chat .idris-prompt-copy small{font-size:9px!important}}
 @media(prefers-color-scheme:dark){#chat .idris-prompt-card{background:var(--idris-paper)!important;border-color:var(--idris-line)!important;color:var(--idris-ink)!important}#chat .idris-prompt-icon{background:#302B4C!important;color:#DAD4FF!important}#chat .idris-prompt-copy strong{color:var(--idris-ink)!important}#chat .idris-prompt-copy small{color:var(--idris-muted)!important}}
+
+/* Keep secondary sign-in actions visually quiet. */
+.auth-links button{background:transparent!important;border:0!important;box-shadow:none!important}
