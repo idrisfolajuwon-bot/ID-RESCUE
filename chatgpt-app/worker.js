@@ -31,7 +31,7 @@ const TOOLS = [
       openWorldHint: true
     },
     _meta: {
-      securitySchemes: [{ type: "noauth" }]
+      securitySchemes: [{ type: "oauth2", scopes: ["email"] }]
     }
   },
   {
@@ -57,7 +57,7 @@ const TOOLS = [
       openWorldHint: false
     },
     _meta: {
-      securitySchemes: [{ type: "noauth" }]
+      securitySchemes: [{ type: "oauth2", scopes: ["email"] }]
     }
   }
 ];
@@ -70,7 +70,7 @@ function json(data, status = 200, extraHeaders = {}) {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
       "Vary": "Origin",
       ...extraHeaders
     }
@@ -85,6 +85,156 @@ function rpcError(id, code, message) {
   return json({ jsonrpc: "2.0", id, error: { code, message } });
 }
 
+
+function getSupabaseAuthBase(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  if (!base) throw new Error("SUPABASE_URL is not configured.");
+  const parsed = new URL(base);
+  if (parsed.protocol !== "https:") throw new Error("SUPABASE_URL must use HTTPS.");
+  return base + "/auth/v1";
+}
+
+function getResourceUrl(request, env) {
+  const configured = String(env.MCP_RESOURCE_URL || "").trim();
+  const candidate = configured || new URL(request.url).origin;
+  const parsed = new URL(candidate);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new Error("MCP_RESOURCE_URL must be a public HTTPS origin.");
+  }
+  return parsed.origin;
+}
+
+function protectedResourceMetadata(request, env) {
+  const resource = getResourceUrl(request, env);
+  const authorizationServer = getSupabaseAuthBase(env);
+  return {
+    resource,
+    authorization_servers: [authorizationServer],
+    scopes_supported: ["email"]
+  };
+}
+
+function decodeJwtPayload(token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+function bearerToken(request) {
+  const header = request.headers.get("Authorization") || "";
+  const match = /^Bearer\s+([^\s]+)$/i.exec(header);
+  return match ? match[1] : "";
+}
+
+async function verifySupabaseAccessToken(token, request, env) {
+  const claims = decodeJwtPayload(token);
+  if (!claims) return { ok: false };
+
+  let authBase;
+  let expectedAudience;
+  try {
+    authBase = getSupabaseAuthBase(env);
+    expectedAudience = getResourceUrl(request, env);
+  } catch {
+    return { ok: false, unavailable: true };
+  }
+
+  const audiences = typeof claims.aud === "string"
+    ? [claims.aud]
+    : Array.isArray(claims.aud) ? claims.aud : [];
+  const audMatches = audiences.includes("authenticated") && audiences.includes(expectedAudience);
+
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    claims.iss !== authBase ||
+    !audMatches ||
+    typeof claims.sub !== "string" ||
+    !claims.sub ||
+    typeof claims.client_id !== "string" ||
+    !claims.client_id ||
+    claims.role !== "authenticated" ||
+    claims.is_anonymous === true ||
+    claims.idris_mcp_access !== true ||
+    !Array.isArray(claims.idris_mcp_scopes) ||
+    !claims.idris_mcp_scopes.includes("email") ||
+    !Number.isFinite(claims.exp) ||
+    claims.exp <= now ||
+    (Number.isFinite(claims.nbf) && claims.nbf > now)
+  ) {
+    return { ok: false };
+  }
+
+  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
+  const allowedOAuthClientId = String(env.IDRIS_MCP_OAUTH_CLIENT_ID || "").trim();
+  if (!publishableKey || !allowedOAuthClientId) return { ok: false, unavailable: true };
+  if (claims.client_id !== allowedOAuthClientId) return { ok: false };
+
+  let response;
+  try {
+    response = await fetch(authBase + "/user", {
+      method: "GET",
+      headers: {
+        apikey: publishableKey,
+        Authorization: "Bearer " + token
+      },
+      signal: AbortSignal.timeout(8000),
+      cache: "no-store"
+    });
+  } catch {
+    return { ok: false, unavailable: true };
+  }
+
+  if (response.status === 401 || response.status === 403) return { ok: false };
+  if (!response.ok) return { ok: false, unavailable: true };
+
+  let user;
+  try {
+    user = await response.json();
+  } catch {
+    return { ok: false, unavailable: true };
+  }
+
+  if (!user || user.id !== claims.sub) return { ok: false };
+  return { ok: true, userId: claims.sub };
+}
+
+function authenticationChallenge(request, env, error = "invalid_token") {
+  const metadataUrl = getResourceUrl(request, env) + "/.well-known/oauth-protected-resource";
+  const description = "Connect an IDRIS AI STUDIO account to use this tool.";
+  return `Bearer resource_metadata="${metadataUrl}", error="${error}", error_description="${description}", scope="email"`;
+}
+
+function authenticationRequired(request, env, id, modern = false) {
+  const challenge = authenticationChallenge(request, env);
+  const result = {
+    isError: true,
+    content: [{ type: "text", text: "Authentication required. Connect an IDRIS AI STUDIO account, then try again." }],
+    _meta: { "mcp/www_authenticate": [challenge] }
+  };
+  if (modern) result.resultType = "complete";
+  return json(
+    { jsonrpc: "2.0", id, result },
+    401,
+    { "WWW-Authenticate": challenge }
+  );
+}
+
+function authenticationUnavailable(id) {
+  return json({
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32002, message: "Authentication service is temporarily unavailable. Please try again." }
+  }, 503);
+}
+
 function toolError(message) {
   return { isError: true, content: [{ type: "text", text: message }] };
 }
@@ -93,12 +243,13 @@ function toolText(message) {
   return { isError: false, content: [{ type: "text", text: message }] };
 }
 
-async function applyRateLimit(request, env, weight) {
+async function applyRateLimit(request, env, weight, userId) {
   if (!env.IDRIS_MCP_CLIENT_LIMIT || !env.IDRIS_MCP_GLOBAL_LIMIT) return false;
   const ip = request.headers.get("CF-Connecting-IP") || "unknown-client";
+  const clientKey = userId ? "user:" + userId : "ip:" + ip;
   try {
     const [client, global] = await Promise.all([
-      env.IDRIS_MCP_CLIENT_LIMIT.limit({ key: ip, delta: weight }),
+      env.IDRIS_MCP_CLIENT_LIMIT.limit({ key: clientKey, delta: weight }),
       env.IDRIS_MCP_GLOBAL_LIMIT.limit({ key: "all-users", delta: weight })
     ]);
     return Boolean(client.success && global.success);
@@ -187,11 +338,11 @@ async function createImage(env, prompt) {
   };
 }
 
-async function callTool(request, env, name, args) {
+async function callTool(request, env, name, args, userId) {
   if (name === "ask_idris_ai") {
     const question = typeof args.question === "string" ? args.question.trim() : "";
     if (!question || question.length > 6000) return toolError("Enter a question of up to 6,000 characters.");
-    if (!(await applyRateLimit(request, env, 1))) return toolError("The IDRIS AI STUDIO request limit has been reached. Please wait a minute and try again.");
+    if (!(await applyRateLimit(request, env, 1, userId))) return toolError("The IDRIS AI STUDIO request limit has been reached. Please wait a minute and try again.");
     try {
       return await askIdris(env, question);
     } catch (error) {
@@ -202,7 +353,7 @@ async function callTool(request, env, name, args) {
   if (name === "create_image") {
     const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
     if (prompt.length < 5 || prompt.length > 1600) return toolError("Describe the image in 5 to 1,600 characters.");
-    if (!(await applyRateLimit(request, env, 4))) return toolError("The image request limit has been reached. Please wait a minute and try again.");
+    if (!(await applyRateLimit(request, env, 4, userId))) return toolError("The image request limit has been reached. Please wait a minute and try again.");
     try {
       return await createImage(env, prompt);
     } catch (error) {
@@ -223,10 +374,18 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
           "Access-Control-Max-Age": "86400"
         }
       });
+    }
+
+    if (url.pathname === "/.well-known/oauth-protected-resource" && request.method === "GET") {
+      try {
+        return json(protectedResourceMetadata(request, env));
+      } catch {
+        return json({ error: "OAuth resource metadata is not configured." }, 503);
+      }
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -293,7 +452,7 @@ export default {
         resultType: "complete",
         supportedVersions: [MODERN_PROTOCOL_VERSION],
         capabilities: { tools: {} },
-        instructions: "IDRIS AI STUDIO is an independent AI workspace developed under I D LABS. Use ask_idris_ai for text questions and create_image for original image generation. It is not ChatGPT and is not an OpenAI product.",
+        instructions: "IDRIS AI STUDIO is an independent AI workspace developed under I D LABS. Connect an IDRIS AI STUDIO account before calling tools. Use ask_idris_ai for text questions and create_image for original image generation. It is not ChatGPT and is not an OpenAI product.",
         ttlMs: 3600000,
         cacheScope: "public",
         _meta: SERVER_INFO_META
@@ -307,7 +466,7 @@ export default {
         protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
-        instructions: "IDRIS AI STUDIO is an independent AI workspace developed under I D LABS. Use ask_idris_ai for text questions and create_image for original image generation. It is not ChatGPT and is not an OpenAI product."
+        instructions: "IDRIS AI STUDIO is an independent AI workspace developed under I D LABS. Connect an IDRIS AI STUDIO account before calling tools. Use ask_idris_ai for text questions and create_image for original image generation. It is not ChatGPT and is not an OpenAI product."
       });
     }
 
@@ -323,8 +482,17 @@ export default {
       if (modern && request.headers.get("Mcp-Name") !== name) {
         return json({ jsonrpc: "2.0", id, error: { code: -32020, message: "Mcp-Name header must match the requested tool name." } }, 400);
       }
+      if (!TOOLS.some(tool => tool.name === name)) return rpcError(id, -32602, "Unknown tool.");
+
+      const token = bearerToken(request);
+      if (!token) return authenticationRequired(request, env, id, modern);
+
+      const auth = await verifySupabaseAccessToken(token, request, env);
+      if (auth.unavailable) return authenticationUnavailable(id);
+      if (!auth.ok) return authenticationRequired(request, env, id, modern);
+
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
-      const toolResult = await callTool(request, env, name, args);
+      const toolResult = await callTool(request, env, name, args, auth.userId);
       const result = modern ? { resultType: "complete", ...toolResult, _meta: SERVER_INFO_META } : toolResult;
       return rpcResult(id, result);
     }

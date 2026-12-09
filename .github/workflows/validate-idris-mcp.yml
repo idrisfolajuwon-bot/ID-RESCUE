@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "chatgpt-app/**"
+      - "studio/**"
       - ".github/workflows/validate-idris-mcp.yml"
   workflow_dispatch:
 
@@ -20,8 +21,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate Idris AI Studio redesign
+        run: |
+          node --check studio/idris-ai-refresh.js
+          node --check studio/validate-refresh.mjs
+          node studio/validate-refresh.mjs
       - name: Check Worker JavaScript syntax
         run: node --check chatgpt-app/worker.js
       - name: Run MCP protocol and safety tests
         run: npm test
+        working-directory: chatgpt-app
+      - name: Check live Supabase OAuth discovery
+        run: node discovery-check.mjs
+        working-directory: chatgpt-app
+      - name: Validate OpenAI plugin package templates
+        run: |
+          node --check openai-plugin/prepare-package.mjs
+          node openai-plugin/prepare-package.mjs --check-only
         working-directory: chatgpt-app
