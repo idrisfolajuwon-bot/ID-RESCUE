@@ -3391,7 +3391,7 @@ function storeConversation(){if(!chatMessages.length)return;const id=activeConve
 function renderHistory(){
  const q=(($('sidebarHistorySearch')?.value||'').trim().toLowerCase());
  const searchable=c=>c.title+' '+c.messages.map(m=>m.content).join(' ');
- const items=conversations.filter(c=>searchable(c).toLowerCase().includes(q));
+ const items=q?conversations.filter(c=>searchable(c).toLowerCase().includes(q)):conversations;
  const bucket=c=>{const d=new Date(c.updated||Date.now()),now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),day=new Date(d.getFullYear(),d.getMonth(),d.getDate()),diff=Math.round((start-day)/86400000);return diff<=0?'Today':diff===1?'Yesterday':diff<7?'Previous 7 days':diff<30?'Previous 30 days':'Older'};
  const snippet=c=>{
   if(!q)return '';
