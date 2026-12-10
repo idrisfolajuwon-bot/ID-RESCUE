@@ -4187,6 +4187,24 @@ function addUserAttachmentBubble(message,files){
 let thinkDeeplyEnabled=false;
 const THINK_DEEPLY_PROMPT='For this response, use a more deliberate problem-solving approach. Carefully understand the user\'s goal, identify important constraints and assumptions, consider plausible alternatives, check the answer for mistakes and uncertainty, and then give the clearest useful answer. For complex tasks, organize the result into practical steps. Do not reveal private chain-of-thought or hidden internal reasoning; provide only a concise explanation of the key reasoning and conclusions.';
 function withThinkDeeply(messages){return thinkDeeplyEnabled?[{role:'system',content:THINK_DEEPLY_PROMPT},...messages]:messages;}
+function buildRecentChatContext(messages){
+ // Keep phone-side request preparation bounded even when an old conversation
+ // contains many large pasted documents or long AI replies.
+ const recent=Array.isArray(messages)?messages.slice(-12):[];
+ let remaining=24000;
+ const bounded=[];
+ for(const item of recent){
+  if(!item||!['user','assistant','system'].includes(item.role)||remaining<=0)continue;
+  const original=String(item.content||'');
+  const content=original.length>Math.min(4000,remaining)
+   ? original.slice(0,Math.min(4000,remaining))+'\n[Earlier content shortened for a faster mobile chat request.]'
+   : original;
+  if(!content.trim())continue;
+  bounded.push({role:item.role,content});
+  remaining-=content.length;
+ }
+ return bounded;
+}
 const thinkDeeplyToggle=$('thinkDeeplyToggle');
 thinkDeeplyToggle?.addEventListener('click',()=>{
  thinkDeeplyEnabled=!thinkDeeplyEnabled;
@@ -4398,7 +4416,7 @@ $('sendToAI').onclick=async()=>{
    }
    storeConversation();
   }else if(textFiles.length){
-   const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}]);
+   const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...buildRecentChatContext(chatMessages.slice(0,-1)),{role:'user',content:promptWithFiles}]);
    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
@@ -4417,7 +4435,7 @@ $('sendToAI').onclick=async()=>{
     wait.remove();const clarification=decision.prompt||'Tell me a little more about what you want me to create.';
     chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification);storeConversation();
    }else{
-    const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...chatMessages.slice(0,-1),{role:'user',content:promptWithFiles}]);
+    const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...buildRecentChatContext(chatMessages.slice(0,-1)),{role:'user',content:promptWithFiles}]);
     const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
     const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
    }
