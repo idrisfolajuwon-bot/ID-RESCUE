@@ -4050,14 +4050,16 @@ function addBubble(role,text,sources=[]){
 async function readChatStream(response,wait){
  if(!response.ok){const d=await readApiJson(response);throw Error(d.error||'The AI could not respond.');}
  const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';$('chatLog').appendChild(bubble);
- const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',sources=[];
+ const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
+ const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=$('chatLog').scrollHeight;};
+ const schedulePaint=()=>{if(paintQueued)return;paintQueued=true;frameId=requestAnimationFrame(paint);};
  const consume=line=>{
   if(!line.startsWith('data:'))return;const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')return;
-  try{const data=JSON.parse(raw);if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];return;}const piece=data.response??data.choices?.[0]?.delta?.content??data.result?.response??'';if(piece){answer+=String(piece);bubble.textContent=answer;$('chatLog').scrollTop=$('chatLog').scrollHeight;}}
-  catch{answer+=raw;bubble.textContent=answer;$('chatLog').scrollTop=$('chatLog').scrollHeight;}
+  try{const data=JSON.parse(raw);if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];return;}const piece=data.response??data.choices?.[0]?.delta?.content??data.result?.response??'';if(piece){answer+=String(piece);schedulePaint();}}
+  catch{answer+=raw;schedulePaint();}
  };
- try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';for(const line of lines)consume(line);}buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());if(!answer.trim())throw Error('The AI stream ended without a reply.');bubble.remove();wait.remove();addBubble('assistant',answer,sources);return answer;}
- catch(error){bubble.remove();throw error;}
+ try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';for(const line of lines)consume(line);}buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());if(!answer.trim())throw Error('The AI stream ended without a reply.');if(paintQueued){cancelAnimationFrame(frameId);paint()}bubble.remove();wait.remove();addBubble('assistant',answer,sources);return answer;}
+ catch(error){if(paintQueued)cancelAnimationFrame(frameId);bubble.remove();throw error;}
 }
 function shouldUseIntentRouter(message){
  const t=String(message||'').toLowerCase().replace(/[’]/g,"'");
