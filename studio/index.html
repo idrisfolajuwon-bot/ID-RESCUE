@@ -3344,16 +3344,20 @@ async function syncMemoryForAccount(userId){
 function buildLongTermMemoryContext(currentMessage=''){
  const manual=readLocalMemory().trim();
  const queryWords=new Set(String(currentMessage||'').toLowerCase().match(/[a-z0-9]{3,}/g)||[]);
- const scored=conversations.filter(c=>c&&Array.isArray(c.messages)&&c.id!==activeConversationId).map(c=>{
-  const userText=c.messages.filter(m=>m&&m.role==='user').map(m=>String(m.content||'')).join(' ').slice(0,5000);
+ // Only inspect a small sample of recent conversations. The older implementation
+ // concatenated every message in every saved chat on the phone's main thread.
+ const candidates=conversations.slice(0,20).filter(c=>c&&Array.isArray(c.messages)&&c.id!==activeConversationId).map(c=>{
+  const sample=c.messages.slice(-12).filter(m=>m&&(m.role==='user'||m.role==='assistant'));
+  const userText=sample.filter(m=>m.role==='user').map(m=>String(m.content||'').slice(0,350)).join(' ').slice(0,1800);
   const words=userText.toLowerCase().match(/[a-z0-9]{3,}/g)||[];
   let score=0;for(const word of words)if(queryWords.has(word))score++;
-  const age=Math.max(0,(Date.now()-new Date(c.updated||0).getTime())/86400000);
-  return {c,score:score+Math.max(0,2-age/45)};
- }).filter(x=>x.c.messages.some(m=>m&&m.role==='user')).sort((a,b)=>b.score-a.score);
- const history=scored.slice(0,5).map(({c})=>{
-  const turns=c.messages.filter(m=>m&&(m.role==='user'||m.role==='assistant')).slice(-8);
-  return 'Past chat — '+String(c.title||'Untitled').slice(0,65)+': '+turns.map(m=>(m.role==='user'?'User: ':'IDRIS: ')+String(m.content||'').replace(/\s+/g,' ').slice(0,260)).join(' | ');
+  const updated=Date.parse(c.updated||'');
+  const age=Number.isFinite(updated)?Math.max(0,(Date.now()-updated)/86400000):365;
+  return {c,sample,score:score+Math.max(0,2-age/45)};
+ }).filter(x=>x.sample.some(m=>m.role==='user')).sort((a,b)=>b.score-a.score);
+ const history=candidates.slice(0,3).map(({c,sample})=>{
+  const turns=sample.slice(-6);
+  return 'Past chat — '+String(c.title||'Untitled').slice(0,65)+': '+turns.map(m=>(m.role==='user'?'User: ':'IDRIS: ')+String(m.content||'').replace(/\\s+/g,' ').slice(0,320)).join(' | ');
  }).join('\n');
  const parts=[];
  if(manual)parts.push('User-approved saved memory: '+manual);
@@ -4059,19 +4063,55 @@ function addBubble(role,text,sources=[]){
  }
  appendWebsitePreview(el,text);$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;
 }
+const STREAM_IDLE_TIMEOUT_MS=75000;
 async function readChatStream(response,wait){
  if(!response.ok){const d=await readApiJson(response);throw Error(d.error||'The AI could not respond.');}
+ const contentType=(response.headers.get('content-type')||'').toLowerCase();
+ if(!contentType.includes('text/event-stream')||!response.body||typeof response.body.getReader!=='function'){
+  const data=await readApiJson(response);
+  if(!data.reply)throw Error(data.error||'IDRIS returned an empty reply.');
+  const reply=String(data.reply);wait.remove();addBubble('assistant',reply,data.sources||[]);return reply;
+ }
  const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';$('chatLog').appendChild(bubble);
- const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
+ const reader=response.body.getReader(),decoder=new TextDecoder();
+ let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
  const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=$('chatLog').scrollHeight;};
  const schedulePaint=()=>{if(paintQueued)return;paintQueued=true;frameId=requestAnimationFrame(paint);};
  const consume=line=>{
-  if(!line.startsWith('data:'))return;const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')return;
-  try{const data=JSON.parse(raw);if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];return;}const piece=data.response??data.choices?.[0]?.delta?.content??data.result?.response??'';if(piece){answer+=String(piece);schedulePaint();}}
-  catch{answer+=raw;schedulePaint();}
+  if(!line.startsWith('data:'))return;
+  const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')return;
+  let data;
+  try{data=JSON.parse(raw);}catch{answer+=raw;schedulePaint();return;}
+  if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];return;}
+  if(data.error||data.type==='error')throw Error(String(data.error||'The AI stream reported an error.').slice(0,300));
+  const piece=data.response??data.choices?.[0]?.delta?.content??data.result?.response??data.delta?.content??data.content??'';
+  if(piece){answer+=String(piece);schedulePaint();}
  };
- try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';for(const line of lines)consume(line);}buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());if(!answer.trim())throw Error('The AI stream ended without a reply.');if(paintQueued){cancelAnimationFrame(frameId);paint()}bubble.remove();wait.remove();addBubble('assistant',answer,sources);return answer;}
- catch(error){if(paintQueued)cancelAnimationFrame(frameId);bubble.remove();throw error;}
+ const readNext=()=>{
+  let timer;
+  return Promise.race([
+   reader.read(),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('IDRIS stopped sending the reply. Please try again.')),STREAM_IDLE_TIMEOUT_MS);})
+  ]).finally(()=>clearTimeout(timer));
+ };
+ try{
+  while(true){
+   const {value,done}=await readNext();
+   if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const lines=buffer.split(/\\r?\\n/);buffer=lines.pop()||'';
+   for(const line of lines)consume(line);
+  }
+  buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());
+  if(!answer.trim())throw Error('The AI stream ended without a reply. Please try again.');
+  if(paintQueued){cancelAnimationFrame(frameId);paint();}
+  bubble.remove();wait.remove();addBubble('assistant',answer,sources);return answer;
+ }catch(error){
+  if(paintQueued)cancelAnimationFrame(frameId);
+  bubble.remove();
+  void reader.cancel(error).catch(()=>{});
+  throw error;
+ }
 }
 function shouldUseIntentRouter(message){
  const t=String(message||'').toLowerCase().replace(/[’]/g,"'");
@@ -5026,6 +5066,6 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 
 
 <!-- Idris AI Studio interface refresh -->
-<link rel="stylesheet" href="./idris-ai-refresh.css?v=6">
-<script src="./idris-ai-refresh.js?v=6"></script>
+<link rel="stylesheet" href="./idris-ai-refresh.css?v=7">
+<script src="./idris-ai-refresh.js?v=7"></script>
 </body></html>
