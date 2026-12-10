@@ -8,13 +8,16 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=5"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=5"/, "main page must load refresh JS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=6"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=6"/, "main page must load refresh JS");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
 assert.match(html, /id="authPassword"/, "password input must remain");
 assert.ok(html.includes("authForm').addEventListener('submit'"), "sign-in form must have a submit handler");
+assert.match(html, /supabaseLoadPromise/, "sign-in and startup must share one Supabase client load");
+assert.match(html, /authTimeout\(operation,20000/, "sign-in requests must fail visibly instead of waiting forever");
+assert.match(html, /authTimeout\(client\.auth\.getSession\(\),12000/, "session restoration must be bounded");
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
