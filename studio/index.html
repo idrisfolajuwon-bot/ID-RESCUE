@@ -3171,7 +3171,11 @@ async function readApiJson(response){
  }
 }
 
-let supabaseClient=null,authMode='login';
+let supabaseClient=null,authMode='login',supabaseLoadPromise=null;
+function authTimeout(value,milliseconds,message){
+ let timer;
+ return Promise.race([Promise.resolve(value),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),milliseconds)})]).finally(()=>clearTimeout(timer));
+}
 const OWNER_ACCOUNT_ID='e1af7c64-e9ec-4d2e-9606-0ed68a357d60';
 let studioAnalyticsUser=null,studioAnalyticsHeartbeat=null;
 async function recordStudioEvent(userId,eventName){
@@ -3233,12 +3237,19 @@ async function initAuth(){
  $('authForgot').onclick=()=>{authMode='reset';err('');paint()};
  async function loadClient(){
   if(supabaseClient)return supabaseClient;
+  if(!supabaseLoadPromise){
+   supabaseLoadPromise=(async()=>{
+    const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    supabaseClient=mod.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    return supabaseClient;
+   })();
+   supabaseLoadPromise.catch(()=>{supabaseLoadPromise=null});
+  }
   try{
-   const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-   supabaseClient=mod.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-   return supabaseClient;
+   return await authTimeout(supabaseLoadPromise,15000,'Secure sign-in is taking too long to load. Check your connection and try again.');
   }catch(ex){
-   throw new Error('Secure sign-in could not load. Check your internet and try again.');
+   if(ex?.message?.includes('Failed to fetch')||ex?.message?.includes('Importing a module'))throw new Error('Secure sign-in could not load. Check your internet and try again.');
+   throw ex;
   }
  }
  $('authForm').addEventListener('submit',async e=>{
@@ -3247,13 +3258,14 @@ async function initAuth(){
   if(!email){err('Enter your email address.');return}
   btn.disabled=true;const old=btn.textContent;btn.textContent='PLEASE WAIT…';
   try{
-   const client=await loadClient();let result;
+   const client=await loadClient();let operation;
    if(authMode==='signup'){
     if(password.length<8)throw new Error('Use at least 8 characters for your password.');
-    result=await client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname+location.search}});
+    operation=client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname+location.search}});
    }else if(authMode==='reset'){
-    result=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+location.search});
-   }else result=await client.auth.signInWithPassword({email,password});
+    operation=client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+location.search});
+   }else operation=client.auth.signInWithPassword({email,password});
+   const result=await authTimeout(operation,20000,'Sign-in is taking too long. Check your internet connection, then tap Sign in again.');
    if(result.error)throw result.error;
    if(authMode==='signup'&&!result.data.session)err('Account created. Check your email to verify it, then sign in.');
    else if(authMode==='reset')err('Password reset email sent. Check your inbox.');
@@ -3277,7 +3289,7 @@ async function initAuth(){
  };
  $('authGoogle').onclick=async()=>{
   err('');
-  try{const client=await loadClient();const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});if(error)throw error}catch(ex){err(ex.message||'Google sign-in is not available yet.')}
+  try{const client=await loadClient();const {error}=await authTimeout(client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}}),20000,'Google sign-in is taking too long. Check your connection and try again.');if(error)throw error}catch(ex){err(ex.message||'Google sign-in is not available yet.')}
  };
  try{
   const client=await loadClient();
@@ -3301,8 +3313,8 @@ async function initAuth(){
     $('chatLog').innerHTML='';$('aiMemory').value='';renderHistory();refreshCounts();showAuth();
    }
   };
-  const {data:{session}}=await client.auth.getSession();
-  applySession(session);
+  const sessionResult=await authTimeout(client.auth.getSession(),12000,'Secure sign-in is taking too long to start. Check your connection and refresh the page.');
+  applySession(sessionResult?.data?.session||null);
   client.auth.onAuthStateChange((_event,session)=>applySession(session));
  }catch(ex){err(ex.message||'Could not load secure sign-in.');}
 }
@@ -5014,6 +5026,6 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 
 
 <!-- Idris AI Studio interface refresh -->
-<link rel="stylesheet" href="./idris-ai-refresh.css?v=5">
-<script src="./idris-ai-refresh.js?v=5"></script>
+<link rel="stylesheet" href="./idris-ai-refresh.css?v=6">
+<script src="./idris-ai-refresh.js?v=6"></script>
 </body></html>
