@@ -3357,7 +3357,7 @@ function buildLongTermMemoryContext(currentMessage=''){
  }).filter(x=>x.sample.some(m=>m.role==='user')).sort((a,b)=>b.score-a.score);
  const history=candidates.slice(0,3).map(({c,sample})=>{
   const turns=sample.slice(-6);
-  return 'Past chat — '+String(c.title||'Untitled').slice(0,65)+': '+turns.map(m=>(m.role==='user'?'User: ':'IDRIS: ')+String(m.content||'').replace(/\\s+/g,' ').slice(0,320)).join(' | ');
+  return 'Past chat — '+String(c.title||'Untitled').slice(0,65)+': '+turns.map(m=>(m.role==='user'?'User: ':'IDRIS: ')+String(m.content||'').replace(/\s+/g,' ').slice(0,320)).join(' | ');
  }).join('\n');
  const parts=[];
  if(manual)parts.push('User-approved saved memory: '+manual);
@@ -4099,7 +4099,7 @@ async function readChatStream(response,wait){
    const {value,done}=await readNext();
    if(done)break;
    buffer+=decoder.decode(value,{stream:true});
-   const lines=buffer.split(/\\r?\\n/);buffer=lines.pop()||'';
+   const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
    for(const line of lines)consume(line);
   }
   buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());
