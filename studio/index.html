@@ -3140,7 +3140,8 @@ async function apiFetch(url,options={}){
    const requestOptions={...options};
    if(path&&path!=='/health'){
     if(!supabaseClient)throw new Error('Please sign in to use IDRIS AI.');
-    const {data,error}=await supabaseClient.auth.getSession();
+    const sessionResult=await authTimeout(supabaseClient.auth.getSession(),12000,'Your IDRIS session check timed out. Please try again.');
+    const {data,error}=sessionResult;
     const token=data?.session?.access_token;
     if(error||!token)throw new Error('Your IDRIS session has expired. Please sign in again.');
     const headers=new Headers(requestOptions.headers||{});
@@ -3158,6 +3159,7 @@ async function apiFetch(url,options={}){
   }catch(error){
    clearTimeout(timer);
    if(error&&error.name==='AbortError')throw new Error(path==='/health'?'The AI connection check timed out.':'IDRIS took too long to respond. Your message is still available—please try again.');
+   if(error instanceof Error&&/session (?:check )?(?:timed out|has expired)/i.test(error.message))throw error;
    throw new Error('Could not reach IDRIS AI. Check your internet connection and try again.');
   }
  }
@@ -4393,11 +4395,12 @@ $('sendToAI').onclick=async()=>{
  const researchIntent=/\b(research|look up|search (?:the )?(?:web|internet|online)|find sources|fact.?check|verify (?:this|these|the)|investigate|compare (?:the )?(?:latest|current))\b/i.test(message);
  const promptWithFiles=(message||'Please review the attached file(s).')+(researchIntent?' latest':'')+fileText;
  const visibleMessage=message||(!filesToSend.length?'':imageFiles.length?'Please look at the attached image(s).':'Please read the attached file(s).');
- chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
- if(filesToSend.length)addUserAttachmentBubble(visibleMessage,filesToSend);else addBubble('user',visibleMessage);
- field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='…';
- const wait=document.createElement('div');wait.className='bubble note processing-dot';wait.innerHTML='<span class="processing-dot-core" role="status" aria-label="IDRIS is responding"></span>';$('chatLog').appendChild(wait);
+ let wait=null;
  try{
+  chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
+  if(filesToSend.length)addUserAttachmentBubble(visibleMessage,filesToSend);else addBubble('user',visibleMessage);
+  field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='…';
+  wait=document.createElement('div');wait.className='bubble note processing-dot';wait.innerHTML='<span class="processing-dot-core" role="status" aria-label="IDRIS is responding"></span>';$('chatLog').appendChild(wait);
   if(imageFiles.length){
    const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i;
    const wantsEdit=editPattern.test(message);
@@ -4441,7 +4444,7 @@ $('sendToAI').onclick=async()=>{
    }
   }
  }catch(err){
-  wait.remove();chatMessages.pop();field.value=message;chatAttachments=filesToSend;renderChatAttachments();
+  if(wait)wait.remove();chatMessages.pop();field.value=message;chatAttachments=filesToSend;renderChatAttachments();
   addBubble('assistant','I could not complete that request. '+(err.message||'Please try again later.'));
  }finally{btn.disabled=false;btn.textContent='↑';}
 };
