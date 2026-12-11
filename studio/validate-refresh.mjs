@@ -8,8 +8,8 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=7"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=7"/, "main page must load refresh JS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=8"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=8"/, "main page must load refresh JS");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
@@ -24,7 +24,7 @@ assert.match(html, /if\(wait\)wait\.remove\(\)/, "chat send errors must safely r
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
-assert.match(html, /const STREAM_IDLE_TIMEOUT_MS=75000/, "streaming chat must stop waiting when the reply stream stalls");
+assert.match(html, /stream:false,thinkDeeply:thinkDeeplyEnabled/g, "chat requests use bounded non-streaming replies to avoid a stuck stream");
 assert.match(html, /IDRIS stopped sending the reply/, "stalled chat must show a retryable message");
 assert.match(html, /conversations\.slice\(0,20\)/, "chat memory must inspect only a small recent conversation sample");
 assert.match(html, /c\.messages\.slice\(-12\)/, "chat memory must cap the messages read per saved conversation");
