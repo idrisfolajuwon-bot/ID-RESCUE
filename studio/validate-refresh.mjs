@@ -18,6 +18,9 @@ assert.ok(html.includes("authForm').addEventListener('submit'"), "sign-in form m
 assert.match(html, /supabaseLoadPromise/, "sign-in and startup must share one Supabase client load");
 assert.match(html, /authTimeout\(operation,20000/, "sign-in requests must fail visibly instead of waiting forever");
 assert.match(html, /authTimeout\(client\.auth\.getSession\(\),12000/, "session restoration must be bounded");
+assert.match(html, /authTimeout\(supabaseClient\.auth\.getSession\(\),12000/, "chat sends must not wait forever for session lookup");
+assert.match(html, /let wait=null;\\s*try\\{\\s*chatMessages\\.push/, "chat send UI cleanup must cover setup before network requests");
+assert.match(html, /if\(wait\)wait\.remove\(\)/, "chat send errors must safely remove the pending indicator");
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
