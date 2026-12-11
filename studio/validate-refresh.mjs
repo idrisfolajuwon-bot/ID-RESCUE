@@ -14,6 +14,7 @@ assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain"
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
 assert.match(html, /id="authPassword"/, "password input must remain");
+assert.ok(html.indexOf("initAuth();") < html.indexOf("try{renderArt()}"), "sign-in controls must initialize before optional startup widgets");
 assert.ok(html.includes("authForm').addEventListener('submit'"), "sign-in form must have a submit handler");
 assert.match(html, /supabaseLoadPromise/, "sign-in and startup must share one Supabase client load");
 assert.match(html, /authTimeout\(operation,20000/, "sign-in requests must fail visibly instead of waiting forever");
