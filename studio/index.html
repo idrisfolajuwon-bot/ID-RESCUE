@@ -4489,6 +4489,21 @@ $('sendToAI').onclick=async()=>{
  }finally{btn.disabled=false;btn.textContent='↑';}
 };
 
+window.idrisRegenerateLastReply=assistantBubble=>{
+ const log=$('chatLog'),field=$('chatDraft');
+ if(!log||!field||!assistantBubble||!log.contains(assistantBubble))return;
+ let userIndex=-1;
+ for(let index=chatMessages.length-1;index>=0;index--){if(chatMessages[index]?.role==='user'){userIndex=index;break;}}
+ if(userIndex<0)return;
+ const raw=String(chatMessages[userIndex].content||'');
+ const prompt=raw.split(/\n\n\[ATTACHED DOCUMENT:/)[0].replace(/ \[Attachments:.*$/s,'').trim();
+ if(!prompt){const action=assistantBubble.querySelector('[data-idris-action="regenerate"]');if(action){action.title='Cannot regenerate this attachment';action.setAttribute('aria-label','Cannot regenerate this attachment')}return;}
+ const userBubble=Array.from(log.querySelectorAll('.bubble.user')).at(-1);
+ assistantBubble.remove();if(userBubble)userBubble.remove();
+ chatMessages.splice(userIndex);
+ field.value=prompt;field.dispatchEvent(new Event('input',{bubbles:true}));
+ $('sendToAI')?.click();
+};
 $('openResearch').onclick=()=>{const q=$('researchQuery').value.trim();if(!q)return toast('Enter a research topic first.');const area=$('researchArea').value;const full=[q,area].filter(Boolean).join(' ');window.open('https://news.google.com/search?q='+encodeURIComponent(full),'_blank','noopener');};
 $('analyseResearch').onclick=()=>{const article=$('researchText').value.trim();if(!article)return toast('Paste some article text first.');const topic=$('researchQuery').value.trim();const prompt='Please analyse the following material. Summarise the main points, identify factual claims and opinions separately, explain any difficult terms, note what cannot be verified from this text alone, and suggest what independent sources should be checked. Do not invent missing facts. '+(topic?'Research topic: '+topic+'\n':'')+'\nMATERIAL:\n'+article;go('chat');$('chatDraft').value=prompt;toast('Research text prepared. Review it, then send to AI.');};
 $('clearResearch').onclick=()=>{$('researchText').value='';$('researchQuery').value='';toast('Research fields cleared.');};
