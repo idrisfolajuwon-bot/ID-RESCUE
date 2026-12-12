@@ -78,3 +78,5 @@ assert.match(js, /speechSynthesis\.speak\(utterance\)/, "read aloud action must 
 assert.match(css, /\.idris-response-actions/, "response action bar must have a dedicated compact style");
 assert.match(sw, /idris-ai-studio-v83/, "service worker must install a fresh cache for response actions");
 assert.match(sw, /idris-ai-refresh\.js\?v=10/, "service worker must cache response action handlers");
+
+assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenerate action must safely resubmit the latest text prompt");
