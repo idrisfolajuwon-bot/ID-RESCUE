@@ -3439,7 +3439,7 @@ function save(type,title,content){const a=getItems();a.unshift({id:(crypto.rando
 window.idrisSaveToVault=(type,title,content)=>save(type,title,content);
 function refreshCounts(){$('statSaved').textContent=getItems().length}
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={chat:'IDRIS AI',home:'Home',explore:'Explore',prompts:'Prompt Studio',maker:'Image Maker',aieyes:'AI Eyes',research:'Research',vault:'Library',plans:'Plans',videolab:'Video Lab',appbuilder:'App Builder',phonefinder:'Phone Finder',aicore:'AI Core',about:'Settings'};
-$('crumb').textContent=labels[page]||'IDRIS AI';if(page==='vault')renderVault();if(page==='appbuilder'&&window.idrisAppBuilderLoad)window.idrisAppBuilderLoad();if(page==='phonefinder'){loadPhoneFinderDevices();loadPhoneRecoveryCases();}window.scrollTo({top:0,behavior:'smooth'})}
+$('crumb').textContent=labels[page]||'IDRIS AI';if(page==='vault')renderVault();if(page==='appbuilder'&&window.idrisAppBuilderLoad)window.idrisAppBuilderLoad();if(page==='phonefinder'){loadPhoneFinderDevices();loadPhoneRecoveryCases();}window.scrollTo(0,0)}
 
 async function phoneFinderRequest(action,payload={}) {
  if(!supabaseClient)throw new Error('Sign in to your IDRIS account first.');
@@ -4063,7 +4063,7 @@ function addBubble(role,text,sources=[]){
   closeList();el.innerHTML=htmlOut;
   if(Array.isArray(sources)&&sources.length){const box=document.createElement('div');box.style.cssText='margin-top:12px;padding-top:10px;border-top:1px solid #e5e9f1;font-size:11px;display:grid;gap:7px';const label=document.createElement('strong');label.textContent='Sources';label.style.color='#6657d9';box.appendChild(label);sources.slice(0,5).forEach((source,index)=>{try{const u=new URL(source.url);if(!['https:','http:'].includes(u.protocol))return;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='['+(index+1)+'] '+String(source.title||u.hostname).slice(0,110);a.style.cssText='color:#4c65b7;text-decoration:underline;overflow-wrap:anywhere';box.appendChild(a)}catch{}});if(box.children.length>1)el.appendChild(box);}
  }
- appendWebsitePreview(el,text);$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;
+ appendWebsitePreview(el,text);$('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
 const STREAM_IDLE_TIMEOUT_MS=75000;
 async function readChatStream(response,wait){
