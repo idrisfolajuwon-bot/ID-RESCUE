@@ -102,7 +102,7 @@
       if(!bubble)return;
       const action=button.dataset.idrisAction;
       const answer=bubble.dataset.idrisResponse||bubble.innerText||'';
-      const announce=message=>{button.title=message;button.setAttribute('aria-label',message);const small=button.querySelector('small');if(small)small.textContent=message;};
+      const announce=message=>{button.title=message;button.setAttribute('aria-label',message);};
       if(action==='copy'){
         try{await navigator.clipboard.writeText(answer);announce('Copied');}
         catch{announce('Copy unavailable');}
@@ -122,11 +122,15 @@
         window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(answer);window.speechSynthesis.speak(utterance);announce('Reading aloud');
       }else if(action==='more'){
         const existing=bubble.querySelector('.idris-response-more');
-        if(existing){existing.remove();return;}
-        const menu=document.createElement('div');menu.className='idris-response-more';
-        const save=document.createElement('button');save.type='button';save.textContent='Save response to Library';
-        save.addEventListener('click',()=>{if(typeof window.idrisSaveToVault==='function'){window.idrisSaveToVault('AI Response','Saved IDRIS response',answer);save.textContent='Saved to Library';}else save.textContent='Library unavailable';});
-        menu.appendChild(save);bubble.appendChild(menu);
+        if(existing){existing.remove();button.setAttribute('aria-expanded','false');return;}
+        responseLog.querySelectorAll('.idris-response-more').forEach(menu=>menu.remove());
+        const menu=document.createElement('div');menu.className='idris-response-more';menu.setAttribute('role','group');menu.setAttribute('aria-label','More response actions');
+        [['read','Read aloud'],['save','Save to Library']].forEach(([name,label])=>{const item=document.createElement('button');item.type='button';item.dataset.idrisAction=name;item.textContent=label;menu.appendChild(item)});
+        bubble.appendChild(menu);button.setAttribute('aria-expanded','true');
+      }else if(action==='save'){
+        if(typeof window.idrisSaveToVault==='function'){window.idrisSaveToVault('AI Response','Saved IDRIS response',answer);announce('Saved to Library');}
+        else announce('Library unavailable');
+        bubble.querySelector('.idris-response-more')?.remove();
       }
     });
   }
