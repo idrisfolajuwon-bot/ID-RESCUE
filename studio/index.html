@@ -4067,8 +4067,17 @@ function addBubble(role,text,sources=[]){
  if(role==='assistant'){
   el.dataset.idrisResponse=String(text);
   const tools=document.createElement('div');tools.className='idris-response-actions';tools.setAttribute('aria-label','Response actions');
-  const actions=[['copy','Copy','⧉'],['good','Good','＋'],['bad','Bad','−'],['share','Share','↗'],['regenerate','Regenerate','⟳'],['read','Read aloud','◖))'],['more','More','···']];
-  actions.forEach(([action,label,icon])=>{const button=document.createElement('button');button.type='button';button.className='idris-response-action';button.dataset.idrisAction=action;button.setAttribute('aria-label',label);button.title=label;button.innerHTML='<span aria-hidden="true">'+icon+'</span><small>'+label+'</small>';tools.appendChild(button)});
+  tools.setAttribute('role','toolbar');
+  const icons={
+   copy:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+   good:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 4l-2 6a3 3 0 0 1-3 2H7"/></svg>',
+   bad:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V3H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3Zm0 0 5 8a3 3 0 0 0 2-3l-1-5h5a3 3 0 0 0 3-4l-2-6a3 3 0 0 0-3-2H7"/></svg>',
+   share:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-5M9 13l6 5"/></svg>',
+   regenerate:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>',
+   more:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
+  };
+  const actions=[['copy','Copy'],['good','Good response'],['bad','Bad response'],['share','Share'],['regenerate','Regenerate'],['more','More options']];
+  actions.forEach(([action,label])=>{const button=document.createElement('button');button.type='button';button.className='idris-response-action';button.dataset.idrisAction=action;button.setAttribute('aria-label',label);button.title=label;if(action==='good'||action==='bad')button.setAttribute('aria-pressed','false');button.innerHTML=icons[action];tools.appendChild(button)});
   el.appendChild(tools);
  }
  $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
@@ -5153,5 +5162,5 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 
 <!-- Idris AI Studio interface refresh -->
 <link rel="stylesheet" href="./idris-ai-refresh.css?v=8">
-<script src="./idris-ai-refresh.js?v=10"></script>
+<script src="./idris-ai-refresh.js?v=11"></script>
 </body></html>
