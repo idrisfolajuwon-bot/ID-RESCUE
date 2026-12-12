@@ -9,7 +9,7 @@ const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
 assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=8"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=8"/, "main page must load refresh JS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=9"/, "main page must load the fixed refresh JS");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
@@ -57,3 +57,14 @@ console.log("Idris AI Studio refresh and workshop integration checks passed.");
 
 assert.match(html, /\$\('chatLog'\)\.scrollTop=1e9/, "chat bubbles must avoid synchronous scrollHeight layout reads on mobile");
 assert.match(html, /window\.scrollTo\(0,0\)/, "page navigation must use instant scrolling to avoid smooth-scroll layout stalls");
+assert.match(js, /crumb\.textContent!==\x27Idris AI\x27/, "Chat title observer must skip redundant text writes to prevent a MutationObserver loop");
+assert.doesNotMatch(js, /observer\.observe\(crumb,/, "Chat title must not observe its own text mutations");
+assert.match(html, /async function addUserBubbleWithDiagnostics\(message,files=\[\]\)/, "user bubble rendering must expose detailed diagnostic checkpoints");
+assert.match(html, /3F · Chat scroll positioned/, "user bubble diagnostics must confirm completion of chat scrolling");
+assert.match(html, /await addUserBubbleWithDiagnostics\(visibleMessage,filesToSend\)/, "all user messages and attachments must use the diagnostic renderer");
+assert.doesNotMatch(html, /\$\('chatLog'\)\.scrollTop=\$\('chatLog'\)\.scrollHeight/, "chat UI must avoid synchronous scrollHeight layout reads");
+assert.match(html, /const readNext=\(\)=>[\s\S]{0,500}App Builder stopped receiving updates for 75 seconds/, "App Builder streams must have an idle timeout");
+assert.match(html, /await readNext\(\);if\(part\.done\)break/, "App Builder must use its bounded stream reader");
+assert.match(sw, /idris-ai-studio-v82/, "service worker must install a fresh cache after the interaction fixes");
+assert.match(sw, /idris-ai-refresh\.js\?v=9/, "service worker must cache the fixed refresh script");
+
