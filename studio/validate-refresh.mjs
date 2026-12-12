@@ -8,8 +8,8 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=8"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=11"/, "main page must load the fixed refresh JS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=10"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=12"/, "main page must load the fixed refresh JS");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
@@ -65,25 +65,25 @@ assert.match(html, /await addUserBubbleWithDiagnostics\(visibleMessage,filesToSe
 assert.doesNotMatch(html, /\$\('chatLog'\)\.scrollTop=\$\('chatLog'\)\.scrollHeight/, "chat UI must avoid synchronous scrollHeight layout reads");
 assert.match(html, /const readNext=\(\)=>[\s\S]{0,500}App Builder stopped receiving updates for 75 seconds/, "App Builder streams must have an idle timeout");
 assert.match(html, /await readNext\(\);if\(part\.done\)break/, "App Builder must use its bounded stream reader");
-assert.match(sw, /idris-ai-studio-v84/, "service worker must install a fresh cache after the interaction fixes");
-assert.match(sw, /idris-ai-refresh\.js\?v=11/, "service worker must cache the fixed refresh script");
+assert.match(sw, /idris-ai-studio-v85/, "service worker must install a fresh cache after the interaction fixes");
+assert.match(sw, /idris-ai-refresh\.js\?v=12/, "service worker must cache the fixed refresh script");
 
 
 assert.match(html, /data-idris-action/ , "AI responses must expose delegated action controls");
-assert.match(html, /idris-ai-refresh\.js\?v=11/, "main page must load response action handlers");
+assert.match(html, /idris-ai-refresh\.js\?v=12/, "main page must load response action handlers");
 assert.match(js, /responseLog\.addEventListener\('click'/, "response actions use one delegated click listener");
 assert.match(js, /navigator\.clipboard\.writeText\(answer\)/, "copy and share response actions must use the clipboard");
 assert.match(js, /navigator\.share\(\{title:'IDRIS AI response',text:answer\}\)/, "share action must use native share when available");
 assert.match(js, /speechSynthesis\.speak\(utterance\)/, "read aloud action must use browser speech synthesis");
 assert.match(css, /\.idris-response-actions/, "response action bar must have a dedicated compact style");
-assert.match(sw, /idris-ai-studio-v84/, "service worker must install a fresh cache for response actions");
-assert.match(sw, /idris-ai-refresh\.js\?v=11/, "service worker must cache response action handlers");
+assert.match(sw, /idris-ai-studio-v85/, "service worker must install a fresh cache for response actions");
+assert.match(sw, /idris-ai-refresh\.js\?v=12/, "service worker must cache response action handlers");
 
 assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenerate action must safely resubmit the latest text prompt");
 
 assert.match(html, /aria-label',label\);button\.title=label/, "response action icons must retain accessible labels and tooltips");
 assert.match(html, /tools\.setAttribute\('role','toolbar'\)/, "response controls must expose toolbar semantics");
 assert.doesNotMatch(html, /button\.innerHTML=.*<small>/, "response controls must not show text labels");
-assert.match(css, /\.idris-response-action svg\{width:16px;height:16px/, "response controls must use small icon-only buttons");
+assert.match(css, /\.idris-response-action svg\{width:17px;height:17px/, "response controls must use small icon-only buttons");
 assert.match(css, /\.idris-response-more button/, "secondary actions must be inside the overflow menu");
 assert.match(js, /\['read','Read aloud'\],\['save','Save to Library'\]/, "less-used actions must be hidden under More");
