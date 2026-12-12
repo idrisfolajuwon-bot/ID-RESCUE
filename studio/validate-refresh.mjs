@@ -54,3 +54,6 @@ assert.equal(manifest.theme_color, "#FBFAF7");
 assert.match(sw, /idris-ai-refresh\.css/);
 assert.match(sw, /idris-ai-refresh\.js/);
 console.log("Idris AI Studio refresh and workshop integration checks passed.");
+
+assert.match(html, /\$\('chatLog'\)\.scrollTop=1e9/, "chat bubbles must avoid synchronous scrollHeight layout reads on mobile");
+assert.match(html, /window\.scrollTo\(0,0\)/, "page navigation must use instant scrolling to avoid smooth-scroll layout stalls");
