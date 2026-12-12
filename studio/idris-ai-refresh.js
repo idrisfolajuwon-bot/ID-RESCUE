@@ -79,7 +79,7 @@
   const chatPage=$('#chat');
   const crumb=$('#crumb');
   const keepChatTitle=()=>{
-    if(chatPage&&chatPage.classList.contains('active')&&crumb)crumb.textContent='Idris AI';
+    if(chatPage&&chatPage.classList.contains('active')&&crumb&&crumb.textContent!=='Idris AI')crumb.textContent='Idris AI';
   };
   keepChatTitle();
   if(crumb&&window.MutationObserver){
