@@ -337,3 +337,56 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 .idris-response-more{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:6px;width:max-content;max-width:100%;border:1px solid #263b59;border-radius:10px;background:#101a2b;box-shadow:0 8px 24px #0004}
 .idris-response-more button{border:0;border-radius:7px;padding:7px 9px;background:#1b2d47;color:#dce8fa;font-size:11px;font-weight:650}
 @media(max-width:520px){.idris-response-actions{gap:4px}.idris-response-action{width:34px;height:34px;min-width:34px;min-height:34px}}
+
+
+/* ChatGPT-inspired response action row — flat, quiet, and consistent in both themes. */
+#chat .bubble.assistant .idris-response-actions{
+  display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:2px!important;
+  width:100%!important;min-height:32px!important;margin:13px 0 0!important;padding:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+#chat .bubble.assistant .idris-response-action{
+  display:grid!important;place-items:center!important;flex:0 0 32px!important;
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  padding:0!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:var(--idris-muted)!important;opacity:.9!important;
+  cursor:pointer!important;touch-action:manipulation!important;
+  transition:background-color .14s ease,color .14s ease,opacity .14s ease!important;
+  box-shadow:none!important;
+}
+#chat .bubble.assistant .idris-response-action svg{
+  display:block!important;width:17px!important;height:17px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#chat .bubble.assistant .idris-response-action:hover,
+#chat .bubble.assistant .idris-response-action:focus-visible{
+  background:color-mix(in srgb,var(--idris-ink) 8%,transparent)!important;
+  color:var(--idris-ink)!important;opacity:1!important;
+}
+#chat .bubble.assistant .idris-response-action[aria-pressed="true"],
+#chat .bubble.assistant .idris-response-action.is-selected{
+  background:var(--idris-accent-soft)!important;color:var(--idris-accent)!important;opacity:1!important;
+}
+#chat .bubble.assistant .idris-response-more{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;
+  width:max-content!important;min-width:160px!important;max-width:min(240px,90%)!important;
+  margin:4px 0 0!important;padding:5px!important;
+  border:1px solid var(--idris-line)!important;border-radius:11px!important;
+  background:var(--idris-paper)!important;color:var(--idris-ink)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)!important;
+}
+#chat .bubble.assistant .idris-response-more button{
+  display:block!important;width:100%!important;min-height:34px!important;padding:7px 10px!important;
+  border:0!important;border-radius:7px!important;background:transparent!important;
+  color:var(--idris-ink)!important;font-size:12px!important;font-weight:500!important;
+  line-height:1.4!important;text-align:left!important;box-shadow:none!important;
+}
+#chat .bubble.assistant .idris-response-more button:hover,
+#chat .bubble.assistant .idris-response-more button:focus-visible{
+  background:color-mix(in srgb,var(--idris-ink) 7%,transparent)!important;
+}
+@media(max-width:520px){
+  #chat .bubble.assistant .idris-response-actions{gap:1px!important;margin-top:12px!important}
+  #chat .bubble.assistant .idris-response-action{flex-basis:34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
+}
