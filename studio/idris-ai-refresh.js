@@ -91,6 +91,46 @@
     observer.observe(chatPage,{attributes:true,attributeFilter:['class']});
   }
 
+  /* Lightweight, delegated response actions: one listener for the whole chat. */
+  const responseLog=$('#chatLog');
+  if(responseLog&&!responseLog.dataset.idrisActionsBound){
+    responseLog.dataset.idrisActionsBound='true';
+    responseLog.addEventListener('click',async event=>{
+      const button=event.target.closest('[data-idris-action]');
+      if(!button||!responseLog.contains(button))return;
+      const bubble=button.closest('.bubble.assistant');
+      if(!bubble)return;
+      const action=button.dataset.idrisAction;
+      const answer=bubble.dataset.idrisResponse||bubble.innerText||'';
+      const announce=message=>{button.title=message;button.setAttribute('aria-label',message);const small=button.querySelector('small');if(small)small.textContent=message;};
+      if(action==='copy'){
+        try{await navigator.clipboard.writeText(answer);announce('Copied');}
+        catch{announce('Copy unavailable');}
+      }else if(action==='good'||action==='bad'){
+        const selected=action==='good'?'good':'bad';
+        bubble.querySelectorAll('[data-idris-action="good"],[data-idris-action="bad"]').forEach(item=>{item.classList.toggle('is-selected',item===button);item.setAttribute('aria-pressed',String(item===button))});
+        try{localStorage.setItem('idris-response-feedback-v1',JSON.stringify({choice:selected,at:Date.now(),sample:answer.slice(0,120)}));}catch{}
+        announce(selected==='good'?'Feedback saved':'Feedback saved');
+      }else if(action==='share'){
+        try{if(navigator.share)await navigator.share({title:'IDRIS AI response',text:answer});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(answer);announce('Copied to share');}else announce('Sharing unavailable');}
+        catch(error){if(error?.name!=='AbortError')announce('Share unavailable');}
+      }else if(action==='regenerate'){
+        if(typeof window.idrisRegenerateLastReply==='function')window.idrisRegenerateLastReply(bubble);
+        else announce('Regenerate unavailable');
+      }else if(action==='read'){
+        if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){announce('Read aloud unavailable');return;}
+        window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(answer);window.speechSynthesis.speak(utterance);announce('Reading aloud');
+      }else if(action==='more'){
+        const existing=bubble.querySelector('.idris-response-more');
+        if(existing){existing.remove();return;}
+        const menu=document.createElement('div');menu.className='idris-response-more';
+        const save=document.createElement('button');save.type='button';save.textContent='Save response to Library';
+        save.addEventListener('click',()=>{if(typeof window.idrisSaveToVault==='function'){window.idrisSaveToVault('AI Response','Saved IDRIS response',answer);save.textContent='Saved to Library';}else save.textContent='Library unavailable';});
+        menu.appendChild(save);bubble.appendChild(menu);
+      }
+    });
+  }
+
   /* Lovable-approved welcome prompts, adapted to the existing chat composer. */
   const greeting = $('#chatFirstGreeting');
   const promptItems = [
