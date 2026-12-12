@@ -21,6 +21,9 @@ assert.match(html, /authTimeout\(operation,20000/, "sign-in requests must fail v
 assert.match(html, /authTimeout\(client\.auth\.getSession\(\),12000/, "session restoration must be bounded");
 assert.match(html, /authTimeout\(supabaseClient\.auth\.getSession\(\),12000/, "chat sends must not wait forever for session lookup");
 assert.ok(html.includes("let wait=null;") && html.includes("  chatMessages.push"), "chat send UI cleanup must cover setup before network requests");
+assert.match(html, /function sendDiagnosticPause\(stage\)/, "send handler must expose visible diagnostic checkpoints");
+assert.match(html, /4 · message bubble created/, "send diagnostic must identify successful bubble creation");
+assert.match(html, /5 · input cleared; preparing AI request/, "send diagnostic must identify completion of local UI setup");
 assert.match(html, /if\(wait\)wait\.remove\(\)/, "chat send errors must safely remove the pending indicator");
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
