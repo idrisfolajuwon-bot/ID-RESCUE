@@ -101,7 +101,7 @@
       const bubble=button.closest('.bubble.assistant');
       if(!bubble)return;
       const action=button.dataset.idrisAction;
-      const answer=bubble.dataset.idrisResponse||bubble.innerText||'';
+      const answer=bubble.dataset.idrisResponse||(()=>{const copy=bubble.cloneNode(true);copy.querySelectorAll('.idris-response-actions,.idris-response-more').forEach(node=>node.remove());return copy.innerText||''})();
       const announce=message=>{button.title=message;button.setAttribute('aria-label',message);};
       if(action==='copy'){
         try{await navigator.clipboard.writeText(answer);announce('Copied');}
