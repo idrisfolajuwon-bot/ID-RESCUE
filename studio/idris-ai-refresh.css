@@ -328,13 +328,12 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 #authGate *{pointer-events:auto!important;touch-action:manipulation!important}
 #authGate input,#authGate button,#authGate label{position:relative;z-index:1}
 
-/* Compact, low-cost AI response action bar */
-.idris-response-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding-top:9px;border-top:1px solid #e9eaf1}
-.idris-response-action{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 8px;border:1px solid transparent;border-radius:9px;background:transparent;color:#747b8e;font:600 11px/1.2 Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.idris-response-action>span{font-size:15px;line-height:1}
-.idris-response-action small{font-size:10px}
-.idris-response-action:hover,.idris-response-action:focus-visible{background:#f1f0ff;border-color:#e2dfff;color:#5144bd}
-.idris-response-action.is-selected{background:#eeedff;border-color:#dcd8ff;color:#5144bd}
-.idris-response-more{display:flex;gap:6px;margin-top:7px}
-.idris-response-more button{padding:8px 10px;border:1px solid #e3e5ee;border-radius:9px;background:#fff;color:#4d5570;font-size:11px;font-weight:650}
-@media(max-width:520px){.idris-response-actions{gap:2px}.idris-response-action{min-height:38px;padding:6px 7px}.idris-response-action small{font-size:9px}}
+/* Minimal icon-only response toolbar */
+.idris-response-actions{display:flex;align-items:center;gap:5px;margin:8px 0 0;padding:0;border:0;min-height:34px}
+.idris-response-action{display:grid;place-items:center;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;border:0;border-radius:9px;background:transparent;color:#91a0b8;cursor:pointer;touch-action:manipulation;transition:background .14s ease,color .14s ease}
+.idris-response-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.idris-response-action:hover,.idris-response-action:focus-visible{background:#1b2d47;color:#e7f2ff}
+.idris-response-action.is-selected,.idris-response-action[aria-pressed="true"]{background:#183d3b;color:#68f0d1}
+.idris-response-more{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:6px;width:max-content;max-width:100%;border:1px solid #263b59;border-radius:10px;background:#101a2b;box-shadow:0 8px 24px #0004}
+.idris-response-more button{border:0;border-radius:7px;padding:7px 9px;background:#1b2d47;color:#dce8fa;font-size:11px;font-weight:650}
+@media(max-width:520px){.idris-response-actions{gap:4px}.idris-response-action{width:34px;height:34px;min-width:34px;min-height:34px}}
