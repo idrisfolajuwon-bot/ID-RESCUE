@@ -4386,8 +4386,20 @@ window.addEventListener('idris-native-voice',event=>{
  field.dispatchEvent(new Event('input',{bubbles:true}));
  $('sendToAI')?.click();
 });
+function sendDiagnosticPause(stage){
+ let panel=document.getElementById('sendDiagnosticPanel');
+ if(!panel){
+  panel=document.createElement('div');panel.id='sendDiagnosticPanel';
+  panel.style.cssText='position:fixed;top:12px;right:12px;z-index:2147483646;max-width:calc(100vw - 24px);padding:9px 12px;border:1px solid #8b83ff;border-radius:10px;background:#17152b;color:#fff;font:600 12px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0004;pointer-events:none';
+  document.body.appendChild(panel);
+ }
+ panel.textContent='IDRIS SEND CHECK · '+stage;
+ return new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+}
 $('sendToAI').onclick=async()=>{
+ await sendDiagnosticPause('1 · tap received');
  const field=$('chatDraft'),message=field.value.trim(),btn=$('sendToAI'),filesToSend=chatAttachments.slice();
+ await sendDiagnosticPause('2 · message read');
  if(!message&&!filesToSend.length){startIdrisVoiceMode();return;}
  if(btn.disabled)return;
  const imageFiles=filesToSend.filter(x=>x.kind==='image'),textFiles=filesToSend.filter(x=>x.kind==='text');
@@ -4398,8 +4410,11 @@ $('sendToAI').onclick=async()=>{
  let wait=null;
  try{
   chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
+  await sendDiagnosticPause('3 · message stored; creating bubble');
   if(filesToSend.length)addUserAttachmentBubble(visibleMessage,filesToSend);else addBubble('user',visibleMessage);
+  await sendDiagnosticPause('4 · message bubble created');
   field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='…';
+  await sendDiagnosticPause('5 · input cleared; preparing AI request');
   wait=document.createElement('div');wait.className='bubble note processing-dot';wait.innerHTML='<span class="processing-dot-core" role="status" aria-label="IDRIS is responding"></span>';$('chatLog').appendChild(wait);
   if(imageFiles.length){
    const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i;
