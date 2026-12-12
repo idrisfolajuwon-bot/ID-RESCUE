@@ -4065,6 +4065,29 @@ function addBubble(role,text,sources=[]){
  }
  appendWebsitePreview(el,text);$('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
+async function addUserBubbleWithDiagnostics(message,files=[]){
+ await sendDiagnosticPause('3A · updating Chat layout');
+ const chat=$('chat');if(chat)chat.classList.add('has-messages');
+ await sendDiagnosticPause('3B · Chat layout updated');
+ const el=document.createElement('div');el.className='bubble user';
+ if(files.length){
+  if(message){const t=document.createElement('div');t.textContent=message;el.appendChild(t);}
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:7px';
+  files.forEach(file=>{
+   if(file.kind==='image'){const img=document.createElement('img');img.src=file.dataUrl;img.alt=file.name;img.style.cssText='width:92px;height:92px;object-fit:cover;border-radius:9px';row.appendChild(img);}
+   else{const tag=document.createElement('span');tag.textContent='📄 '+file.name;tag.style.cssText='font-size:11px;padding:6px 8px;border-radius:8px;background:#e9edf5';row.appendChild(tag);}
+  });
+  el.appendChild(row);
+ }else{el.textContent=message;}
+ await sendDiagnosticPause('3C · message content attached');
+ appendWebsitePreview(el,message);
+ await sendDiagnosticPause('3D · website preview check completed');
+ const log=$('chatLog');if(!log)throw new Error('The Chat message area is not available.');
+ log.appendChild(el);
+ await sendDiagnosticPause('3E · bubble inserted into Chat');
+ log.scrollTop=1e9;
+ await sendDiagnosticPause('3F · Chat scroll positioned');
+}
 const STREAM_IDLE_TIMEOUT_MS=75000;
 async function readChatStream(response,wait){
  if(!response.ok){const d=await readApiJson(response);throw Error(d.error||'The AI could not respond.');}
@@ -4077,7 +4100,7 @@ async function readChatStream(response,wait){
  const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';$('chatLog').appendChild(bubble);
  const reader=response.body.getReader(),decoder=new TextDecoder();
  let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
- const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=$('chatLog').scrollHeight;};
+ const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=1e9;};
  const schedulePaint=()=>{if(paintQueued)return;paintQueued=true;frameId=requestAnimationFrame(paint);};
  const consume=line=>{
   if(!line.startsWith('data:'))return;
@@ -4178,13 +4201,7 @@ function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI'){
  downloadBtn.onclick=()=>download('idris-ai-image-result.png',blob);
  const promptBtn=document.createElement('button');promptBtn.className='soft-btn';promptBtn.textContent='COPY PROMPT';
  promptBtn.onclick=()=>copy(prompt);
- actions.append(downloadBtn,promptBtn);el.append(img,caption,actions);$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;
-}
-function addUserAttachmentBubble(message,files){
- const el=document.createElement('div');el.className='bubble user';if(message){const t=document.createElement('div');t.textContent=message;el.appendChild(t);}
- const row=document.createElement('div');row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:7px';
- files.forEach(file=>{if(file.kind==='image'){const img=document.createElement('img');img.src=file.dataUrl;img.alt=file.name;img.style.cssText='width:92px;height:92px;object-fit:cover;border-radius:9px';row.appendChild(img);}else{const tag=document.createElement('span');tag.textContent='📄 '+file.name;tag.style.cssText='font-size:11px;padding:6px 8px;border-radius:8px;background:#e9edf5';row.appendChild(tag);}});
- el.appendChild(row);$('chatLog').appendChild(el);$('chatLog').scrollTop=$('chatLog').scrollHeight;
+ actions.append(downloadBtn,promptBtn);el.append(img,caption,actions);$('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
 let thinkDeeplyEnabled=false;
 const THINK_DEEPLY_PROMPT='For this response, use a more deliberate problem-solving approach. Carefully understand the user\'s goal, identify important constraints and assumptions, consider plausible alternatives, check the answer for mistakes and uncertainty, and then give the clearest useful answer. For complex tasks, organize the result into practical steps. Do not reveal private chain-of-thought or hidden internal reasoning; provide only a concise explanation of the key reasoning and conclusions.';
@@ -4411,7 +4428,7 @@ $('sendToAI').onclick=async()=>{
  try{
   chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
   await sendDiagnosticPause('3 · message stored; creating bubble');
-  if(filesToSend.length)addUserAttachmentBubble(visibleMessage,filesToSend);else addBubble('user',visibleMessage);
+  await addUserBubbleWithDiagnostics(visibleMessage,filesToSend);
   await sendDiagnosticPause('4 · message bubble created');
   field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='…';
   await sendDiagnosticPause('5 · input cleared; preparing AI request');
@@ -5056,8 +5073,15 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
     if(data.type==='error'){streamError=String(data.error||'App generation failed.');return}
     if(data.type==='done')result=data;
    };
+   const readNext=()=>{
+    let timer;
+    return Promise.race([
+     reader.read(),
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('App Builder stopped receiving updates for 75 seconds. Your prompt is still here—please try again.')),75000)})
+    ]).catch(error=>{void reader.cancel(error).catch(()=>{});throw error}).finally(()=>clearTimeout(timer));
+   };
    while(true){
-    const part=await reader.read();if(part.done)break;
+    const part=await readNext();if(part.done)break;
     buffer+=decoder.decode(part.value,{stream:true});
     const lines=buffer.split(/\r?\n/);buffer=lines.pop()||'';
     for(const line of lines)consume(line);
@@ -5106,5 +5130,5 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 
 <!-- Idris AI Studio interface refresh -->
 <link rel="stylesheet" href="./idris-ai-refresh.css?v=8">
-<script src="./idris-ai-refresh.js?v=8"></script>
+<script src="./idris-ai-refresh.js?v=9"></script>
 </body></html>
