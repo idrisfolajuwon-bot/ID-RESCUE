@@ -83,7 +83,7 @@ assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenera
 
 assert.match(html, /aria-label',label\);button\.title=label/, "response action icons must retain accessible labels and tooltips");
 assert.match(html, /tools\.setAttribute\('role','toolbar'\)/, "response controls must expose toolbar semantics");
-assert.doesNotMatch(html, /<small>\x27\+label\+\x27<\\/small>/, "response controls must not show text labels");
+assert.doesNotMatch(html, /button\.innerHTML=.*<small>/, "response controls must not show text labels");
 assert.match(css, /\.idris-response-action svg\{width:16px;height:16px/, "response controls must use small icon-only buttons");
 assert.match(css, /\.idris-response-more button/, "secondary actions must be inside the overflow menu");
 assert.match(js, /\['read','Read aloud'\],\['save','Save to Library'\]/, "less-used actions must be hidden under More");
