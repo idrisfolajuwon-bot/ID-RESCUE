@@ -125,8 +125,16 @@
         if(existing){existing.remove();button.setAttribute('aria-expanded','false');return;}
         responseLog.querySelectorAll('.idris-response-more').forEach(menu=>menu.remove());
         const menu=document.createElement('div');menu.className='idris-response-more';menu.setAttribute('role','group');menu.setAttribute('aria-label','More response actions');
-        [['read','Read aloud'],['save','Save to Library']].forEach(([name,label])=>{const item=document.createElement('button');item.type='button';item.dataset.idrisAction=name;item.textContent=label;menu.appendChild(item)});
+        [['read','Read aloud'],['save','Save to Library'],['send-chatdun','Send to CHATDUN']].forEach(([name,label])=>{const item=document.createElement('button');item.type='button';item.dataset.idrisAction=name;item.textContent=label;menu.appendChild(item)});
         bubble.appendChild(menu);button.setAttribute('aria-expanded','true');
+      }else if(action==='send-chatdun'){
+        const text=String(answer||'').trim();
+        if(!text){announce('Nothing to send');return;}
+        const payload={source:'idris-ai-studio',text:text.slice(0,30000),createdAt:Date.now()};
+        try{localStorage.setItem('idris-ai-studio-to-chatdun-v1',JSON.stringify(payload));}
+        catch(error){announce('Could not prepare the CHATDUN draft');return;}
+        if(text.length>30000)announce('Long reply shortened for CHATDUN');
+        window.location.assign('https://idrisfolajuwon-bot.github.io/chatdun/?from=idris-ai-studio');
       }else if(action==='save'){
         if(typeof window.idrisSaveToVault==='function'){window.idrisSaveToVault('AI Response','Saved IDRIS response',answer);announce('Saved to Library');}
         else announce('Library unavailable');
