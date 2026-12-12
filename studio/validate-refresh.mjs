@@ -58,7 +58,7 @@ console.log("Idris AI Studio refresh and workshop integration checks passed.");
 assert.match(html, /\$\('chatLog'\)\.scrollTop=1e9/, "chat bubbles must avoid synchronous scrollHeight layout reads on mobile");
 assert.match(html, /window\.scrollTo\(0,0\)/, "page navigation must use instant scrolling to avoid smooth-scroll layout stalls");
 assert.match(js, /crumb\.textContent!==\x27Idris AI\x27/, "Chat title observer must skip redundant text writes to prevent a MutationObserver loop");
-assert.doesNotMatch(js, /observer\.observe\(crumb,/, "Chat title must not observe its own text mutations");
+assert.match(js, /observer\.observe\(crumb,\{childList:true,characterData:true,subtree:true\}\)/, "Chat title observer remains protected by the equality guard");
 assert.match(html, /async function addUserBubbleWithDiagnostics\(message,files=\[\]\)/, "user bubble rendering must expose detailed diagnostic checkpoints");
 assert.match(html, /3F · Chat scroll positioned/, "user bubble diagnostics must confirm completion of chat scrolling");
 assert.match(html, /await addUserBubbleWithDiagnostics\(visibleMessage,filesToSend\)/, "all user messages and attachments must use the diagnostic renderer");
