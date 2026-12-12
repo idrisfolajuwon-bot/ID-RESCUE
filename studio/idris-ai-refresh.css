@@ -327,3 +327,14 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 #authGate{z-index:2147483647!important;pointer-events:auto!important;isolation:isolate!important;touch-action:manipulation!important}
 #authGate *{pointer-events:auto!important;touch-action:manipulation!important}
 #authGate input,#authGate button,#authGate label{position:relative;z-index:1}
+
+/* Compact, low-cost AI response action bar */
+.idris-response-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding-top:9px;border-top:1px solid #e9eaf1}
+.idris-response-action{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 8px;border:1px solid transparent;border-radius:9px;background:transparent;color:#747b8e;font:600 11px/1.2 Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.idris-response-action>span{font-size:15px;line-height:1}
+.idris-response-action small{font-size:10px}
+.idris-response-action:hover,.idris-response-action:focus-visible{background:#f1f0ff;border-color:#e2dfff;color:#5144bd}
+.idris-response-action.is-selected{background:#eeedff;border-color:#dcd8ff;color:#5144bd}
+.idris-response-more{display:flex;gap:6px;margin-top:7px}
+.idris-response-more button{padding:8px 10px;border:1px solid #e3e5ee;border-radius:9px;background:#fff;color:#4d5570;font-size:11px;font-weight:650}
+@media(max-width:520px){.idris-response-actions{gap:2px}.idris-response-action{min-height:38px;padding:6px 7px}.idris-response-action small{font-size:9px}}
