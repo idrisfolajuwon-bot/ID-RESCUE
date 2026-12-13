@@ -236,7 +236,7 @@ async function openRealConversation(id){
  $('#messages').innerHTML='<div class="day">YOUR CONVERSATION</div>';
  if(msgError){const p=document.createElement('div');p.textContent='Could not load messages: '+msgError.message;p.style.cssText='color:#ffb2b2;font-size:11px';$('#messages').append(p)}else (data||[]).forEach(appendLiveMessage);
  liveChannel=sb.channel('chatdun-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_messages',filter:'conversation_id=eq.'+id},payload=>appendLiveMessage(payload.new)).subscribe();
- $('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+ $$('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
  if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
 }
 
