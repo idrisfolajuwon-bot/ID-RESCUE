@@ -223,8 +223,6 @@ async function setView(next){
  target.classList.add('active');
  const navView=next==='calls'?'settings':next;
  all('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===navView));
- let labels={chats:'Messages',circles:'Circles',moments:'Moments',people:'People',calls:'Calls',settings:'Settings'};
- one('#crumb').textContent=labels[next]||'Messages';
  one('#inboxtitle').textContent=({chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',calls:'Recent calls.',settings:'Your space.'})[next];
  one('#inboxsub').textContent=({chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',calls:'Every voice has a place.',settings:'Make CHATDUN feel like yours.'})[next];
  one('#filters').style.display=next==='chats'?'flex':'none';
