@@ -1115,7 +1115,7 @@ body{background:#fff!important}
 @media(max-width:899px){.sidebar-chat-tools > .sidebar-history-heading{margin-top:auto!important}.sidebar-recent{flex:0 1 34vh!important;max-height:34vh!important}}
 
 /* Build 37 — working chat attachment picker */
-#chatFileInput{display:none!important}
+#chatFileInput{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
 .chat-attachment-list{display:flex;flex-wrap:wrap;gap:7px;padding:7px 2px 2px}
 .chat-attachment-list:empty{display:none}
 .chat-attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;border:1px solid #e2e5ef;border-radius:10px;background:#f7f8fc;color:#39445b;font-size:11px}
@@ -2837,7 +2837,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    </div>
    <div class="chat-compose-dock">
     <div class="chat-compose">
-     <button type="button" class="compose-plus" id="composeTools" aria-label="Attach images and documents" title="Attach images, PDFs, Word or text files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input id="chatFileInput" type="file" accept="image/png,image/jpeg,image/webp,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv,.json" multiple hidden>
+     <label for="chatFileInput" class="compose-plus" aria-label="Attach images and documents" title="Attach images, PDFs, Word or text files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></label><input id="chatFileInput" type="file" accept="image/png,image/jpeg,image/webp,.pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv,.json" multiple aria-label="Choose files to attach">
      <textarea id="chatDraft" placeholder="Message IDRIS AI…" rows="1" aria-label="Message IDRIS"></textarea>
      <button type="button" class="think-deeply-toggle" id="thinkDeeplyToggle" aria-pressed="false" aria-label="Think Deeply off" title="Toggle Think Deeply">
       <span class="think-deeply-spark" aria-hidden="true">✦</span><span class="think-deeply-label">Think</span>
@@ -4256,7 +4256,7 @@ function renderChatAttachments(){
  const label=document.createElement('span');label.textContent=file.name;chip.appendChild(label);
  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+file.name);remove.addEventListener('click',()=>{chatAttachments.splice(index,1);renderChatAttachments();});chip.appendChild(remove);list.appendChild(chip);});
 }
-$('composeTools')?.addEventListener('click',()=>{const picker=$('chatFileInput');if(picker){picker.value='';picker.click();}});
+
 let pdfjsPromise=null,mammothPromise=null;
 const MAX_DOCUMENT_TEXT=12000;
 async function loadPdfJs(){
