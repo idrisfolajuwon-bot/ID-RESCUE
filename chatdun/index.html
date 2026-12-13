@@ -233,7 +233,7 @@ async function startNewChat(){
 }
 const newButton=document.createElement('button');newButton.className='newchat';newButton.innerHTML='<span>＋</span> Start a new conversation';newButton.addEventListener('click',startNewChat);$('.inboxhead')?.append(newButton);
 const settingsPanel=$('#view-settings .screen');if(settingsPanel){const out=document.createElement('button');out.className='signout';out.textContent='Sign out of CHATDUN';out.style.marginTop='18px';out.addEventListener('click',async()=>{if(liveChannel)await sb.removeChannel(liveChannel);await sb.auth.signOut();location.reload()});settingsPanel.append(out)}
-sb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&!currentUser){currentUser=session.user;try{await ensureProfile(currentUser);await enterApp()}catch(e){notice(e.message,true);$('#authGate').style.display='grid'}}else if(!session?.user&&event==='SIGNED_OUT'){$('#authGate').style.display='grid'}});
+
 (async()=>{const {data,error}=await sb.auth.getSession();if(error){notice(error.message,true);return}if(data.session){currentUser=data.session.user;try{await ensureProfile(currentUser);await enterApp()}catch(e){notice(e.message,true)}}else{$('#authGate').style.display='grid';$('.app').style.display='none';$('#mobilebar').style.display='none'}})();
 </script>
 </body></html>
