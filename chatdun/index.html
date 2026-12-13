@@ -125,7 +125,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SB_URL='https://fgkylbebokqcviqcbmoi.supabase.co';
 const SB_KEY='sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj';
 const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
 let currentUser=null,currentProfile=null,currentConversation=null,liveChannel=null,authMode='signin',profiles=new Map(),seen=new Set();
 const notice=(message,error=false)=>{const el=$('#authNotice');el.textContent=message;el.classList.toggle('error',error)};
 function mode(next){authMode=next;const signup=next==='signup';$('#displayField').hidden=!signup;$('#usernameField').hidden=!signup;$('#authTitle').textContent=signup?'Create your space':'Welcome to CHATDUN';$('#authKicker').textContent=signup?'YOUR NEXT CHAPTER STARTS HERE':'YOUR SPACE IS WAITING';$('#authDesc').textContent=signup?'Choose a name and username. You can change your profile later.':'Sign in to continue to your conversations.';$('#authSubmit').textContent=signup?'Create my account ↗':'Sign in securely ↗';$('#authSwitchText').textContent=signup?'Already have an account?':'New to CHATDUN?';$('#authSwitch').textContent=signup?'Sign in':'Create an account';$('#authPassword').autocomplete=signup?'new-password':'current-password';notice('')}
@@ -205,7 +205,7 @@ async function openRealConversation(id){
  $('#messages').innerHTML='<div class="day">YOUR CONVERSATION</div>';
  if(msgError){const p=document.createElement('div');p.textContent='Could not load messages: '+msgError.message;p.style.cssText='color:#ffb2b2;font-size:11px';$('#messages').append(p)}else (data||[]).forEach(appendLiveMessage);
  liveChannel=sb.channel('chatdun-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_messages',filter:'conversation_id=eq.'+id},payload=>appendLiveMessage(payload.new)).subscribe();
- all('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+ $('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
  if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.person[data-real="1"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();openRealConversation(b.dataset.id)},true);
