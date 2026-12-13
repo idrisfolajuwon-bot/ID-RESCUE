@@ -13,6 +13,38 @@
 @media(max-width:1120px){.shell{grid-template-columns:66px 245px minmax(0,1fr)}.card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){body{background:var(--bg)}.shell{display:block;padding:0;min-height:100dvh}.rail{display:none}.pane{display:none;min-height:100dvh;border:0;border-radius:0;padding-bottom:72px}.pane.mobile-visible{display:flex}.stage{display:none;min-height:100dvh;border:0;border-radius:0}.stage.mobile-visible{display:flex}.stage-top{height:57px;padding:0 15px}.mobile-back{display:grid}.chat-head{height:65px;padding:0 12px}.messages{padding:18px 12px}.msg{max-width:88%}.composer-wrap{padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.mobile-nav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;bottom:0;left:0;right:0;z-index:40;background:#0c141deF;backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.mobile-nav button{border:0;background:none;color:#788995;display:grid;justify-items:center;gap:4px;font-size:8px;font-weight:700}.mobile-nav button span{font-size:17px}.mobile-nav button.active{color:var(--lime)}.page-body{padding:24px 17px 35px}.hero{align-items:flex-start;flex-direction:column}.hero h1{font-size:31px}.card-grid{grid-template-columns:1fr 1fr}.ai-layout{grid-template-columns:1fr}.contact-grid{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.pane-head{padding:20px 17px 14px}.brandline{margin-bottom:22px}.pane-title{font-size:24px}.search{margin-top:15px}.list{padding-bottom:20px}}
 @media(max-width:390px){.card-grid{grid-template-columns:1fr}.mobile-nav button{font-size:7px}.mobile-nav button span{font-size:16px}}
+
+/* CHATDUN interaction polish */
+:root{--lime:#d7ff75;--cyan:#70f2e7;--glow:0 0 32px #c7f36b22}
+.rail{background:linear-gradient(180deg,#121d29 0%,#0e1721 100%);box-shadow:inset 0 1px #ffffff0b,0 18px 55px #0003}
+.mark{position:relative;isolation:isolate;background:linear-gradient(145deg,#e3ff9a,#a9e94f);box-shadow:0 0 0 5px #c7f36b0d,0 10px 35px #c7f36b35}
+.mark:after{content:'';position:absolute;inset:-5px;border:1px solid #d7ff7544;border-radius:18px;z-index:-1}
+.rail-btn{font-size:0}.rail-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s}.rail-btn:hover svg{transform:translateY(-2px) scale(1.08)}
+.mobile-nav button span{display:grid;place-items:center;width:31px;height:28px;border-radius:10px;font-size:0;transition:.2s}
+.mobile-nav button span svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mobile-nav button.active span{background:#c7f36b16;box-shadow:0 0 20px #c7f36b14}
+.iconbtn{font-size:0}.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stage{box-shadow:inset 0 1px #ffffff08,0 22px 70px #0003}
+.stage-top{background:linear-gradient(90deg,#111b25,#121d27aa)}
+.chat-head{background:linear-gradient(90deg,#111b25,#131f2b)}
+.avatar{box-shadow:0 6px 18px #0003;letter-spacing:-.4px}
+.messages{touch-action:pan-y;overscroll-behavior:contain}
+.bubble{box-shadow:0 4px 18px #0002;transition:transform .18s,box-shadow .18s;position:relative}
+.msg.mine .bubble{box-shadow:0 5px 20px #b9ed5b19}
+.msg.gesture-active .bubble{transform:scale(.985);box-shadow:0 0 0 2px #d7ff7566}
+.msg-actions{display:flex;gap:6px;margin:5px 0 0;padding:5px;background:#253440;border:1px solid #ffffff18;border-radius:14px;width:max-content;box-shadow:0 8px 25px #0006}
+.msg-actions button{border:0;background:#ffffff0b;border-radius:9px;padding:7px 9px;font-size:10px;color:#eaf1f4}
+.reply-preview{display:none;padding:8px 12px;margin:0 0 8px;border-left:3px solid var(--lime);border-radius:8px;background:#c7f36b0d;color:#dce7e9;font-size:10px}
+.reply-preview.show{display:block}
+.person-row,.feature-card,.contact-card,.iconbtn,.action,.tab{transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+.person-row:active,.iconbtn:active,.action:active{transform:scale(.97)}
+.feature-card:hover,.contact-card:hover{transform:translateY(-3px);border-color:#c7f36b3d;box-shadow:0 16px 36px #0003}
+.action{box-shadow:0 8px 24px #c7f36b20}
+.action:hover{transform:translateY(-1px);box-shadow:0 12px 30px #c7f36b30}
+.toast{max-width:calc(100vw - 32px);text-align:center}
+@media(max-width:760px){.stage,.pane{animation:screenIn .24s ease both}.mobile-nav{box-shadow:0 -12px 35px #0004}.messages{padding-bottom:25px}}
+@keyframes screenIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
 </style>
 </head>
 <body>
@@ -67,7 +99,36 @@
 <nav class="mobile-nav" id="mobileNav"><button class="active" data-view="chats"><span>▤</span>Chats</button><button data-view="ai"><span>✦</span>AI</button><button data-view="arena"><span>◈</span>Arena</button><button data-view="updates"><span>◉</span>Updates</button><button data-view="contacts"><span>♧</span>People</button><button data-view="calls"><span>⌕</span>Calls</button><button data-view="settings"><span>⚙</span>Settings</button></nav>
 <div class="toast" id="toast"></div>
 <script>
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+
+const iconPaths={
+ chats:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9h10M8 13h7"/>',
+ ai:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+ arena:'<path d="m12 3 9 9-9 9-9-9 9-9Z"/><circle cx="12" cy="12" r="3"/>',
+ updates:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1v2"/>',
+ contacts:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.5-3.3 2.5-5 6-5s5.5 1.7 6 5M17 5.5a3 3 0 0 1 0 5.8M18 15c2 .5 3 2 3.5 4"/>',
+ calls:'<path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3-1-5-3-6-6l2-2-3-6Z"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z"/>',
+ back:'<path d="m15 18-6-6 6-6M9 12h11"/>',
+ search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ voice:'<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4m-4 0h8"/>',
+ video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+ theme:'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'
+};
+function svgIcon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(iconPaths[name]||iconPaths.chats)+'</svg>'}
+function installIcons(){
+ $('.rail-btn[data-view]').forEach(b=>b.innerHTML=svgIcon(b.dataset.view));
+ $('.mobile-nav [data-view] span').forEach(s=>{let v=s.parentElement.dataset.view;s.innerHTML=svgIcon(v)});
+ $('#backToList').innerHTML=svgIcon('back');$('#themeToggle').innerHTML=svgIcon('theme');$('#moreBtn').innerHTML=svgIcon('more');
+ let chatButtons=$('.chat-head .iconbtn');if(chatButtons[1])chatButtons[1].innerHTML=svgIcon('voice');if(chatButtons[2])chatButtons[2].innerHTML=svgIcon('video');if(chatButtons[3])chatButtons[3].innerHTML=svgIcon('more');
+ let comp=$('.composer .iconbtn');if(comp[0])comp[0].innerHTML=svgIcon('plus');if(comp[1])comp[1].innerHTML=svgIcon('smile');$('.send').innerHTML=svgIcon('send');
+}
+installIcons();
+
 let activeId='maya',currentView='chats',filter='all';
 const data={
 maya:{name:'Maya Johnson',initials:'MJ',cls:'',online:true,msgs:[['Maya','Hey! Have you seen the latest CHATDUN concept? The new direction is looking so good.'],['You',"I have! I'm working on making the experience feel special. Clean, thoughtful and easy to use."],['Maya',"That's exactly it. I love that messages, communities and AI can live together without feeling crowded."],['You','Every screen should feel like it belongs to the same product.'],['Maya','That sounds like a plan! ✨']]},
@@ -98,6 +159,17 @@ $$('.prompt-chip').forEach(b=>b.addEventListener('click',()=>{$('#aiPrompt').val
 $('#aiForm').addEventListener('submit',e=>{e.preventDefault();let q=$('#aiPrompt').value.trim();if(!q)return;let out=$('#aiOutput');out.textContent='Thinking through: “'+q+'”\n\nCHATDUN AI preview: Start by breaking this into one clear goal. Identify what you already know, what is missing, and the smallest useful next step. Once the real AI service is connected, this space will provide a generated response to your prompt.';$('#aiPrompt').value=''});
 $('#postUpdate').addEventListener('click',()=>{let v=prompt('What would you like to share?');if(v&&v.trim()){let c=document.createElement('div');c.className='update-card';c.innerHTML='<div class="avatar">ID</div><div class="update-content"><strong>You</strong></div>';let p=document.createElement('p');p.textContent=v;c.querySelector('.update-content').append(p);let s=document.createElement('small');s.textContent='Just now · Preview post';c.querySelector('.update-content').append(s);$('.panel .overline').parentElement.append(c);toast('Your update has been added to this preview.')}});
 $('#addStory').addEventListener('click',()=>toast('Story creation will be added to the connected app.'));
+
+/* Touch gestures: swipe between chats, swipe a message to reply, long-press for actions. */
+let touchStart=null,longPressTimer=null,longPressed=false;
+const chatOrder=()=>$('.person-row').map(x=>x.dataset.id);
+function changeChatBySwipe(dir){let ids=chatOrder(),idx=ids.indexOf(activeId),next=ids[idx+dir];if(next){renderChat(next);toast(data[next].name)}}
+$('#messages').addEventListener('touchstart',e=>{let t=e.touches[0];touchStart={x:t.clientX,y:t.clientY,target:e.target.closest('.msg')};longPressed=false;if(touchStart.target){longPressTimer=setTimeout(()=>{longPressed=true;showMessageActions(touchStart.target)},550)}},{passive:true});
+$('#messages').addEventListener('touchmove',e=>{if(!touchStart)return;let t=e.touches[0];if(Math.abs(t.clientX-touchStart.x)>9||Math.abs(t.clientY-touchStart.y)>9)clearTimeout(longPressTimer)},{passive:true});
+$('#messages').addEventListener('touchend',e=>{clearTimeout(longPressTimer);if(!touchStart)return;let t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;if(!longPressed&&Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){if(touchStart.target){if(dx>0){let bubble=touchStart.target.querySelector('.bubble');if(bubble){$('#messageInput').value='↪ '+bubble.textContent+' — ';$('#messageInput').focus();toast('Reply ready. Add your message.')}}}else changeChatBySwipe(1)}else if(!touchStart.target&&Math.abs(dx)>95&&Math.abs(dx)>Math.abs(dy)*1.3){changeChatBySwipe(dx<0?1:-1)}touchStart=null},{passive:true});
+$('#messages').addEventListener('touchcancel',()=>{clearTimeout(longPressTimer);touchStart=null},{passive:true});
+function showMessageActions(msg){$('.msg-actions').forEach(x=>x.remove());msg.classList.add('gesture-active');let bubble=msg.querySelector('.bubble');let bar=document.createElement('div');bar.className='msg-actions';[['↩ Reply',()=>{$('#messageInput').value='↪ '+bubble.textContent+' — ';$('#messageInput').focus()}],['♡ React',()=>toast('Reaction added in this preview.')],['Copy',()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(bubble.textContent);toast('Message copied if clipboard access is available.')}]].forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.addEventListener('click',e=>{e.stopPropagation();fn();bar.remove();msg.classList.remove('gesture-active')});bar.append(b)});msg.append(bar);setTimeout(()=>{bar.remove();msg.classList.remove('gesture-active')},5000)}
+
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#listSearch').focus()}if(e.key==='Escape'&&innerWidth<=760){$('#stage').classList.remove('mobile-visible');$('#pane').classList.add('mobile-visible')}});
 </script>
 </body></html>
