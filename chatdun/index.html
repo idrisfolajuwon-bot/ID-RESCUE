@@ -338,12 +338,14 @@ function addPersonButton(conversation,other,last){
  const av=document.createElement('div');av.className='avatar';applyAvatar(av,other,initials(other));const copy=document.createElement('div');copy.className='personcopy';const strong=document.createElement('strong');strong.textContent=conversation.is_group?(conversation.title||'Untitled circle'):(other?.display_name||other?.username||'CHATDUN member');const p=document.createElement('p');p.textContent=last?.body||'Start a conversation';copy.append(strong,p);const meta=document.createElement('div');meta.className='personmeta';const time=document.createElement('span');time.textContent=last?new Date(last.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'New';meta.append(time);b.append(av,copy,meta);return b
 }
 let conversationLoadRun=0;
-function showConversationLoadError(message){
+function showConversationLoadError(message,detail=''){
  const list=$('#list');list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div>';
- const box=document.createElement('div');box.style.cssText='padding:16px 12px;color:#aebacc;font-size:11px;line-height:1.7';
+ const box=document.createElement('div');box.style.cssText='padding:16px 12px;color:#aebacc;font-size:11px;line-height:1.7;overflow-wrap:anywhere';
  const copy=document.createElement('div');copy.textContent=message;
  const retry=document.createElement('button');retry.type='button';retry.className='newchat';retry.textContent='↻ Try again';retry.style.margin='12px 0 0';retry.style.width='100%';retry.addEventListener('click',()=>loadConversationList());
- box.append(copy,retry);list.append(box);
+ box.append(copy,retry);
+ if(detail){const panel=document.createElement('details');panel.style.cssText='margin-top:12px;color:#c6d3e2';const summary=document.createElement('summary');summary.textContent='Technical details';const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 monospace;margin-top:8px';pre.textContent=detail;panel.append(summary,pre);box.append(panel)}
+ list.append(box);
 }
 async function loadConversationList(){
  const run=++conversationLoadRun,list=$('#list');
@@ -368,7 +370,7 @@ async function loadConversationList(){
   list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div>';
   if(!unique.length){const empty=document.createElement('div');empty.style.cssText='padding:20px 12px;color:#8b9aad;font-size:11px';empty.textContent='No conversations yet.';list.append(empty);return}
   unique.forEach(c=>{const other=(memberRes.data||[]).find(m=>m.conversation_id===c.id&&m.user_id!==currentUser.id);list.append(addPersonButton(c,other?profiles.get(other.user_id):null,latest.get(c.id)))});
- }catch(error){if(run!==conversationLoadRun)return;showConversationLoadError(error?.message==='timeout'?'This is taking longer than expected. Check your connection and try again.':'Could not load conversations. '+(error?.message||'Please try again.'))}
+ }catch(error){if(run!==conversationLoadRun)return;console.error('[CHATDUN] Conversation load failed',error);showConversationLoadError(error?.message==='timeout'?'This is taking longer than expected. Check your connection and try again.':'Could not load conversations. '+(error?.message||'Please try again.'),error?.stack||String(error))}
 }
 function appendLiveMessage(m){
  if(seen.has(m.id))return;seen.add(m.id);
