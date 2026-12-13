@@ -106,10 +106,19 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 
 
 /* Tab transition and consistent CHATDUN identity */
-.view{opacity:1;transform:translateY(0)}
-.view.is-leaving{opacity:0;transform:translateY(9px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
-.view.active:not(.is-leaving){animation:chatdunViewEnter .22s ease both}
-@keyframes chatdunViewEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.view{opacity:1;transform:translateY(0);will-change:opacity,transform}
+.view.is-leaving{opacity:0;transform:translateY(6px);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+.view.active:not(.is-leaving){animation:chatdunViewEnter .18s ease both}
+@keyframes chatdunViewEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* Keep headings and descriptions in separate, predictable text rows. */
+.hero>div{min-width:0}
+.hero h2{display:block;line-height:1.16;margin:10px 0 12px;overflow-wrap:anywhere}
+.hero p{display:block;line-height:1.75;margin:0;overflow-wrap:anywhere}
+.tile h3{display:block;position:relative;z-index:1;line-height:1.35;margin:0 0 9px;overflow-wrap:anywhere}
+.tile p{display:block;position:relative;z-index:1;line-height:1.7;margin:0;overflow-wrap:anywhere}
+.feedtext{min-width:0}
+.feedtext p{display:block;line-height:1.7;margin:9px 0 0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.view,.view.is-leaving,.view.active:not(.is-leaving){animation:none!important;transition:none!important;transform:none!important}}
 .workbrand{align-items:center;gap:10px}
 .workbrand .brandmini{width:34px;height:34px;border-radius:12px;font-size:19px}
 .workbrand .brandname{font:800 13px Manrope,sans-serif;letter-spacing:1.2px;color:#f0f5fb}
@@ -211,24 +220,39 @@ let active='maya',view='chats',filter='all',toastTimer;
 function notify(msg){let t=one('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
 function addMessage(who,text,scroll=true){let row=document.createElement('div');row.className='message'+(who==='You'?' mine':'');if(who!=='You'){let av=document.createElement('div');av.className='avatar '+(conversations[active].cls||'');av.textContent=conversations[active].initials;row.append(av)}let wrap=document.createElement('div'),bubble=document.createElement('div'),stamp=document.createElement('div');bubble.className='bubble';bubble.textContent=text;stamp.className='stamp';stamp.textContent=who==='You'?'Just now · Sent in preview':'Recently';wrap.className='bubblewrap';wrap.append(bubble,stamp);row.append(wrap);one('#messages').append(row);if(scroll)one('#messages').scrollTop=one('#messages').scrollHeight}
 function openChat(id){active=id;let d=conversations[id];one('#chatname').textContent=d.name;one('#chatavatar').textContent=d.initials;one('#chatavatar').className='avatar '+(d.cls||'')+(d.online?' online':'');one('#chatstatus').textContent=d.online?'● Available now':'Recently active';all('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));one('#messages').innerHTML='<div class="day">TODAY · RECENTLY</div>';d.msgs.forEach(m=>addMessage(m[0],m[1],false));if(innerWidth<=720){one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}}
+let viewTransitionRun=0;
 function setView(next){
  const target=one('#view-'+next);
  if(!target)return;
- view=next;
- document.querySelectorAll('.view').forEach(section=>section.classList.remove('active','is-leaving'));
- target.classList.add('active');
- const navView=next==='calls'?'settings':next;
- document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===navView));
- const titles={chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',calls:'Recent calls.',settings:'Your space.'};
- const subtitles={chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',calls:'Every voice has a place.',settings:'Make CHATDUN feel like yours.'};
- one('#inboxtitle').textContent=titles[next]||'CHATDUN';
- one('#inboxsub').textContent=subtitles[next]||'';
- one('#filters').style.display=next==='chats'?'flex':'none';
- one('#list').style.display=next==='chats'?'block':'none';
- if(innerWidth<=720){
-  if(next==='chats'){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}
-  else{one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}
- }
+ const run=++viewTransitionRun;
+ const current=one('.view.active');
+ const finish=()=>{
+  if(run!==viewTransitionRun)return;
+  document.querySelectorAll('.view').forEach(section=>{
+   if(section!==target)section.classList.remove('active','is-leaving');
+  });
+  target.classList.remove('is-leaving');
+  target.classList.add('active');
+  const screen=target.querySelector('.screen');
+  if(screen)screen.scrollTop=0;
+  view=next;
+  const navView=next==='calls'?'settings':next;
+  document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===navView));
+  const titles={chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',calls:'Recent calls.',settings:'Your space.'};
+  const subtitles={chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',calls:'Every voice has a place.',settings:'Make CHATDUN feel like yours.'};
+  one('#inboxtitle').textContent=titles[next]||'CHATDUN';
+  one('#inboxsub').textContent=subtitles[next]||'';
+  one('#filters').style.display=next==='chats'?'flex':'none';
+  one('#list').style.display=next==='chats'?'block':'none';
+  if(innerWidth<=720){
+   if(next==='chats'){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}
+   else{one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}
+  }
+ };
+ if(current&&current!==target){
+  current.classList.add('is-leaving');
+  setTimeout(finish,180);
+ }else finish();
 }
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
