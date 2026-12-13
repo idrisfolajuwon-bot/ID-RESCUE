@@ -105,6 +105,27 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 }
 
 
+/* Keep the chat composer anchored and visible on small screens. */
+.chat{min-height:0}
+.chat .messages{flex:1 1 auto;min-height:0}
+.chat .composerarea{position:relative;z-index:12;flex:0 0 auto;display:block;visibility:visible;opacity:1;background:#0d141f}
+.composer .voice-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid #ffffff18;border-radius:14px;color:#b8f7df;background:#b8f7df0d;font-size:17px}
+.composer .voice-btn.recording{background:#9f3444;color:#fff;border-color:#ff9da8;animation:voicePulse 1s ease-in-out infinite}
+@keyframes voicePulse{50%{box-shadow:0 0 0 5px #ff738122}}
+.recording-status{min-height:0;color:#ffb8c0;font-size:10px;padding:0 6px}
+.recording-status:not(:empty){padding-top:8px}
+.voice-bubble{display:flex;align-items:center;gap:10px;min-width:180px}
+.voice-play{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#b8f7df;color:#09231d;font-weight:900}
+.voice-bubble small{margin-left:auto;color:#9aabba;font-size:9px}
+.voice-bubble audio{display:none}
+@media(max-width:720px){
+ .chat .composerarea{position:sticky;bottom:0;padding:9px 10px calc(12px + env(safe-area-inset-bottom));}
+ .chat .composer{gap:6px;padding:5px}
+ .chat .composer input{font-size:13px;padding:10px 2px}
+ .chat .composer .ico,.chat .composer .send{width:38px;height:38px;flex:0 0 38px}
+ .chat .hint{padding-top:6px}
+}
+
 /* Tab transition and consistent CHATDUN identity */
 .view{opacity:1;transform:translateY(0);will-change:opacity,transform}
 .view.is-leaving{opacity:0;transform:translateY(6px);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
@@ -185,7 +206,7 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
  <section class="view chat active" id="view-chats">
   <div class="chathead"><button class="ico back" id="back" aria-label="Back" data-icon="back"></button><div class="avatar online" id="chatavatar">MJ</div><div class="chatperson"><strong id="chatname">Maya Johnson</strong><small id="chatstatus">● Available now</small></div><div class="grow"></div><button class="ico" id="voiceCallBtn" data-icon="voice" aria-label="Start voice call"></button><button class="ico" id="videoCallBtn" data-icon="video" aria-label="Start video call"></button></div>
   <div class="messages" id="messages"><div class="day">TODAY · RECENTLY</div></div>
-  <div class="composerarea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Attach"></button><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="hint">A little space for a lot to say · Enter to send</div></div>
+  <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/*" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
  </section>
  <section class="view" id="view-circles"><div class="screen"><div class="hero"><div><div class="eyebrow">FIND YOUR PEOPLE</div><h2>Belong to a <span class="mint">circle.</span></h2><p>Small communities for the things that bring people together. Your interests, your people, your corner of CHATDUN.</p></div><button class="action" data-toast="Circle creation will be available when accounts and community services are connected.">＋ Create a circle</button></div><div class="grid"><article class="tile"><div class="tileicon founders-icon" data-icon="spark"></div><h3>Founders Lounge</h3><p>Build ideas. Share lessons. Grow together.</p></article><article class="tile"><div class="tileicon future-icon" data-icon="rocket"></div><h3>Future Makers</h3><p>Technology, creativity and what's next.</p></article><article class="tile"><div class="tileicon naija-icon" data-icon="globe"></div><h3>Naija Connect</h3><p>Culture, stories and everyday life.</p></article><article class="tile"><div class="tileicon sound-icon" data-icon="music"></div><h3>Sound Space</h3><p>Discover music and share your favourites.</p></article><article class="tile"><div class="tileicon study-icon" data-icon="book"></div><h3>Study Room</h3><p>Learn together and keep moving forward.</p></article><article class="tile"><div class="tileicon universe-icon" data-icon="orbit"></div><h3>Open Universe</h3><p>A place for curious minds and big questions.</p></article></div></div></section>
  <section class="view" id="view-moments"><div class="screen"><div class="hero"><div><div class="eyebrow">LIFE, IN LITTLE FRAGMENTS</div><h2>Moments that <span class="mint">matter.</span></h2><p>A calm, thoughtful stream for the things your people want to share. Less noise. More meaning.</p></div><button class="action" id="post">＋ Share a moment</button></div><div class="panel"><div class="eyebrow">FROM YOUR PEOPLE</div><div class="feed"><div class="avatar a2">MJ</div><div class="feedtext"><strong>Maya Johnson</strong><div class="moment-photo" role="img" aria-label="Abstract sunset landscape moment preview"><span>A LITTLE PAUSE</span></div><p>Sometimes the best ideas arrive when you give yourself room to think. ✨</p><small>12 minutes ago · Preview moment</small></div></div><div class="feed"><div class="avatar a3">TA</div><div class="feedtext"><strong>Tobi Adebayo</strong><p>Made progress on something I've been putting off. One step at a time.</p><small>48 minutes ago · Preview moment</small></div></div><div class="feed"><div class="avatar a4">ZB</div><div class="feedtext"><strong>Zara Bello</strong><p>Good people, good energy, good memories. 📸</p><small>2 hours ago · Preview moment</small></div></div></div></div></section>
@@ -217,7 +238,7 @@ function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths
 all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const conversations={maya:{name:'Maya Johnson',initials:'MJ',cls:'',online:true,msgs:[['Maya','Hey! Have you seen the latest CHATDUN concept? The new direction is looking so good.'],['You',"I have! I'm working on making the experience feel special. Clean, thoughtful and easy to use."],['Maya',"That's exactly it. I love that messages, communities and ideas can live together without feeling crowded."],['You','Every screen should feel like it belongs to the same product.'],['Maya','That sounds like a plan! ✨']]},studio:{name:'I D LABS Studio',initials:'ID',cls:'a3',msgs:[['Tobi','Team, I shared the latest screen explorations.'],['You','Reviewing them now. The visual direction feels much clearer.'],['Tobi','The new direction feels right. Let’s keep the details consistent.']]},tobi:{name:'Tobi Adebayo',initials:'TA',cls:'a2',online:true,msgs:[['Tobi','Did you get a chance to review the voice note?'],['You','Yes, I did. I’ll send you my thoughts shortly.'],['Tobi','Great. Let me know when you’re free.']]},family:{name:'Family Circle',initials:'FC',cls:'a5',msgs:[['Mum','Good morning everyone ❤️'],['You','Good morning! Hope everyone is doing well.'],['Mum','Have a lovely day ❤️']]},zara:{name:'Zara Bello',initials:'ZB',cls:'a4',online:true,msgs:[['Zara','I found the pictures from the event!'],['You','Nice, send them through when you can.'],['Zara','Sent you the photos 📸']]},founders:{name:'Founders Lounge',initials:'FL',cls:'',msgs:[['Kunle','What are you building this week?'],['You','Working on CHATDUN — trying to make communication feel simpler.'],['Kunle','Consistency changes everything.']]},daniel:{name:'Daniel Okafor',initials:'DO',cls:'a3',msgs:[['Daniel','Are we still on for tomorrow?'],['You','Yes, see you tomorrow 👋']]}};
 let active='maya',view='chats',filter='all',toastTimer;
-function notify(msg){let t=one('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
+function notify(msg,duration=2300){let t=one('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
 function addMessage(who,text,scroll=true){let row=document.createElement('div');row.className='message'+(who==='You'?' mine':'');if(who!=='You'){let av=document.createElement('div');av.className='avatar '+(conversations[active].cls||'');av.textContent=conversations[active].initials;row.append(av)}let wrap=document.createElement('div'),bubble=document.createElement('div'),stamp=document.createElement('div');bubble.className='bubble';bubble.textContent=text;stamp.className='stamp';stamp.textContent=who==='You'?'Just now · Sent in preview':'Recently';wrap.className='bubblewrap';wrap.append(bubble,stamp);row.append(wrap);one('#messages').append(row);if(scroll)one('#messages').scrollTop=one('#messages').scrollHeight}
 function openChat(id){active=id;let d=conversations[id];one('#chatname').textContent=d.name;one('#chatavatar').textContent=d.initials;one('#chatavatar').className='avatar '+(d.cls||'')+(d.online?' online':'');one('#chatstatus').textContent=d.online?'● Available now':'Recently active';all('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));one('#messages').innerHTML='<div class="day">TODAY · RECENTLY</div>';d.msgs.forEach(m=>addMessage(m[0],m[1],false));if(innerWidth<=720){one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}}
 let viewTransitionRun=0;
@@ -262,7 +283,8 @@ one('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();a
 all('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;all('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));all('.person').forEach(p=>p.style.display=filter==='all'||(filter==='unread'&&p.querySelector('.unread'))||(filter==='groups'&&p.dataset.group)?'flex':'none')}));
 all('[data-toast]').forEach(b=>b.addEventListener('click',()=>notify(b.dataset.toast)));
 one('#more').addEventListener('click',()=>notify('More conversation tools are part of the full product roadmap.'));
-one('#attach').addEventListener('click',()=>notify('Attachments will be enabled when storage is connected.'));
+one('#attach').addEventListener('click',()=>one('#photoInput').click());
+one('#photoInput').addEventListener('change',e=>{if(e.target.files?.length){notify('Photo sending is not connected yet. Your photo was not uploaded.');e.target.value=''}});
 one('#topSearch').addEventListener('click',()=>{if(innerWidth<=720){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}one('#search').focus()});
 all('[data-switch]').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
 one('#post').addEventListener('click',()=>{let text=prompt('What moment would you like to share?');if(text&&text.trim()){let row=document.createElement('div');row.className='feed';let av=document.createElement('div');av.className='avatar';av.textContent='ID';let body=document.createElement('div');body.className='feedtext';let strong=document.createElement('strong');strong.textContent='You';let p=document.createElement('p');p.textContent=text;let small=document.createElement('small');small.textContent='Just now · Local preview';body.append(strong,p,small);row.append(av,body);one('#view-moments .panel').append(row);notify('Moment added to this preview.')}});
@@ -399,7 +421,26 @@ async function loadConversationList(){
 function appendLiveMessage(m){
  if(seen.has(m.id))return;seen.add(m.id);
  const row=document.createElement('div');row.className='message'+(m.sender_id===currentUser.id?' mine':'');row.dataset.messageId=m.id;
- const wrap=document.createElement('div');wrap.className='bubblewrap';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.body;const stamp=document.createElement('div');stamp.className='stamp';stamp.textContent=m.sender_id===currentUser.id?'Just now · Sent':'Received';wrap.append(bubble,stamp);
+ const wrap=document.createElement('div');wrap.className='bubblewrap';const bubble=document.createElement('div');bubble.className='bubble';
+ if(m.message_type==='voice'&&m.media_path){
+  bubble.classList.add('voice-bubble');
+  const play=document.createElement('button');play.type='button';play.className='voice-play';play.textContent='▶';play.setAttribute('aria-label','Play voice message');
+  const label=document.createElement('span');label.textContent='Voice message';
+  const duration=document.createElement('small');duration.textContent=m.duration_seconds?Math.floor(m.duration_seconds/60)+':'+String(m.duration_seconds%60).padStart(2,'0'):'Audio';
+  const audio=document.createElement('audio');audio.preload='none';
+  play.addEventListener('click',async()=>{
+   try{
+    if(!audio.src){play.disabled=true;const {data,error}=await sb.storage.from('chatdun-voice').createSignedUrl(m.media_path,3600);if(error)throw error;audio.src=data.signedUrl}
+    if(audio.paused){await audio.play()}else audio.pause();
+   }catch(err){notify('Could not play voice message: '+(err?.message||'Please try again.'))}
+   finally{play.disabled=false}
+  });
+  audio.addEventListener('play',()=>{play.textContent='Ⅱ';play.setAttribute('aria-label','Pause voice message')});
+  audio.addEventListener('pause',()=>{play.textContent='▶';play.setAttribute('aria-label','Play voice message')});
+  audio.addEventListener('ended',()=>{play.textContent='▶';play.setAttribute('aria-label','Play voice message')});
+  bubble.append(play,label,duration,audio);
+ }else{bubble.textContent=m.body||'Message'}
+ const stamp=document.createElement('div');stamp.className='stamp';stamp.textContent=m.sender_id===currentUser.id?'Just now · Sent':'Received';wrap.append(bubble,stamp);
  if(m.sender_id!==currentUser.id){const profile=profiles.get(m.sender_id);const av=document.createElement('div');av.className='avatar';applyAvatar(av,profile,initials(profile));row.append(av)}
  row.append(wrap);$('#messages').append(row);$('#messages').scrollTop=$('#messages').scrollHeight;
 }
@@ -421,15 +462,49 @@ async function openRealConversation(id){
 }
 
 // Delegated capture handler for dynamically-created conversation rows.
-$('#list').addEventListener('click',e=>{const row=e.target.closest('button.person[data-real="1"]');if(!row)return;e.preventDefault();notify('Opening conversation…');openRealConversation(row.dataset.id).catch(err=>notify('Could not open conversation: '+(err?.message||'Please try again.')))});
+$('#list').addEventListener('click',e=>{const row=e.target.closest('button.person[data-real="1"]');if(!row)return;e.preventDefault();notify('Opening conversation…',1000);openRealConversation(row.dataset.id).catch(err=>notify('Could not open conversation: '+(err?.message||'Please try again.')))});
 
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='composer')return;e.preventDefault();e.stopImmediatePropagation();
  const input=$('#message'),body=input.value.trim();if(!body||!currentConversation)return;
  const send=$('#composer button[type=submit]');send.disabled=true;
- const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:currentConversation,sender_id:currentUser.id,body,message_type:'text'}).select().single();
- send.disabled=false;if(error){notify('Message not sent: '+error.message);return}input.value='';appendLiveMessage(data);loadConversationList();
+ try{
+  const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:currentConversation,sender_id:currentUser.id,body,message_type:'text'}).select().single();
+  if(error)throw error;input.value='';appendLiveMessage(data);loadConversationList();
+ }catch(err){notify('Message not sent: '+(err?.message||'Please try again.'))}
+ finally{send.disabled=false}
 },true);
+
+let voiceRecorder=null,voiceChunks=[],voiceStartedAt=0;
+const voiceButton=$('#voiceBtn');
+voiceButton.addEventListener('click',async()=>{
+ if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return}
+ if(!currentConversation){notify('Open a conversation before recording.');return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('Voice recording is not supported by this browser.');return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+  voiceRecorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  voiceChunks=[];voiceStartedAt=Date.now();
+  voiceRecorder.ondataavailable=e=>{if(e.data?.size)voiceChunks.push(e.data)};
+  voiceRecorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());voiceButton.classList.remove('recording');$('#recordingStatus').textContent='';notify('Voice recording stopped unexpectedly.')};
+  voiceRecorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());voiceButton.classList.remove('recording');$('#recordingStatus').textContent='Uploading voice note…';
+   const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});const seconds=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
+   if(blob.size>15*1024*1024){$('#recordingStatus').textContent='';notify('That voice note is too large. Try a shorter recording.');return}
+   const ext=blob.type.includes('mp4')?'m4a':'webm';const path=currentUser.id+'/'+currentConversation+'/'+crypto.randomUUID()+'.'+ext;
+   try{
+    const {error:uploadError}=await sb.storage.from('chatdun-voice').upload(path,blob,{contentType:blob.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:currentConversation,sender_id:currentUser.id,body:'Voice message',message_type:'voice',media_path:path,duration_seconds:seconds}).select().single();
+    if(error){await sb.storage.from('chatdun-voice').remove([path]);throw error}
+    appendLiveMessage(data);loadConversationList();notify('Voice message sent.');
+   }catch(err){notify('Voice message not sent: '+(err?.message||'Please try again.'))}
+   finally{$('#recordingStatus').textContent='';voiceChunks=[]}
+  };
+  voiceRecorder.start();voiceButton.classList.add('recording');$('#recordingStatus').textContent='Recording… Tap the mic again to finish.';
+ }catch(err){notify(err?.name==='NotAllowedError'?'Microphone permission was not granted.':'Could not start recording: '+(err?.message||'Please try again.'))}
+});
 async function startNewChat(){
  const username=prompt('Enter the exact CHATDUN username of the person you want to message:');if(!username)return;
  const clean=username.trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(clean)){notify('That username format is not valid.');return}
