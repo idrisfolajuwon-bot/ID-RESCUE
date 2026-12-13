@@ -240,6 +240,9 @@ async function openRealConversation(id){
  if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
 }
 
+// Delegated capture handler for dynamically-created conversation rows.
+$('#list').addEventListener('click',e=>{const row=e.target.closest('button.person[data-real="1"]');if(!row)return;e.preventDefault();e.stopImmediatePropagation();notify('Opening conversation…');openRealConversation(row.dataset.id).catch(err=>notify('Could not open conversation: '+(err?.message||'Please try again.')))},true);
+
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='composer')return;e.preventDefault();e.stopImmediatePropagation();
  const input=$('#message'),body=input.value.trim();if(!body||!currentConversation)return;
