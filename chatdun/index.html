@@ -13,9 +13,41 @@
 @media(max-width:1050px){.app{grid-template-columns:65px 285px minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.peoplegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.app{display:block;height:100dvh;min-height:0;padding:0}.rail{display:none}.inbox,.workspace{display:none;border:0;border-radius:0;height:100dvh;min-height:0;padding-bottom:74px}.inbox.mobileactive,.workspace.mobileactive{display:flex}.inboxhead{padding:20px 17px 14px}.brandrow{margin-bottom:23px}.inbox h1{font-size:26px}.workspace{padding-bottom:0}.worktop{height:56px;flex-basis:56px;padding:0 13px}.chathead{height:66px;flex-basis:66px;padding:0 13px}.chathead .back{display:grid}.messages{padding:18px 12px 24px}.message{max-width:88%}.composerarea{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.screen{padding:25px 17px 36px}.hero{align-items:flex-start;flex-direction:column}.hero h2{font-size:34px}.grid{grid-template-columns:1fr 1fr}.peoplegrid{grid-template-columns:1fr}.mobilebar{display:grid;position:fixed;z-index:60;bottom:0;left:0;right:0;grid-template-columns:repeat(5,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#0b111ceF;backdrop-filter:blur(22px);border-top:1px solid #ffffff15}.mobilebar button{border:0;background:none;color:#78879a;display:grid;justify-items:center;gap:4px;font-size:8px;font-weight:700}.mobilebar svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.mobilebar button.active{color:var(--mint)}.mobilebar button.active span{background:#b8f7df12}.mobilebar span{width:32px;height:27px;border-radius:10px;display:grid;place-items:center}.secure{font-size:8px}.hint{display:none}}
 @media(max-width:390px){.grid{grid-template-columns:1fr}.mobilebar button{font-size:7px}}
+
+/* CHATDUN identity + account layer */
+.authgate{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 78% 12%,#5b7de52b,transparent 36%),radial-gradient(ellipse at 15% 88%,#62e8c12b,transparent 38%),#070b12;display:grid;place-items:center;padding:22px;overflow:auto}
+.authshell{width:min(980px,100%);min-height:590px;display:grid;grid-template-columns:1.04fr .96fr;border:1px solid #ffffff19;border-radius:30px;overflow:hidden;background:#0d1420ed;box-shadow:0 35px 120px #0009;backdrop-filter:blur(28px)}
+.authvisual{padding:42px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:radial-gradient(circle at 70% 35%,#b8f7df20,transparent 32%),linear-gradient(145deg,#15243a,#0c1824 65%,#102c2a)}
+.authvisual:before,.authvisual:after{content:'';position:absolute;border:1px solid #b8f7df20;border-radius:50%;width:360px;height:360px;right:-110px;top:100px;box-shadow:0 0 0 35px #b8f7df08,0 0 0 75px #b8f7df05}
+.authvisual:after{width:190px;height:190px;right:-25px;top:185px;border-color:#9ebcff40;box-shadow:0 0 60px #b8f7df17}
+.authvisual>*{position:relative;z-index:1}.authlogo{display:flex;align-items:center;gap:12px;font:800 14px Manrope;letter-spacing:1.6px}.authlogo .brandmini{width:42px;height:42px;font-size:21px}.authheadline{max-width:430px}.authheadline .eyebrow{color:#b8f7df}.authheadline h1{font:800 clamp(38px,5vw,58px)/1.02 Manrope;letter-spacing:-3px;margin:17px 0}.authheadline p{max-width:370px;color:#a6b6c8;font-size:13px;line-height:1.8}.authfoot{color:#8395a9;font-size:10px;letter-spacing:1px}.authformside{padding:42px;display:flex;flex-direction:column;justify-content:center}.authformside h2{font:800 27px Manrope;letter-spacing:-1px;margin:0 0 8px}.authdesc{font-size:11px;color:#91a0b2;line-height:1.7;margin:0 0 25px}.authfield{display:block;margin:13px 0}.authfield span{display:block;font-size:10px;color:#a9b7c8;font-weight:700;margin:0 0 8px}.authfield input{width:100%;height:47px;border:1px solid #ffffff19;background:#080e17;border-radius:13px;color:#f3f6fb;padding:0 14px;font-size:12px}.authsubmit{width:100%;height:48px;border:0;border-radius:14px;background:linear-gradient(120deg,#d3fff0,#8adcc5);color:#09231d;font-size:11px;font-weight:900;margin-top:13px;box-shadow:0 10px 35px #8adcc522}.authswitch{margin-top:17px;text-align:center;font-size:10px;color:#8e9daf}.authswitch button{border:0;background:none;color:var(--mint);font-weight:800}.authnotice{min-height:18px;margin-top:12px;color:#b8f7df;font-size:10px;line-height:1.5}.authnotice.error{color:#ffb2b2}.newchat{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 18px 0;width:calc(100% - 36px);height:39px;border:1px solid #b8f7df35;border-radius:13px;background:#b8f7df0d;color:var(--mint);font-size:10px;font-weight:800}.newchat:hover{background:#b8f7df18}.realbadge{font-size:8px;color:var(--mint);border:1px solid #b8f7df28;border-radius:20px;padding:5px 8px}.message[data-message-id]{animation:messageIn .24s ease both}@keyframes messageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.signout{border:1px solid #ffffff20;background:#ffffff08;color:#d9e3ef;border-radius:12px;padding:10px 13px;font-size:10px;font-weight:800}.signout:hover{border-color:#ffaaaa55;color:#ffcccc}
+@media(max-width:720px){.authgate{padding:12px;align-items:center}.authshell{display:block;min-height:0;border-radius:24px}.authvisual{min-height:190px;padding:22px 24px}.authvisual:before{width:220px;height:220px;top:45px;right:-95px}.authvisual:after{width:120px;height:120px;top:95px;right:-45px}.authheadline{margin-top:26px}.authheadline h1{font-size:32px;letter-spacing:-1.6px;margin:9px 0}.authheadline p{font-size:10px;margin:0}.authfoot{display:none}.authformside{padding:25px 23px 28px}.authformside h2{font-size:23px}.authdesc{margin-bottom:15px}.authfield{margin:10px 0}.authfield input{height:44px}.newchat{margin:9px 14px 0;width:calc(100% - 28px)}}
+
 </style>
 </head>
 <body>
+
+<div class="authgate" id="authGate">
+ <div class="authshell">
+  <section class="authvisual">
+   <div class="authlogo"><span class="brandmini">c.</span><span>CHATDUN<small style="display:block;font:700 8px 'DM Sans';letter-spacing:2px;color:#91a7b9;margin-top:3px">BY I D LABS</small></span></div>
+   <div class="authheadline"><div class="eyebrow">A DIFFERENT KIND OF CONNECTION</div><h1>Make room for <span class="mint">meaning.</span></h1><p>Your people. Your conversations. Your space. Welcome to a calmer, more considered way to connect.</p></div>
+   <div class="authfoot">PRIVATE BY DESIGN · BUILT TO BRING PEOPLE CLOSER</div>
+  </section>
+  <section class="authformside">
+   <div class="eyebrow" id="authKicker">YOUR SPACE IS WAITING</div><h2 id="authTitle">Welcome to CHATDUN</h2><p class="authdesc" id="authDesc">Sign in to continue to your conversations.</p>
+   <form id="authForm">
+    <label class="authfield" id="displayField" hidden><span>Display name</span><input id="authDisplay" maxlength="40" autocomplete="name" placeholder="How people know you"></label>
+    <label class="authfield" id="usernameField" hidden><span>Username</span><input id="authUsername" maxlength="20" autocomplete="username" placeholder="your_username"></label>
+    <label class="authfield"><span>Email address</span><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+    <label class="authfield"><span>Password</span><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
+    <button class="authsubmit" id="authSubmit" type="submit">Sign in securely ↗</button>
+   </form>
+   <div class="authnotice" id="authNotice" role="status" aria-live="polite"></div>
+   <div class="authswitch"><span id="authSwitchText">New to CHATDUN?</span> <button id="authSwitch" type="button">Create an account</button></div>
+  </section>
+ </div>
+</div>
 <div class="app">
 <aside class="rail">
  <div class="brandmark">c.</div>
@@ -86,5 +118,122 @@ one('#messages').addEventListener('touchcancel',()=>{clearTimeout(hold);start=nu
 function messageMenu(row){all('.message-menu').forEach(m=>m.remove());row.classList.add('picked');let menu=document.createElement('div');menu.className='message-menu';menu.style.cssText='display:flex;gap:5px;margin-top:7px;padding:5px;background:#263548;border:1px solid #ffffff20;border-radius:12px;width:max-content';let text=row.querySelector('.bubble').textContent;[['Reply',()=>{one('#reply').textContent='Replying to: '+text;one('#reply').classList.add('show');one('#message').focus()}],['React',()=>notify('Reaction added in this preview.')],['Copy',()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text);notify('Copied if clipboard access is available.')}]].forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.style.cssText='border:0;border-radius:8px;background:#ffffff12;padding:7px 10px;color:white;font-size:10px';b.addEventListener('click',fn);menu.append(b)});row.querySelector('.bubblewrap').append(menu);setTimeout(()=>{menu.remove();row.classList.remove('picked')},4500)}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();one('#search').focus()}if(e.key==='Escape'&&innerWidth<=720){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}});
 openChat('maya');
+</script>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SB_URL='https://fgkylbebokqcviqcbmoi.supabase.co';
+const SB_KEY='sb_publishable_biF9EZXH3jxwGrvXGGmdiQ_LZwlPQNj';
+const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=s=>document.querySelector(s);
+let currentUser=null,currentProfile=null,currentConversation=null,liveChannel=null,authMode='signin',profiles=new Map(),seen=new Set();
+const notice=(message,error=false)=>{const el=$('#authNotice');el.textContent=message;el.classList.toggle('error',error)};
+function mode(next){authMode=next;const signup=next==='signup';$('#displayField').hidden=!signup;$('#usernameField').hidden=!signup;$('#authTitle').textContent=signup?'Create your space':'Welcome to CHATDUN';$('#authKicker').textContent=signup?'YOUR NEXT CHAPTER STARTS HERE':'YOUR SPACE IS WAITING';$('#authDesc').textContent=signup?'Choose a name and username. You can change your profile later.':'Sign in to continue to your conversations.';$('#authSubmit').textContent=signup?'Create my account ↗':'Sign in securely ↗';$('#authSwitchText').textContent=signup?'Already have an account?':'New to CHATDUN?';$('#authSwitch').textContent=signup?'Sign in':'Create an account';$('#authPassword').autocomplete=signup?'new-password':'current-password';notice('')}
+$('#authSwitch').addEventListener('click',()=>mode(authMode==='signin'?'signup':'signin'));
+function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function ensureProfile(user){
+ let {data,error}=await sb.from('chatdun_profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error)throw error;if(data){currentProfile=data;return data}
+ const display=(user.user_metadata?.display_name||user.email?.split('@')[0]||'Member').slice(0,40);
+ let base=(user.user_metadata?.username||display.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,14)||'member').toLowerCase();
+ let username=base;
+ for(let n=0;n<4;n++){const {data:created,error:insertError}=await sb.from('chatdun_profiles').insert({id:user.id,username,display_name:display}).select().single();if(!insertError){currentProfile=created;return created}if(!String(insertError.message).toLowerCase().includes('duplicate'))throw insertError;username=base.slice(0,14)+'_'+Math.random().toString(36).slice(2,6)}
+ throw new Error('Could not create your username. Please try signing in again.')
+}
+async function authenticate(){
+ const email=$('#authEmail').value.trim(),password=$('#authPassword').value;
+ try{
+  $('#authSubmit').disabled=true;$('#authSubmit').textContent='Connecting…';notice('Securely connecting to CHATDUN…');
+  if(authMode==='signup'){
+   const display=$('#authDisplay').value.trim(),username=$('#authUsername').value.trim().toLowerCase();
+   if(display.length<1)throw new Error('Enter a display name.');
+   if(!/^[a-z0-9_]{3,20}$/.test(username))throw new Error('Username must be 3–20 characters: letters, numbers or underscores.');
+   const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:display,username},emailRedirectTo:location.origin+location.pathname}});
+   if(error)throw error;
+   if(!data.session){notice('Account created. Check your email for the confirmation link, then return here to sign in.');return}
+   currentUser=data.user;await ensureProfile(currentUser);await enterApp();
+  }else{
+   const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await ensureProfile(currentUser);await enterApp();
+  }
+ }catch(e){notice(e.message||'Could not connect. Please try again.',true)}
+ finally{$('#authSubmit').disabled=false;$('#authSubmit').textContent=authMode==='signup'?'Create my account ↗':'Sign in securely ↗'}
+}
+$('#authForm').addEventListener('submit',e=>{e.preventDefault();authenticate()});
+function initials(p){return (p?.display_name||p?.username||'CD').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function setAppIdentity(){const dot=$('.profiledot');if(dot)dot.textContent=initials(currentProfile);const about=$('#view-settings .hero p');if(about)about.textContent='Signed in as @'+currentProfile.username+'. Your connections belong to you.'}
+async function enterApp(){
+ $('#authGate').style.display='none';$('.app').style.display='grid';$('#mobilebar').style.display='';setAppIdentity();await loadConversationList();if(innerWidth<=720){$('#inbox').classList.add('mobileactive');$('#workspace').classList.remove('mobileactive')}
+}
+function addPersonButton(conversation,other,last){
+ const b=document.createElement('button');b.className='person';b.dataset.real='1';b.dataset.id=conversation.id;
+ const av=document.createElement('div');av.className='avatar';av.textContent=initials(other);const copy=document.createElement('div');copy.className='personcopy';const strong=document.createElement('strong');strong.textContent=conversation.is_group?(conversation.title||'Untitled circle'):(other?.display_name||other?.username||'CHATDUN member');const p=document.createElement('p');p.textContent=last?.body||'Start a conversation';copy.append(strong,p);const meta=document.createElement('div');meta.className='personmeta';const time=document.createElement('span');time.textContent=last?new Date(last.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'New';meta.append(time);b.append(av,copy,meta);return b
+}
+async function loadConversationList(){
+ const list=$('#list');list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div><div style="padding:14px;color:#8190a3;font-size:11px">Loading your conversations…</div>';
+ const {data:members,error}=await sb.from('chatdun_members').select('conversation_id,user_id,role').eq('user_id',currentUser.id);
+ if(error){list.innerHTML='<div class="listlabel">MESSAGES</div><p style="padding:12px;color:#ffb2b2;font-size:11px">Could not load conversations: '+safeText(error.message)+'</p>';return}
+ const ids=[...new Set((members||[]).map(x=>x.conversation_id))];if(!ids.length){list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div><div style="padding:20px 12px;color:#8b9aad;font-size:11px;line-height:1.7">Your space is ready. Start your first conversation with a CHATDUN username.</div>';return}
+ const [convRes,memberRes,msgRes]=await Promise.all([
+  sb.from('chatdun_conversations').select('*').in('id',ids).order('created_at',{ascending:false}),
+  sb.from('chatdun_members').select('conversation_id,user_id,role').in('conversation_id',ids),
+  sb.from('chatdun_messages').select('conversation_id,body,created_at,sender_id').in('conversation_id',ids).order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(convRes.error||memberRes.error){list.innerHTML='<div class="listlabel">MESSAGES</div><p style="padding:12px;color:#ffb2b2;font-size:11px">Could not load your chat list.</p>';return}
+ const otherIds=[...new Set((memberRes.data||[]).map(x=>x.user_id).filter(id=>id!==currentUser.id))];
+ if(otherIds.length){const {data}=await sb.from('chatdun_profiles').select('id,username,display_name,avatar_url').in('id',otherIds);(data||[]).forEach(p=>profiles.set(p.id,p))}
+ list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div>';
+ const latest=new Map();(msgRes.data||[]).forEach(m=>{if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m)});
+ (convRes.data||[]).forEach(c=>{const other=(memberRes.data||[]).find(m=>m.conversation_id===c.id&&m.user_id!==currentUser.id);const profile=other?profiles.get(other.user_id):null;list.append(addPersonButton(c,profile,latest.get(c.id)))});
+}
+function appendLiveMessage(m){
+ if(seen.has(m.id))return;seen.add(m.id);
+ const row=document.createElement('div');row.className='message'+(m.sender_id===currentUser.id?' mine':'');row.dataset.messageId=m.id;
+ const wrap=document.createElement('div');wrap.className='bubblewrap';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.body;const stamp=document.createElement('div');stamp.className='stamp';stamp.textContent=m.sender_id===currentUser.id?'Just now · Sent':'Received';wrap.append(bubble,stamp);
+ if(m.sender_id!==currentUser.id){const av=document.createElement('div');av.className='avatar';av.textContent=initials(profiles.get(m.sender_id));row.append(av)}
+ row.append(wrap);$('#messages').append(row);$('#messages').scrollTop=$('#messages').scrollHeight;
+}
+async function openRealConversation(id){
+ currentConversation=id;seen.clear();if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}
+ const {data:conversation,error}=await sb.from('chatdun_conversations').select('*').eq('id',id).single();if(error){notify('Could not open this conversation.');return}
+ const {data:members}=await sb.from('chatdun_members').select('user_id').eq('conversation_id',id);
+ const otherId=(members||[]).find(m=>m.user_id!==currentUser.id)?.user_id;
+ const other=otherId?profiles.get(otherId):null;
+ $('#chatname').textContent=conversation.is_group?(conversation.title||'Group conversation'):(other?.display_name||other?.username||'CHATDUN member');
+ $('#chatavatar').textContent=conversation.is_group?'CD':initials(other);$('#chatstatus').textContent='● Connected to CHATDUN';
+ $('#messages').innerHTML='<div class="day">YOUR CONVERSATION</div><div style="padding:10px;color:#8494a8;font-size:10px">Loading messages…</div>';
+ const {data,error:msgError}=await sb.from('chatdun_messages').select('*').eq('conversation_id',id).is('deleted_for_everyone_at',null).order('created_at',{ascending:true}).limit(100);
+ $('#messages').innerHTML='<div class="day">YOUR CONVERSATION</div>';
+ if(msgError){const p=document.createElement('div');p.textContent='Could not load messages: '+msgError.message;p.style.cssText='color:#ffb2b2;font-size:11px';$('#messages').append(p)}else (data||[]).forEach(appendLiveMessage);
+ liveChannel=sb.channel('chatdun-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_messages',filter:'conversation_id=eq.'+id},payload=>appendLiveMessage(payload.new)).subscribe();
+ all('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+ if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.person[data-real="1"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();openRealConversation(b.dataset.id)},true);
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='composer')return;e.preventDefault();e.stopImmediatePropagation();
+ const input=$('#message'),body=input.value.trim();if(!body||!currentConversation)return;
+ const send=$('#composer button[type=submit]');send.disabled=true;
+ const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:currentConversation,sender_id:currentUser.id,body,message_type:'text'}).select().single();
+ send.disabled=false;if(error){notify('Message not sent: '+error.message);return}input.value='';appendLiveMessage(data);loadConversationList();
+},true);
+async function startNewChat(){
+ const username=prompt('Enter the exact CHATDUN username of the person you want to message:');if(!username)return;
+ const clean=username.trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(clean)){notify('That username format is not valid.');return}
+ const {data:target,error}=await sb.from('chatdun_profiles').select('id,username,display_name,avatar_url').eq('username',clean).maybeSingle();
+ if(error||!target){notify('No CHATDUN user found with that username.');return}if(target.id===currentUser.id){notify('That is your own username.');return}
+ profiles.set(target.id,target);
+ const {data:mine}=await sb.from('chatdun_members').select('conversation_id').eq('user_id',currentUser.id);
+ const ids=(mine||[]).map(x=>x.conversation_id);
+ if(ids.length){const {data:theirs}=await sb.from('chatdun_members').select('conversation_id').eq('user_id',target.id).in('conversation_id',ids);if(theirs?.length){await loadConversationList();await openRealConversation(theirs[0].conversation_id);return}}
+ const {data:conv,error:ce}=await sb.from('chatdun_conversations').insert({is_group:false,created_by:currentUser.id}).select().single();
+ if(ce){notify('Could not start chat: '+ce.message);return}
+ const {error:me}=await sb.from('chatdun_members').insert([{conversation_id:conv.id,user_id:currentUser.id,role:'owner'},{conversation_id:conv.id,user_id:target.id,role:'member'}]);
+ if(me){notify('Conversation created, but membership needs attention: '+me.message);return}
+ await loadConversationList();await openRealConversation(conv.id);
+}
+const newButton=document.createElement('button');newButton.className='newchat';newButton.innerHTML='<span>＋</span> Start a new conversation';newButton.addEventListener('click',startNewChat);$('#inboxhead')?.append(newButton);
+const settingsPanel=$('#view-settings .screen');if(settingsPanel){const out=document.createElement('button');out.className='signout';out.textContent='Sign out of CHATDUN';out.style.marginTop='18px';out.addEventListener('click',async()=>{if(liveChannel)await sb.removeChannel(liveChannel);await sb.auth.signOut();location.reload()});settingsPanel.append(out)}
+sb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&!currentUser){currentUser=session.user;try{await ensureProfile(currentUser);await enterApp()}catch(e){notice(e.message,true);$('#authGate').style.display='grid'}}else if(!session?.user&&event==='SIGNED_OUT'){$('#authGate').style.display='grid'}});
+(async()=>{const {data,error}=await sb.auth.getSession();if(error){notice(error.message,true);return}if(data.session){currentUser=data.session.user;try{await ensureProfile(currentUser);await enterApp()}catch(e){notice(e.message,true)}}else{$('#authGate').style.display='grid';$('.app').style.display='none';$('#mobilebar').style.display='none'}})();
 </script>
 </body></html>
