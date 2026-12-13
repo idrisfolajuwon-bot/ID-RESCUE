@@ -104,6 +104,26 @@
  .profile-badge{font-size:7px;padding:6px 7px}
 }
 
+
+/* Tab transition and consistent CHATDUN identity */
+.view{opacity:1;transform:translateY(0)}
+.view.is-leaving{opacity:0;transform:translateY(9px);transition:opacity .14s ease,transform .14s ease;pointer-events:none}
+.view.active:not(.is-leaving){animation:chatdunViewEnter .22s ease both}
+@keyframes chatdunViewEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.workbrand{align-items:center;gap:10px}
+.workbrand .brandmini{width:34px;height:34px;border-radius:12px;font-size:19px}
+.workbrand .brandname{font:800 13px Manrope,sans-serif;letter-spacing:1.2px;color:#f0f5fb}
+.workbrand .brandname small{font:700 7px 'DM Sans',sans-serif;letter-spacing:2px;margin-top:3px}
+.tileicon{position:relative;isolation:isolate;overflow:hidden}
+.tileicon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.tileicon.sound-icon{background:linear-gradient(145deg,#123b35,#0d211f 75%);color:#6ee7b7;border:1px solid #6ee7b744}
+.tileicon.study-icon{background:linear-gradient(145deg,#1d3150,#111c31 75%);color:#93c5fd;border:1px solid #93c5fd44}
+.tileicon.founders-icon{background:linear-gradient(145deg,#38275d,#1c1730 75%);color:#c4b5fd;border:1px solid #c4b5fd44}
+.tileicon.future-icon{background:linear-gradient(145deg,#38275d,#1c1730 75%);color:#c4b5fd;border:1px solid #c4b5fd44}
+.tileicon.naija-icon{background:linear-gradient(145deg,#164b37,#10261f 75%);color:#a7f3d0;border:1px solid #a7f3d044}
+.tileicon.universe-icon{background:linear-gradient(145deg,#26345c,#151c33 75%);color:#c4b5fd;border:1px solid #c4b5fd44}
+@media(max-width:720px){.worktop{padding:0 16px}.workbrand .brandmini{width:31px;height:31px}}
+
 </style>
 </head>
 <body>
@@ -152,7 +172,7 @@
  </div>
 </aside>
 <main class="workspace mobileactive" id="workspace">
- <header class="worktop"><div class="breadcrumb">CHATDUN <span style="color:#596779">/</span> <b id="crumb">Messages</b></div><div class="topright"><div class="secure"><i></i> PRIVATE SPACE</div><button class="ico" id="topSearch" aria-label="Search" data-icon="search"></button><button class="ico" id="more" aria-label="More" data-icon="more"></button></div></header>
+ <header class="worktop"><div class="brandrow workbrand"><div class="brandmini">c.</div><div class="brandname">CHATDUN<small>BY I D LABS</small></div></div><div class="topright"><div class="secure"><i></i> PRIVATE SPACE</div><button class="ico" id="topSearch" aria-label="Search" data-icon="search"></button><button class="ico" id="more" aria-label="More" data-icon="more"></button></div></header>
  <section class="view chat active" id="view-chats">
   <div class="chathead"><button class="ico back" id="back" aria-label="Back" data-icon="back"></button><div class="avatar online" id="chatavatar">MJ</div><div class="chatperson"><strong id="chatname">Maya Johnson</strong><small id="chatstatus">● Available now</small></div><div class="grow"></div><button class="ico" id="voiceCallBtn" data-icon="voice" aria-label="Start voice call"></button><button class="ico" id="videoCallBtn" data-icon="video" aria-label="Start video call"></button></div>
   <div class="messages" id="messages"><div class="day">TODAY · RECENTLY</div></div>
@@ -191,7 +211,30 @@ let active='maya',view='chats',filter='all',toastTimer;
 function notify(msg){let t=one('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
 function addMessage(who,text,scroll=true){let row=document.createElement('div');row.className='message'+(who==='You'?' mine':'');if(who!=='You'){let av=document.createElement('div');av.className='avatar '+(conversations[active].cls||'');av.textContent=conversations[active].initials;row.append(av)}let wrap=document.createElement('div'),bubble=document.createElement('div'),stamp=document.createElement('div');bubble.className='bubble';bubble.textContent=text;stamp.className='stamp';stamp.textContent=who==='You'?'Just now · Sent in preview':'Recently';wrap.className='bubblewrap';wrap.append(bubble,stamp);row.append(wrap);one('#messages').append(row);if(scroll)one('#messages').scrollTop=one('#messages').scrollHeight}
 function openChat(id){active=id;let d=conversations[id];one('#chatname').textContent=d.name;one('#chatavatar').textContent=d.initials;one('#chatavatar').className='avatar '+(d.cls||'')+(d.online?' online':'');one('#chatstatus').textContent=d.online?'● Available now':'Recently active';all('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));one('#messages').innerHTML='<div class="day">TODAY · RECENTLY</div>';d.msgs.forEach(m=>addMessage(m[0],m[1],false));if(innerWidth<=720){one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}}
-function setView(next){view=next;all('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+next));const navView=next==='calls'?'settings':next;all('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===navView));let labels={chats:'Messages',circles:'Circles',moments:'Moments',people:'People',calls:'Calls',settings:'Settings'};one('#crumb').textContent=labels[next]||'Messages';one('#inboxtitle').textContent=({chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',calls:'Recent calls.',settings:'Your space.'})[next];one('#inboxsub').textContent=({chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',calls:'Every voice has a place.',settings:'Make CHATDUN feel like yours.'})[next];one('#filters').style.display=next==='chats'?'flex':'none';one('#list').style.display=next==='chats'?'block':'none';if(innerWidth<=720){if(next==='chats'){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}else{one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}}}
+let viewSwitching=false;
+async function setView(next){
+ if(viewSwitching||next===view)return;
+ const target=one('#view-'+next);if(!target)return;
+ viewSwitching=true;
+ const current=one('.view.active');
+ if(current){current.classList.add('is-leaving');await new Promise(resolve=>setTimeout(resolve,145));current.classList.remove('active','is-leaving')}
+ view=next;
+ all('.view').forEach(s=>s.classList.remove('active','is-leaving'));
+ target.classList.add('active');
+ const navView=next==='calls'?'settings':next;
+ all('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===navView));
+ let labels={chats:'Messages',circles:'Circles',moments:'Moments',people:'People',calls:'Calls',settings:'Settings'};
+ one('#crumb').textContent=labels[next]||'Messages';
+ one('#inboxtitle').textContent=({chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',calls:'Recent calls.',settings:'Your space.'})[next];
+ one('#inboxsub').textContent=({chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',calls:'Every voice has a place.',settings:'Make CHATDUN feel like yours.'})[next];
+ one('#filters').style.display=next==='chats'?'flex':'none';
+ one('#list').style.display=next==='chats'?'block':'none';
+ if(innerWidth<=720){
+  if(next==='chats'){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}
+  else{one('#inbox').classList.remove('mobileactive');one('#workspace').classList.add('mobileactive')}
+ }
+ viewSwitching=false;
+}
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
 one('#composer').addEventListener('submit',e=>{e.preventDefault();let input=one('#message'),text=input.value.trim();if(!text)return;conversations[active].msgs.push(['You',text]);addMessage('You',text);input.value='';one('#reply').classList.remove('show');notify('Added to this local preview. Live delivery is not connected.')});
