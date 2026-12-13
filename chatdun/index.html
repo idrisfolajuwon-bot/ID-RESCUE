@@ -319,7 +319,7 @@ function renderPeople(){
   const small=document.createElement('small');small.textContent=p.id===currentUser?.id?'Available now':'In your connections';
   copy.append(strong,small);card.append(av,copy);host.append(card);
  });
- all('#view-moments .feed').forEach(row=>{
+ $('#view-moments .feed').forEach(row=>{
   const label=row.querySelector('.feedtext strong')?.textContent;
   const person=[...profiles.values()].find(p=>p.display_name===label);
   const avatar=row.querySelector('.avatar');if(person&&avatar)applyAvatar(avatar,person,initials(person));
