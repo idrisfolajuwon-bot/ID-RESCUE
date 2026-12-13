@@ -15,7 +15,7 @@
 @media(max-width:390px){.grid{grid-template-columns:1fr}.mobilebar button{font-size:7px}}
 
 /* CHATDUN identity + account layer */
-body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!important}.authgate{display:none;position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 78% 12%,#5b7de52b,transparent 36%),radial-gradient(ellipse at 15% 88%,#62e8c12b,transparent 38%),#070b12;display:grid;place-items:center;padding:22px;overflow:auto}
+body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!important}.authgate{display:none;position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 78% 12%,#5b7de52b,transparent 36%),radial-gradient(ellipse at 15% 88%,#62e8c12b,transparent 38%),#070b12;place-items:center;padding:22px;overflow:auto}
 .authshell{width:min(980px,100%);min-height:590px;display:grid;grid-template-columns:1.04fr .96fr;border:1px solid #ffffff19;border-radius:30px;overflow:hidden;background:#0d1420ed;box-shadow:0 35px 120px #0009;backdrop-filter:blur(28px)}
 .authvisual{padding:42px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:radial-gradient(circle at 70% 35%,#b8f7df20,transparent 32%),linear-gradient(145deg,#15243a,#0c1824 65%,#102c2a)}
 .authvisual:before,.authvisual:after{content:'';position:absolute;border:1px solid #b8f7df20;border-radius:50%;width:360px;height:360px;right:-110px;top:100px;box-shadow:0 0 0 35px #b8f7df08,0 0 0 75px #b8f7df05}
@@ -235,7 +235,7 @@ async function setView(next){
 }
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
-one('#composer').addEventListener('submit',e=>{e.preventDefault();let input=one('#message'),text=input.value.trim();if(!text)return;conversations[active].msgs.push(['You',text]);addMessage('You',text);input.value='';one('#reply').classList.remove('show');notify('Added to this local preview. Live delivery is not connected.')});
+// Legacy preview composer disabled; the authenticated Supabase handler owns message sending.
 one('#back').addEventListener('click',()=>{one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')});
 one('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();all('.person').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'flex':'none')});
 all('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;all('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));all('.person').forEach(p=>p.style.display=filter==='all'||(filter==='unread'&&p.querySelector('.unread'))||(filter==='groups'&&p.dataset.group)?'flex':'none')}));
@@ -252,7 +252,7 @@ one('#messages').addEventListener('touchend',e=>{clearTimeout(hold);if(!start)re
 one('#messages').addEventListener('touchcancel',()=>{clearTimeout(hold);start=null},{passive:true});
 function messageMenu(row){all('.message-menu').forEach(m=>m.remove());row.classList.add('picked');let menu=document.createElement('div');menu.className='message-menu';menu.style.cssText='display:flex;gap:5px;margin-top:7px;padding:5px;background:#263548;border:1px solid #ffffff20;border-radius:12px;width:max-content';let text=row.querySelector('.bubble').textContent;[['Reply',()=>{one('#reply').textContent='Replying to: '+text;one('#reply').classList.add('show');one('#message').focus()}],['React',()=>notify('Reaction added in this preview.')],['Copy',()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text);notify('Copied if clipboard access is available.')}]].forEach(([label,fn])=>{let b=document.createElement('button');b.textContent=label;b.style.cssText='border:0;border-radius:8px;background:#ffffff12;padding:7px 10px;color:white;font-size:10px';b.addEventListener('click',fn);menu.append(b)});row.querySelector('.bubblewrap').append(menu);setTimeout(()=>{menu.remove();row.classList.remove('picked')},4500)}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();one('#search').focus()}if(e.key==='Escape'&&innerWidth<=720){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}});
-openChat('maya');
+// Legacy demo initialization disabled; authenticated account controls the first screen.
 </script>
 
 <script type="module">
