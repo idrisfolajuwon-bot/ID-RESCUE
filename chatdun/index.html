@@ -197,7 +197,7 @@ async function enterApp(){
 }
 function addPersonButton(conversation,other,last){
  const b=document.createElement('button');b.className='person';b.dataset.real='1';b.dataset.id=conversation.id;
- const av=document.createElement('div');av.className='avatar';av.textContent=initials(other);const copy=document.createElement('div');copy.className='personcopy';const strong=document.createElement('strong');strong.textContent=conversation.is_group?(conversation.title||'Untitled circle'):(other?.display_name||other?.username||'CHATDUN member');const p=document.createElement('p');p.textContent=last?.body||'Start a conversation';copy.append(strong,p);const meta=document.createElement('div');meta.className='personmeta';const time=document.createElement('span');time.textContent=last?new Date(last.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'New';meta.append(time);b.append(av,copy,meta);return b
+ const av=document.createElement('div');av.className='avatar';av.textContent=initials(other);const copy=document.createElement('div');copy.className='personcopy';const strong=document.createElement('strong');strong.textContent=conversation.is_group?(conversation.title||'Untitled circle'):(other?.display_name||other?.username||'CHATDUN member');const p=document.createElement('p');p.textContent=last?.body||'Start a conversation';copy.append(strong,p);const meta=document.createElement('div');meta.className='personmeta';const time=document.createElement('span');time.textContent=last?new Date(last.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'New';meta.append(time);b.append(av,copy,meta);b.addEventListener('click',()=>openRealConversation(conversation.id));return b
 }
 async function loadConversationList(){
  const list=$('#list');list.innerHTML='<div class="listlabel">YOUR CONVERSATIONS</div><div style="padding:14px;color:#8190a3;font-size:11px">Loading your conversations…</div>';
@@ -225,7 +225,7 @@ function appendLiveMessage(m){
 }
 async function openRealConversation(id){
  currentConversation=id;seen.clear();if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}
- const {data:conversation,error}=await sb.from('chatdun_conversations').select('*').eq('id',id).single();if(error){notify('Could not open this conversation.');return}
+ const {data:conversation,error}=await sb.from('chatdun_conversations').select('*').eq('id',id).single();if(error){notify('Could not open this conversation: '+error.message);return}
  const {data:members}=await sb.from('chatdun_members').select('user_id').eq('conversation_id',id);
  const otherId=(members||[]).find(m=>m.user_id!==currentUser.id)?.user_id;
  const other=otherId?profiles.get(otherId):null;
@@ -239,7 +239,7 @@ async function openRealConversation(id){
  $('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
  if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('.person[data-real="1"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();openRealConversation(b.dataset.id)},true);
+
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='composer')return;e.preventDefault();e.stopImmediatePropagation();
  const input=$('#message'),body=input.value.trim();if(!body||!currentConversation)return;
