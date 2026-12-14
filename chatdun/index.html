@@ -183,6 +183,34 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
  .circle-post-actions{align-items:flex-start;flex-direction:column}
  .circle-post-actions .action{align-self:flex-end}
 }
+
+/* CHATDUN Moments, people discovery, profile editor and circle spacing */
+#circleGrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#circleGrid .circle-tile{min-width:0;min-height:174px;height:100%;display:flex;flex-direction:column;align-items:flex-start;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#circleGrid .circle-tile h3,#circleGrid .circle-tile p{position:relative;z-index:1;max-width:100%;overflow-wrap:anywhere}
+#circleGrid .circle-tile p{line-height:1.55}
+.moment-composer{margin:0 0 16px;padding:16px;border:1px solid #b8f7df35;border-radius:20px;background:#101a26}
+.moment-file-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border-radius:12px;background:#b8f7df18;color:#b8f7df;font-size:11px;font-weight:800;cursor:pointer}
+.moment-file-name{margin:9px 0;color:#aab8c9;font-size:10px;overflow-wrap:anywhere}
+.moment-composer textarea{display:block;width:100%;box-sizing:border-box;min-height:76px;resize:vertical;border:1px solid #ffffff20;border-radius:13px;background:#080e17;color:#f3f6fb;padding:12px;font:12px/1.5 'DM Sans',sans-serif;outline:0}
+.moment-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.moment-actions span,.profile-edit-note{font-size:9px;color:#91a0b2;line-height:1.5}
+.invite-panel{margin-bottom:18px}
+.invite-panel label,.profile-edit-form label{display:block;color:#cbd6e4;font-size:10px;font-weight:800;margin:10px 0 6px}
+.invite-search-row,.username-edit-row{display:flex;align-items:center;gap:8px}
+.invite-search-row input,.profile-edit-form input{box-sizing:border-box;min-width:0;flex:1;width:100%;border:1px solid #ffffff20;border-radius:12px;background:#080e17;color:#f3f6fb;padding:11px 12px;font:12px 'DM Sans',sans-serif;outline:0}
+.invite-search-row input:focus,.profile-edit-form input:focus{border-color:#b8f7df80}
+.invite-results{display:grid;gap:8px;margin-top:12px}
+.invite-result{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff06}
+.invite-result-copy{flex:1;min-width:0}
+.invite-result-copy strong,.invite-result-copy small{display:block;overflow-wrap:anywhere}
+.invite-result-copy small{color:#91a0b2;font-size:9px;margin-top:3px}
+.invite-result button{flex:0 0 auto}
+.profile-edit-form{margin-bottom:18px}
+.profile-edit-form .action{margin-top:12px}
+.username-edit-row>span{color:#b8f7df;font-weight:800}
+.moment-feed-image{display:block;width:100%;max-height:330px;object-fit:cover;border-radius:14px;margin:10px 0}
+@media(max-width:520px){#circleGrid{grid-template-columns:minmax(0,1fr);gap:12px}#circleGrid .circle-tile{min-height:145px;padding:16px}.moment-actions{align-items:flex-start;flex-direction:column}.moment-actions .action{align-self:flex-end}.invite-search-row{align-items:stretch}.invite-search-row .action{padding-left:12px;padding-right:12px}}
 </style>
 </head>
 <body>
@@ -253,10 +281,22 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
    <div class="panel circle-post-panel"><div class="eyebrow">RECENT POSTS</div><div id="circlePostList"><p>Join this circle to see its posts.</p></div></div>
   </div>
  </section>
- <section class="view" id="view-moments"><div class="screen"><div class="hero"><div><div class="eyebrow">LIFE, IN LITTLE FRAGMENTS</div><h2>Moments that <span class="mint">matter.</span></h2><p>A calm, thoughtful stream for the things your people want to share. Less noise. More meaning.</p></div><button class="action" id="post">＋ Share a moment</button></div><div class="panel"><div class="eyebrow">FROM YOUR PEOPLE</div><div class="feed"><div class="avatar a2">MJ</div><div class="feedtext"><strong>Maya Johnson</strong><div class="moment-photo" role="img" aria-label="Abstract sunset landscape moment preview"><span>A LITTLE PAUSE</span></div><p>Sometimes the best ideas arrive when you give yourself room to think. ✨</p><small>12 minutes ago · Preview moment</small></div></div><div class="feed"><div class="avatar a3">TA</div><div class="feedtext"><strong>Tobi Adebayo</strong><p>Made progress on something I've been putting off. One step at a time.</p><small>48 minutes ago · Preview moment</small></div></div><div class="feed"><div class="avatar a4">ZB</div><div class="feedtext"><strong>Zara Bello</strong><p>Good people, good energy, good memories. 📸</p><small>2 hours ago · Preview moment</small></div></div></div></div></section>
- <section class="view" id="view-people"><div class="screen"><div class="hero"><div><div class="eyebrow">YOUR CIRCLE, AT A GLANCE</div><h2>People over <span class="mint">noise.</span></h2><p>Keep the people who matter close. Your connections belong to you.</p></div><button class="action" data-toast="Invitations will be enabled with real accounts.">Invite people ↗</button></div><div class="peoplegrid" id="peopleGrid"><div class="people-empty">Your CHATDUN connections will appear here.</div></div></div></section>
-
- <section class="view" id="view-settings"><div class="screen"><div class="hero"><div><div class="eyebrow">YOUR SPACE, YOUR RULES</div><h2>Make it <span class="mint">yours.</span></h2><p>Thoughtful controls for a communication space that respects your attention.</p></div></div><div class="profile-card"><div class="avatar profile-avatar" id="settingsAvatar">ID</div><div class="profile-copy"><strong id="settingsName">Your profile</strong><small id="settingsHandle">@yourusername</small></div><span class="profile-badge">YOUR ACCOUNT</span></div><div class="grid"><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="moon"></span>Appearance</h3><p>Make the interface comfortable for you.</p><div class="setting"><div><strong>Reduce motion</strong><small>Use calmer transitions.</small></div><button class="switch" data-switch></button></div><div class="setting"><div><strong>Compact layout</strong><small>Show more in each view.</small></div><button class="switch" data-switch></button></div></div><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="lock"></span>Privacy</h3><p>Your space should feel like yours.</p><div class="setting"><div><strong>Show availability</strong><small>Let people know when you're around.</small></div><button class="switch on" data-switch></button></div><div class="setting"><div><strong>Read indicators</strong><small>Show when a message is read.</small></div><button class="switch on" data-switch></button></div></div><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="spark"></span>About CHATDUN</h3><p>A communication concept by I D LABS. Built around meaningful conversations, thoughtful design and a more connected digital life.</p><div class="eyebrow">CHATDUN · I D LABS</div><div class="eyebrow">CHATDUN · I D LABS</div></div></div></div></section>
+ <section class="view" id="view-moments"><div class="screen">
+  <div class="hero"><div><div class="eyebrow">LIFE, IN LITTLE FRAGMENTS</div><h2>Moments that <span class="mint">matter.</span></h2><p>Share a photo and a thought. Moments stay visible for 24 hours.</p></div><button class="action" id="post" type="button">＋ Share a moment</button></div>
+  <form id="momentComposer" class="moment-composer" hidden><label class="moment-file-label" for="momentFile">Choose a photo</label><input id="momentFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><div id="momentFileName" class="moment-file-name">No photo selected</div><textarea id="momentCaption" maxlength="280" rows="3" placeholder="What would you like to share? (Optional)"></textarea><div class="moment-actions"><span>Photo · Up to 10 MB · Expires in 24 hours</span><button class="action" id="momentPublish" type="submit">Publish moment ↗</button></div></form>
+  <div class="panel"><div class="eyebrow">FROM YOUR PEOPLE</div><div id="momentsFeed"><div class="people-empty">Loading recent moments…</div></div></div>
+ </div></section>
+ <section class="view" id="view-people"><div class="screen">
+  <div class="hero"><div><div class="eyebrow">YOUR CIRCLE, AT A GLANCE</div><h2>People over <span class="mint">noise.</span></h2><p>Find people who already have a CHATDUN account and start a private conversation.</p></div><button class="action" id="inviteToggle" type="button">Find people ↗</button></div>
+  <div class="panel invite-panel" id="invitePanel" hidden><form id="peopleSearchForm"><label for="peopleSearch">Search by CHATDUN username</label><div class="invite-search-row"><input id="peopleSearch" maxlength="20" autocomplete="off" placeholder="Enter username, e.g. ademola"><button class="action" id="peopleSearchButton" type="submit">Search</button></div></form><div id="peopleSearchResults" class="invite-results" aria-live="polite"></div></div>
+  <div class="peoplegrid" id="peopleGrid"><div class="people-empty">Your CHATDUN connections will appear here.</div></div>
+ </div></section>
+ <section class="view" id="view-settings"><div class="screen">
+  <div class="hero"><div><div class="eyebrow">YOUR SPACE, YOUR RULES</div><h2>Make it <span class="mint">yours.</span></h2><p>Thoughtful controls for a communication space that respects your attention.</p></div></div>
+  <div class="profile-card"><div class="avatar profile-avatar" id="settingsAvatar">ID</div><div class="profile-copy"><strong id="settingsName">Your profile</strong><small id="settingsHandle">@yourusername</small></div><span class="profile-badge">YOUR ACCOUNT</span></div>
+  <form id="profileEditForm" class="panel profile-edit-form"><div class="eyebrow">EDIT YOUR PROFILE</div><label for="profileDisplayName">Display name</label><input id="profileDisplayName" maxlength="40" required><label for="profileUsername">Username</label><div class="username-edit-row"><span>@</span><input id="profileUsername" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" required></div><button class="action" id="profileSave" type="submit">Save profile</button><small class="profile-edit-note">Usernames must be 3–20 letters, numbers or underscores.</small></form>
+  <div class="grid"><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="moon"></span>Appearance</h3><p>Make the interface comfortable for you.</p><div class="setting"><div><strong>Reduce motion</strong><small>Use calmer transitions.</small></div><button class="switch" data-switch type="button"></button></div><div class="setting"><div><strong>Compact layout</strong><small>Show more in each view.</small></div><button class="switch" data-switch type="button"></button></div></div><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="lock"></span>Privacy</h3><p>Your space should feel like yours.</p><div class="setting"><div><strong>Show availability</strong><small>Let people know when you're around.</small></div><button class="switch on" data-switch type="button"></button></div><div class="setting"><div><strong>Read indicators</strong><small>Show when a message is read.</small></div><button class="switch on" data-switch type="button"></button></div></div><div class="panel"><h3 class="panel-heading"><span class="setting-icon" data-icon="spark"></span>About CHATDUN</h3><p>A communication product by I D LABS, built around meaningful conversations and thoughtful design.</p><div class="eyebrow">CHATDUN · I D LABS</div></div></div>
+ </div></section>
 </main>
 </div>
 <nav class="mobilebar" id="mobilebar"><button class="active" data-view="chats"><span data-icon="chats"></span>Chats</button><button data-view="circles"><span data-icon="circles"></span>Circles</button><button data-view="moments"><span data-icon="moments"></span>Moments</button><button data-view="people"><span data-icon="people"></span>People</button><button data-view="settings"><span data-icon="settings"></span>More</button></nav>
@@ -289,6 +329,7 @@ function setView(next){
   const screen=target.querySelector('.screen');
   if(screen)screen.scrollTop=0;
   view=next;
+  if(next==='moments')loadMoments();
   const navView=next;
   document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===navView));
   const titles={chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',settings:'Your space.'};
@@ -319,7 +360,7 @@ one('#attach').addEventListener('click',()=>one('#photoInput').click());
 one('#photoInput').addEventListener('change',e=>{if(e.target.files?.length){notify('Photo sending is not connected yet. Your photo was not uploaded.');e.target.value=''}});
 one('#topSearch').addEventListener('click',()=>{if(innerWidth<=720){one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')}one('#search').focus()});
 all('[data-switch]').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
-one('#post').addEventListener('click',()=>{let text=prompt('What moment would you like to share?');if(text&&text.trim()){let row=document.createElement('div');row.className='feed';let av=document.createElement('div');av.className='avatar';av.textContent='ID';let body=document.createElement('div');body.className='feedtext';let strong=document.createElement('strong');strong.textContent='You';let p=document.createElement('p');p.textContent=text;let small=document.createElement('small');small.textContent='Just now · Local preview';body.append(strong,p,small);row.append(av,body);one('#view-moments .panel').append(row);notify('Moment added to this preview.')}});
+
 let start=null,hold=null,longDone=false;
 one('#messages').addEventListener('touchstart',e=>{let t=e.touches[0];start={x:t.clientX,y:t.clientY,msg:e.target.closest('.message')};longDone=false;if(start.msg)hold=setTimeout(()=>{longDone=true;messageMenu(start.msg)},560)},{passive:true});
 one('#messages').addEventListener('touchmove',e=>{if(!start)return;let t=e.touches[0];if(Math.abs(t.clientX-start.x)>8||Math.abs(t.clientY-start.y)>8)clearTimeout(hold)},{passive:true});
@@ -405,7 +446,8 @@ function setAppIdentity(){
  if(name)name.textContent=currentProfile.display_name||currentProfile.username||'CHATDUN member';
  if(handle)handle.textContent='@'+(currentProfile.username||'member');
  if(avatar)applyAvatar(avatar,currentProfile,initials(currentProfile));
- const about=$('#view-settings .hero p');if(about)about.textContent='Signed in as @'+currentProfile.username+'. Your connections belong to you.';
+ const about=$('#view-settings .hero p');if(about)about.textContent='Your profile is visible as @'+currentProfile.username+'.';
+ const displayInput=$('#profileDisplayName'),usernameInput=$('#profileUsername');if(displayInput)displayInput.value=currentProfile.display_name||'';if(usernameInput)usernameInput.value=currentProfile.username||'';
 }
 
 function formatChatTime(value,showDirection=false,mine=false){
@@ -508,8 +550,111 @@ $('#circlePostForm').addEventListener('submit',async e=>{
  finally{button.disabled=false}
 });
 
+
+let momentsLoadRun=0;
+function clearMomentComposer(){$('#momentComposer').hidden=true;$('#momentFile').value='';$('#momentFileName').textContent='No photo selected';$('#momentCaption').value=''}
+async function loadMoments(){
+ const run=++momentsLoadRun,host=$('#momentsFeed');if(!host||!currentUser)return;
+ host.replaceChildren();const loading=document.createElement('div');loading.className='people-empty';loading.textContent='Loading moments…';host.append(loading);
+ const {data:statuses,error}=await sb.from('chatdun_statuses').select('id,user_id,image_path,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(50);
+ if(run!==momentsLoadRun)return;host.replaceChildren();
+ if(error){const p=document.createElement('div');p.className='people-empty';p.textContent='Could not load moments: '+error.message;host.append(p);return}
+ if(!statuses?.length){const p=document.createElement('div');p.className='people-empty';p.textContent='No moments yet. Share the first photo with your people.';host.append(p);return}
+ const ids=[...new Set(statuses.map(x=>x.user_id))];
+ const {data:owners,error:ownerError}=await sb.from('chatdun_profiles').select('id,username,display_name,avatar_url').in('id',ids);
+ if(run!==momentsLoadRun)return;
+ if(ownerError){const p=document.createElement('div');p.className='people-empty';p.textContent='Could not load moment profiles: '+ownerError.message;host.append(p);return}
+ const ownerMap=new Map((owners||[]).map(p=>[p.id,p]));
+ for(const status of statuses){
+  const {data:media,error:mediaError}=await sb.storage.from('chatdun-status').createSignedUrl(status.image_path,3600);
+  if(run!==momentsLoadRun)return;if(mediaError)continue;
+  const owner=ownerMap.get(status.user_id)||null,row=document.createElement('div');row.className='feed';
+  const avatar=document.createElement('div');avatar.className='avatar';applyAvatar(avatar,owner,initials(owner));
+  const content=document.createElement('div');content.className='feedtext';
+  const name=document.createElement('strong');name.textContent=owner?.display_name||owner?.username||'CHATDUN member';
+  const image=document.createElement('img');image.className='moment-feed-image';image.loading='lazy';image.alt='Shared moment';image.src=media.signedUrl;
+  const caption=document.createElement('p');caption.textContent=status.caption||'Shared a moment.';
+  const stamp=document.createElement('small');stamp.textContent=formatChatTime(status.created_at)+' · Expires in 24 hours';
+  content.append(name,image,caption,stamp);row.append(avatar,content);host.append(row);
+ }
+ if(!host.children.length){const p=document.createElement('div');p.className='people-empty';p.textContent='No moments are available right now.';host.append(p)}
+}
+$('#post').addEventListener('click',()=>{const form=$('#momentComposer');form.hidden=!form.hidden;if(!form.hidden)$('#momentCaption').focus()});
+$('#momentFile').addEventListener('change',e=>{const file=e.target.files?.[0];$('#momentFileName').textContent=file?file.name+' · '+Math.round(file.size/1024)+' KB':'No photo selected'});
+$('#momentComposer').addEventListener('submit',async e=>{
+ e.preventDefault();const file=$('#momentFile').files?.[0],caption=$('#momentCaption').value.trim();
+ if(!file){notify('Choose a photo first.');return}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)){notify('Use a JPG, PNG or WebP photo.');return}
+ if(file.size>10*1024*1024){notify('This photo is larger than 10 MB.');return}
+ const button=$('#momentPublish');button.disabled=true;button.textContent='Publishing…';
+ const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;let uploaded=false;
+ try{
+  const {error:uploadError}=await sb.storage.from('chatdun-status').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
+  if(uploadError)throw uploadError;uploaded=true;
+  const created=new Date(),expires=new Date(created.getTime()+86400000);
+  const {error:insertError}=await sb.from('chatdun_statuses').insert({user_id:currentUser.id,image_path:path,caption,created_at:created.toISOString(),expires_at:expires.toISOString(),visibility:'everyone'});
+  if(insertError)throw insertError;
+  clearMomentComposer();await loadMoments();notify('Your moment is live for 24 hours.');
+ }catch(err){if(uploaded)await sb.storage.from('chatdun-status').remove([path]);notify('Moment not published: '+(err?.message||'Please try again.'))}
+ finally{button.disabled=false;button.textContent='Publish moment ↗'}
+});
+
+let peopleSearchRun=0;
+$('#inviteToggle').addEventListener('click',()=>{const panel=$('#invitePanel');panel.hidden=!panel.hidden;if(!panel.hidden)$('#peopleSearch').focus()});
+$('#peopleSearchForm').addEventListener('submit',async e=>{
+ e.preventDefault();const term=$('#peopleSearch').value.trim().replace(/^@/,'').toLowerCase(),host=$('#peopleSearchResults');host.replaceChildren();
+ if(term.length<3){const p=document.createElement('p');p.textContent='Enter at least 3 characters of a username.';host.append(p);return}
+ const run=++peopleSearchRun,button=$('#peopleSearchButton');button.disabled=true;
+ const loading=document.createElement('p');loading.textContent='Searching CHATDUN accounts…';host.append(loading);
+ try{
+  const {data,error}=await sb.from('chatdun_profiles').select('id,username,display_name,avatar_url').ilike('username',term+'%').neq('id',currentUser.id).limit(15);
+  if(run!==peopleSearchRun)return;host.replaceChildren();if(error)throw error;
+  if(!data?.length){const p=document.createElement('p');p.textContent='No matching CHATDUN account found. Check the username and try again.';host.append(p);return}
+  data.forEach(person=>{
+   const row=document.createElement('div');row.className='invite-result';const av=document.createElement('div');av.className='avatar';applyAvatar(av,person,initials(person));
+   const copy=document.createElement('div');copy.className='invite-result-copy';const name=document.createElement('strong');name.textContent=person.display_name||person.username;
+   const handle=document.createElement('small');handle.textContent='@'+person.username;
+   const connect=document.createElement('button');connect.type='button';connect.className='action';connect.textContent='Message';connect.addEventListener('click',()=>startDirectConversation(person,connect));
+   copy.append(name,handle);row.append(av,copy,connect);host.append(row);
+  });
+ }catch(err){if(run===peopleSearchRun){host.replaceChildren();const p=document.createElement('p');p.textContent='Search failed: '+(err?.message||'Please try again.');host.append(p)}}
+ finally{button.disabled=false}
+});
+async function startDirectConversation(person,button){
+ if(!person?.id||person.id===currentUser.id)return;button.disabled=true;button.textContent='Connecting…';
+ try{
+  const {data:myBlocks,error:blockError}=await sb.from('chatdun_blocks').select('blocked_id').eq('blocker_id',currentUser.id).eq('blocked_id',person.id).limit(1);
+  if(blockError)throw blockError;if(myBlocks?.length)throw new Error('You have blocked this account. Remove the block before starting a chat.');
+  const {data:mine,error:mineError}=await sb.from('chatdun_members').select('conversation_id').eq('user_id',currentUser.id);if(mineError)throw mineError;
+  const ids=(mine||[]).map(m=>m.conversation_id);
+  if(ids.length){
+   const {data:conversations,error:convError}=await sb.from('chatdun_conversations').select('id').in('id',ids).eq('is_group',false);if(convError)throw convError;
+   const directIds=(conversations||[]).map(c=>c.id);
+   if(directIds.length){
+    const {data:members,error:memberError}=await sb.from('chatdun_members').select('conversation_id,user_id').in('conversation_id',directIds).eq('user_id',person.id);if(memberError)throw memberError;
+    const existing=(members||[]).find(m=>directIds.includes(m.conversation_id));
+    if(existing){profiles.set(person.id,person);await loadConversationList();await openRealConversation(existing.conversation_id);setView('chats');return}
+   }
+  }
+  const {data:conversation,error:createError}=await sb.from('chatdun_conversations').insert({is_group:false,created_by:currentUser.id}).select('id').single();if(createError)throw createError;
+  const {error:memberError}=await sb.from('chatdun_members').insert([{conversation_id:conversation.id,user_id:currentUser.id,role:'owner'},{conversation_id:conversation.id,user_id:person.id,role:'member'}]);
+  if(memberError)throw memberError;
+  profiles.set(person.id,person);await loadConversationList();await openRealConversation(conversation.id);setView('chats');notify('Conversation started with @'+person.username+'.');
+ }catch(err){notify('Could not connect: '+(err?.message||'Please try again.'))}
+ finally{button.disabled=false;button.textContent='Message'}
+}
+$('#profileEditForm').addEventListener('submit',async e=>{
+ e.preventDefault();const display=$('#profileDisplayName').value.trim(),username=$('#profileUsername').value.trim().toLowerCase();
+ if(!display||display.length>40){notify('Display name must be 1–40 characters.');return}
+ if(!/^[a-z0-9_]{3,20}$/.test(username)){notify('Username must be 3–20 letters, numbers or underscores.');return}
+ const button=$('#profileSave');button.disabled=true;button.textContent='Saving…';
+ try{const {data,error}=await sb.from('chatdun_profiles').update({display_name:display,username}).eq('id',currentUser.id).select().single();if(error)throw error;currentProfile=data;profiles.set(data.id,data);setAppIdentity();renderPeople();notify('Your profile has been updated.')}
+ catch(err){notify('Profile not saved: '+(err?.message||'Please try another username.'))}
+ finally{button.disabled=false;button.textContent='Save profile'}
+});
+
 async function enterApp(){
- document.body.classList.add('chatdun-ready');$('#authGate').style.display='none';$('.app').style.display='';$('#mobilebar').style.display='';setAppIdentity();$('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='Your messages will appear here';$('#chatavatar').textContent='CD';$('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose a conversation to start messaging.</div>';await loadConversationList();await loadCircles();renderPeople();if(innerWidth<=720){$('#inbox').classList.add('mobileactive');$('#workspace').classList.remove('mobileactive')}
+ document.body.classList.add('chatdun-ready');$('#authGate').style.display='none';$('.app').style.display='';$('#mobilebar').style.display='';setAppIdentity();$('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='Your messages will appear here';$('#chatavatar').textContent='CD';$('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose a conversation to start messaging.</div>';await loadConversationList();await loadCircles();await loadMoments();renderPeople();if(innerWidth<=720){$('#inbox').classList.add('mobileactive');$('#workspace').classList.remove('mobileactive')}
 }
 function addPersonButton(conversation,other,last){
  const b=document.createElement('button');b.className='person';b.dataset.real='1';b.dataset.id=conversation.id;
