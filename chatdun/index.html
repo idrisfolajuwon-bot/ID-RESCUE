@@ -591,8 +591,7 @@ $('#momentComposer').addEventListener('submit',async e=>{
  try{
   const {error:uploadError}=await sb.storage.from('chatdun-status').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
   if(uploadError)throw uploadError;uploaded=true;
-  const created=new Date(),expires=new Date(created.getTime()+86400000);
-  const {error:insertError}=await sb.from('chatdun_statuses').insert({user_id:currentUser.id,image_path:path,caption,created_at:created.toISOString(),expires_at:expires.toISOString(),visibility:'everyone'});
+  const {error:insertError}=await sb.from('chatdun_statuses').insert({user_id:currentUser.id,image_path:path,caption,visibility:'everyone'});
   if(insertError)throw insertError;
   clearMomentComposer();await loadMoments();notify('Your moment is live for 24 hours.');
  }catch(err){if(uploaded)await sb.storage.from('chatdun-status').remove([path]);notify('Moment not published: '+(err?.message||'Please try again.'))}
