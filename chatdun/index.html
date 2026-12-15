@@ -413,7 +413,7 @@ const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:
 const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)]; const selectAll=s=>Array.from(document.querySelectorAll(s));
 let currentUser=null,currentProfile=null,currentConversation=null,liveChannel=null,authMode='signin',profiles=new Map(),seen=new Set(),conversationOpenRun=0,sendingText=false,circleChannel=null,activeCircle=null,circleOpenRun=0,circlePostsLoadRun=0,circlePostSending=false,momentPublishing=false;
 let activePeerId=null,activeConversationIsGroup=false,activeGroupRole='member',activePrivacy={show_online:true,read_receipts:true},typingTimer=null,typingClearTimer=null;
-let liveKitRoom=null,activeCallSignal=null,callSignalChannel=null,incomingCallChannel=null,globalPresenceChannel=null,callExpiryTimer=null,callConnecting=false,callFinishing=false,callMicEnabled=true,callCameraEnabled=true,blockedPeer=false;
+let liveKitRoom=null,activeCallSignal=null,callSignalChannel=null,incomingCallChannel=null,globalPresenceChannel=null,callExpiryTimer=null,callPollTimer=null,callConnecting=false,callFinishing=false,callMicEnabled=true,callCameraEnabled=true,blockedPeer=false;
 const notice=(message,error=false)=>{const el=$('#authNotice');el.textContent=message;el.classList.toggle('error',error)};
 function mode(next){authMode=next;const signup=next==='signup';$('#displayField').hidden=!signup;$('#usernameField').hidden=!signup;$('#authTitle').textContent=signup?'Create your space':'Welcome to CHATDUN';$('#authKicker').textContent=signup?'YOUR NEXT CHAPTER STARTS HERE':'YOUR SPACE IS WAITING';$('#authDesc').textContent=signup?'Choose a name and username. You can change your profile later.':'Sign in to continue to your conversations.';$('#authSubmit').textContent=signup?'Create my account ↗':'Sign in securely ↗';$('#authSwitchText').textContent=signup?'Already have an account?':'New to CHATDUN?';$('#authSwitch').textContent=signup?'Sign in':'Create an account';$('#authPassword').autocomplete=signup?'new-password':'current-password';notice('')}
 $('#authSwitch').addEventListener('click',()=>mode(authMode==='signin'?'signup':'signin'));
@@ -1002,8 +1002,16 @@ async function manageGroup(){
  if(profileError){notify('Could not load member names: '+profileError.message);return}
  const label=(people||[]).map(p=>{const m=members.find(x=>x.user_id===p.id);return (p.display_name||p.username)+' (@'+p.username+') — '+m.role}).join('\n');
  const admin=['owner','admin'].includes(activeGroupRole);
- const action=(prompt('GROUP MEMBERS\n'+label+'\n\n'+(admin?'1 Rename group\n2 Add member\n3 Remove member\n4 Done':'Only group owners/admins can manage members. Enter 4 to close.'),admin?'4':'4')||'4').trim();
- if(!admin||action==='4')return;
+ const action=(prompt('GROUP MEMBERS\n'+label+'\n\n'+(admin?'1 Rename group\n2 Add member\n3 Remove member\n4 Promote/demote admin\n5 Leave group\n6 Done':'Only group owners/admins can manage members. Enter 6 to close.'),admin?'6':'6')||'6').trim();
+ if(action==='6')return;
+ if(action==='5'){
+  if(activeGroupRole==='owner'){notify('The group owner must transfer ownership before leaving.');return}
+  const {error:leaveError}=await sb.from('chatdun_members').delete().eq('conversation_id',currentConversation).eq('user_id',currentUser.id);
+  if(leaveError){notify('Could not leave group: '+leaveError.message);return}
+  if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}
+  currentConversation=null;activeConversationIsGroup=false;activePeerId=null;$('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='You left the group';$('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose another conversation to continue.</div>';
+  await loadConversationList();notify('You left the group.');return;
+ }
  if(action==='1'){
   const title=(prompt('New group name (1–60 characters):')||'').trim().slice(0,60);if(!title)return;
   const {error:updateError}=await sb.from('chatdun_conversations').update({title}).eq('id',currentConversation);
@@ -1021,6 +1029,12 @@ async function manageGroup(){
   if(person.id===currentUser.id){notify('Use Leave group to leave your own group.');return}
   const {error:removeError}=await sb.from('chatdun_members').delete().eq('conversation_id',currentConversation).eq('user_id',person.id);
   if(removeError)notify('Could not remove member: '+removeError.message);else{await loadConversationList();notify('@'+username+' removed from the group.')}
+ }else if(action==='4'){
+  const username=(prompt('Enter the username of the group member:')||'').trim().replace(/^@/,'').toLowerCase();if(!username)return;
+  const person=(people||[]).find(p=>p.username===username);if(!person){notify('That person is not in this group.');return}
+  const member=members.find(m=>m.user_id===person.id);if(!member||member.role==='owner'){notify('The group owner role cannot be changed.');return}
+  const makeAdmin=member.role!=='admin';const {error:roleError}=await sb.rpc('chatdun_set_group_admin',{p_conversation_id:currentConversation,p_user_id:person.id,p_make_admin:makeAdmin});
+  if(roleError)notify('Could not update admin role: '+roleError.message);else notify('@'+username+(makeAdmin?' is now a group admin.':' is now a member.'));
  }
 }
 async function manageChatSafety(){
@@ -1050,7 +1064,7 @@ function showCallOverlay(signal,peerName){
  $('#callDecline').hidden=signal.caller_id===currentUser.id;$('#callMic').hidden=true;$('#callCamera').hidden=true;$('#callHangup').hidden=signal.caller_id!==currentUser.id;
 }
 function closeCallOverlay(){
- clearTimeout(callExpiryTimer);callExpiryTimer=null;
+ clearTimeout(callExpiryTimer);callExpiryTimer=null;clearInterval(callPollTimer);callPollTimer=null;
  if(callSignalChannel){sb.removeChannel(callSignalChannel);callSignalChannel=null}
  $('#callOverlay').classList.remove('open');$('#callVideos').replaceChildren();$('#callError').hidden=true;
  $('#callAccept').hidden=true;$('#callDecline').hidden=true;$('#callMic').hidden=true;$('#callCamera').hidden=true;$('#callHangup').hidden=true;
@@ -1093,9 +1107,15 @@ function watchCallSignal(signal){
  callSignalChannel=sb.channel('chatdun-call-watch-'+signal.id)
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chatdun_call_signals',filter:'id=eq.'+signal.id},payload=>{
    const status=payload.new?.status;if(!status||activeCallSignal?.id!==signal.id)return;
-   if(status==='accepted'){$('#callStatus').textContent='Call accepted · Connecting…';clearTimeout(callExpiryTimer)}
-   if(['rejected','ended','missed','cancelled'].includes(status)){notify(status==='rejected'?'Call declined.':status==='missed'?'Call was not answered.':'Call ended.');finishCall(status,true)}
+   if(status==='accepted'){$('#callStatus').textContent='Call accepted · Connecting…';clearTimeout(callExpiryTimer);clearInterval(callPollTimer);callPollTimer=null}
+   if(['rejected','ended','missed','cancelled'].includes(status)){clearInterval(callPollTimer);callPollTimer=null;notify(status==='rejected'?'Call declined.':status==='missed'?'Call was not answered.':'Call ended.');finishCall(status,true)}
   }).subscribe();
+ callPollTimer=setInterval(async()=>{
+  if(activeCallSignal?.id!==signal.id){clearInterval(callPollTimer);callPollTimer=null;return}
+  const {data,error}=await sb.from('chatdun_call_signals').select('status').eq('id',signal.id).maybeSingle();if(error||!data)return;
+  if(data.status==='accepted'){$('#callStatus').textContent='Call accepted · Connecting…';clearTimeout(callExpiryTimer);clearInterval(callPollTimer);callPollTimer=null}
+  else if(['rejected','ended','missed','cancelled'].includes(data.status)){clearInterval(callPollTimer);callPollTimer=null;finishCall(data.status,true)}
+ },2500);
 }
 async function subscribeIncomingCalls(){
  if(incomingCallChannel){await sb.removeChannel(incomingCallChannel);incomingCallChannel=null}
