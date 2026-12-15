@@ -412,7 +412,7 @@ const sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:
 const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)]; const selectAll=s=>Array.from(document.querySelectorAll(s));
 let currentUser=null,currentProfile=null,currentConversation=null,liveChannel=null,authMode='signin',profiles=new Map(),seen=new Set(),conversationOpenRun=0,sendingText=false,circleChannel=null,activeCircle=null,circleOpenRun=0,circlePostsLoadRun=0,circlePostSending=false,momentPublishing=false;
 let activePeerId=null,activeConversationIsGroup=false,activeGroupRole='member',activePrivacy={show_online:true,read_receipts:true},typingTimer=null,typingClearTimer=null;
-let liveKitRoom=null,activeCallSignal=null,callSignalChannel=null,incomingCallChannel=null,callExpiryTimer=null,callConnecting=false,callFinishing=false,callMicEnabled=true,callCameraEnabled=true,blockedPeer=false;
+let liveKitRoom=null,activeCallSignal=null,callSignalChannel=null,incomingCallChannel=null,globalPresenceChannel=null,callExpiryTimer=null,callConnecting=false,callFinishing=false,callMicEnabled=true,callCameraEnabled=true,blockedPeer=false;
 const notice=(message,error=false)=>{const el=$('#authNotice');el.textContent=message;el.classList.toggle('error',error)};
 function mode(next){authMode=next;const signup=next==='signup';$('#displayField').hidden=!signup;$('#usernameField').hidden=!signup;$('#authTitle').textContent=signup?'Create your space':'Welcome to CHATDUN';$('#authKicker').textContent=signup?'YOUR NEXT CHAPTER STARTS HERE':'YOUR SPACE IS WAITING';$('#authDesc').textContent=signup?'Choose a name and username. You can change your profile later.':'Sign in to continue to your conversations.';$('#authSubmit').textContent=signup?'Create my account ↗':'Sign in securely ↗';$('#authSwitchText').textContent=signup?'Already have an account?':'New to CHATDUN?';$('#authSwitch').textContent=signup?'Sign in':'Create an account';$('#authPassword').autocomplete=signup?'new-password':'current-password';notice('')}
 $('#authSwitch').addEventListener('click',()=>mode(authMode==='signin'?'signup':'signin'));
@@ -463,9 +463,9 @@ function renderPeople(){
  if(!people.length){host.innerHTML='<div class="people-empty">Your people will appear here when you connect with someone.</div>';return}
  people.forEach(p=>{
   const card=document.createElement('div');card.className='personcard';
-  const av=document.createElement('div');av.className='avatar'+(p.id===currentUser?.id?' online':'');applyAvatar(av,p,initials(p));
+  const online=p.id!==currentUser?.id&&isUserOnline(p.id);const av=document.createElement('div');av.className='avatar'+(p.id===currentUser?.id||online?' online':'');applyAvatar(av,p,initials(p));
   const copy=document.createElement('div');const strong=document.createElement('strong');strong.textContent=p.id===currentUser?.id?'You':(p.display_name||p.username||'CHATDUN member');
-  const small=document.createElement('small');small.textContent=p.id===currentUser?.id?'Available now':'In your connections';
+  const small=document.createElement('small');small.textContent=p.id===currentUser?.id?'You are here':online?'Available now':'In your connections';
   copy.append(strong,small);card.append(av,copy);host.append(card);
  });
  selectAll('#view-moments .feed').forEach(row=>{
@@ -719,7 +719,7 @@ async function enterApp(){
  document.body.classList.add('chatdun-ready');$('#authGate').style.display='none';$('.app').style.display='';$('#mobilebar').style.display='';setAppIdentity();
  $('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='Your messages will appear here';$('#chatavatar').textContent='CD';
  $('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose a conversation to start messaging.</div>';
- await loadPrivacySettings();await subscribeIncomingCalls();await loadConversationList();await loadCircles();await loadMoments();renderPeople();
+ await loadPrivacySettings();await setupGlobalPresence();await subscribeIncomingCalls();await loadConversationList();await loadCircles();await loadMoments();renderPeople();
  if(innerWidth<=720){$('#inbox').classList.add('mobileactive');$('#workspace').classList.remove('mobileactive')}
 }
 function addPersonButton(conversation,other,last){
@@ -791,9 +791,16 @@ function appendLiveMessage(m){
   audio.addEventListener('ended',()=>{play.textContent='▶';play.setAttribute('aria-label','Play voice message')});
   bubble.append(play,label,duration,audio);
  }else{bubble.textContent=m.body||'Message'}
- const stamp=document.createElement('div');stamp.className='stamp';stamp.textContent=formatChatTime(m.created_at,true,m.sender_id===currentUser.id);wrap.append(bubble,stamp);
+ const stamp=document.createElement('div');stamp.className='stamp';stamp.dataset.messageStamp=id;stamp.textContent=formatChatTime(m.created_at,true,m.sender_id===currentUser.id);wrap.append(bubble,stamp);
  if(m.sender_id!==currentUser.id){const profile=profiles.get(m.sender_id);const av=document.createElement('div');av.className='avatar';applyAvatar(av,profile,initials(profile));row.append(av)}
  row.append(wrap);$('#messages').append(row);$('#messages').scrollTop=$('#messages').scrollHeight;
+}
+async function applyReadReceipts(messages){
+ if(!activePrivacy.read_receipts)return;
+ const ids=(messages||[]).filter(m=>m?.id&&m.sender_id===currentUser.id).map(m=>m.id);if(!ids.length)return;
+ const {data,error}=await sb.from('chatdun_message_receipts').select('message_id,read_at').in('message_id',ids).not('read_at','is',null);
+ if(error)return;
+ (data||[]).forEach(receipt=>{const stamp=$('#messages').querySelector('[data-message-stamp="'+receipt.message_id+'"]');if(stamp&&!stamp.textContent.includes('Read'))stamp.textContent+=' · Read'});
 }
 async function markMessagesRead(messages){
  const rows=(messages||[]).filter(m=>m?.id&&m.sender_id!==currentUser.id).map(m=>({message_id:m.id,user_id:currentUser.id,delivered_at:new Date().toISOString(),read_at:new Date().toISOString()}));
@@ -801,8 +808,15 @@ async function markMessagesRead(messages){
  const {error}=await sb.from('chatdun_message_receipts').upsert(rows,{onConflict:'message_id,user_id'});
  if(error)console.warn('[CHATDUN] Read receipt update failed',error.message);
 }
+function isUserOnline(userId){if(!globalPresenceChannel||!userId)return false;return Object.values(globalPresenceChannel.presenceState()).flat().some(p=>p.user_id===userId)}
+async function setupGlobalPresence(){
+ if(globalPresenceChannel)await sb.removeChannel(globalPresenceChannel);
+ globalPresenceChannel=sb.channel('chatdun-global-presence',{config:{presence:{key:currentUser.id}}})
+  .on('presence',{event:'sync'},()=>{renderPeople();if(activePeerId&&isUserOnline(activePeerId))$('#chatstatus').textContent=(profiles.get(activePeerId)?.display_name||'CHATDUN member')+' is online'})
+  .subscribe(async status=>{if(status==='SUBSCRIBED'&&activePrivacy.show_online)await globalPresenceChannel.track({user_id:currentUser.id,display_name:currentProfile?.display_name||'CHATDUN member',online_at:new Date().toISOString()})});
+}
 function refreshPresenceLabel(channel){
- const state=channel.presenceState(),online=Object.values(state).flat().filter(p=>p.user_id&&p.user_id!==currentUser.id);
+ const state=(globalPresenceChannel||channel).presenceState(),online=Object.values(state).flat().filter(p=>p.user_id&&p.user_id!==currentUser.id);
  if(online.length)$('#chatstatus').textContent=online[0].display_name+' is online';
  else $('#chatstatus').textContent=activePrivacy.show_online?'● Connected to CHATDUN':'Availability hidden';
 }
@@ -816,6 +830,7 @@ async function savePrivacySettings(){
  const {error}=await sb.from('chatdun_privacy_settings').upsert({user_id:currentUser.id,...activePrivacy,updated_at:new Date().toISOString()},{onConflict:'user_id'});
  if(error)notify('Privacy setting not saved: '+error.message);else notify('Privacy settings updated.');
  if(liveChannel){if(activePrivacy.show_online)await liveChannel.track({user_id:currentUser.id,display_name:currentProfile?.display_name||'CHATDUN member',online_at:new Date().toISOString()});else await liveChannel.untrack()}
+ if(globalPresenceChannel){if(activePrivacy.show_online)await globalPresenceChannel.track({user_id:currentUser.id,display_name:currentProfile?.display_name||'CHATDUN member',online_at:new Date().toISOString()});else await globalPresenceChannel.untrack()}
 }
 $('#privacyOnline').addEventListener('click',()=>{activePrivacy.show_online=$('#privacyOnline').classList.contains('on');savePrivacySettings()});
 $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#privacyRead').classList.contains('on');savePrivacySettings()});
@@ -844,13 +859,14 @@ async function openRealConversation(id){
  const {data,error:msgError}=await sb.from('chatdun_messages').select('*').eq('conversation_id',id).is('deleted_for_everyone_at',null).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100);
  if(run!==conversationOpenRun||currentConversation!==id)return;
  if(msgError){const p=document.createElement('div');p.textContent='Could not load messages: '+msgError.message;p.style.cssText='color:#ffb2b2;font-size:11px';$('#messages').append(p)}
- else { (data||[]).forEach(appendLiveMessage); if(activePrivacy.read_receipts)markMessagesRead(data||[]); }
+ else { (data||[]).forEach(appendLiveMessage); if(activePrivacy.read_receipts){markMessagesRead(data||[]);applyReadReceipts(data||[]);} }
  const channel=sb.channel('chatdun-chat-'+id,{config:{presence:{key:currentUser.id}}})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_messages',filter:'conversation_id=eq.'+id},payload=>{
   if(run!==conversationOpenRun||currentConversation!==id||payload.new?.conversation_id!==id)return;
   appendLiveMessage(payload.new);
   if(activePrivacy.read_receipts&&payload.new.sender_id!==currentUser.id)markMessagesRead([payload.new]);
  })
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_message_receipts'},payload=>{if(run!==conversationOpenRun||!activePrivacy.read_receipts||payload.new?.user_id===currentUser.id||!payload.new?.read_at)return;const stamp=$('#messages').querySelector('[data-message-stamp="'+payload.new.message_id+'"]');if(stamp&&!stamp.textContent.includes('Read'))stamp.textContent+=' · Read'})
  .on('presence',{event:'sync'},()=>{if(run===conversationOpenRun)refreshPresenceLabel(channel)})
  .on('broadcast',{event:'typing'},({payload})=>{if(run!==conversationOpenRun||payload?.user_id===currentUser.id)return;if(payload?.typing===false){clearTimeout(typingClearTimer);$('#chatstatus').textContent=activePrivacy.show_online?'● Connected to CHATDUN':'Availability hidden';return}$('#chatstatus').textContent=(payload?.display_name||'Someone')+' is typing…';clearTimeout(typingClearTimer);typingClearTimer=setTimeout(()=>{$('#chatstatus').textContent=activePrivacy.show_online?'● Connected to CHATDUN':'Availability hidden'},1600)})
  .subscribe(async status=>{
