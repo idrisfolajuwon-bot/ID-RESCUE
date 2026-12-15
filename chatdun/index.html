@@ -211,6 +211,22 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 .username-edit-row>span{color:#b8f7df;font-weight:800}
 .moment-feed-image{display:block;width:100%;max-height:330px;object-fit:cover;border-radius:14px;margin:10px 0}.moment-text-card{padding:13px 15px;border:1px solid #b8f7df24;border-radius:16px;background:linear-gradient(145deg,#172a2e,#172031)}.moment-text-card p{font-size:13px;line-height:1.75;color:#f0f6f6;overflow-wrap:anywhere}
 @media(max-width:520px){#circleGrid{grid-template-columns:minmax(0,1fr);gap:12px}#circleGrid .circle-tile{min-height:145px;padding:16px}.moment-actions{align-items:flex-start;flex-direction:column}.moment-actions .action{align-self:flex-end}.invite-search-row{align-items:stretch}.invite-search-row .action{padding-left:12px;padding-right:12px}}
+
+/* CHATDUN release: private media, live presence and calls */
+.chathead .ico{flex:0 0 37px}
+.chat-media{display:block;width:min(340px,68vw);max-height:360px;object-fit:contain;border-radius:13px;background:#050912;margin-bottom:7px}
+.media-bubble{padding:8px 9px;max-width:100%}
+.media-bubble small{display:block;color:inherit;opacity:.72;font-size:9px;padding:2px 4px}
+.call-overlay{z-index:300}
+.call-track{width:100%;max-height:42dvh;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:#050912}
+.call-audio-track{display:none!important}
+.call-local-track{outline:1px solid #b8f7df55}
+.call-videos:empty{display:none}
+.call-audio-only[hidden]{display:none}
+.call-error[hidden]{display:none}
+#callClose{font-size:18px}
+@media(max-width:720px){.chathead{gap:7px}.chathead .ico{width:34px;height:34px;flex-basis:34px}.chat-media{width:min(78vw,330px);max-height:300px}}
+
 </style>
 </head>
 <body>
@@ -935,6 +951,187 @@ async function startNewChat(){
  if(me){notify('Conversation created, but membership needs attention: '+me.message);return}
  await loadConversationList();await openRealConversation(conv.id);
 }
+
+async function startNewGroup(){
+ const title=(prompt('Choose a name for your group (up to 60 characters):')||'').trim().slice(0,60);
+ if(!title)return;
+ const raw=(prompt('Enter CHATDUN usernames separated by commas:')||'').trim();
+ if(!raw)return;
+ const handles=[...new Set(raw.split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean))];
+ if(!handles.length||handles.length>30||handles.some(x=>!/^[a-z0-9_]{3,20}$/.test(x))){notify('Enter up to 30 valid usernames, separated by commas.');return}
+ try{
+  const {data:people,error:peopleError}=await sb.from('chatdun_profiles').select('id,username,display_name,avatar_url').in('username',handles);
+  if(peopleError)throw peopleError;
+  const found=new Map((people||[]).map(p=>[p.username,p]));
+  const missing=handles.filter(h=>!found.has(h));
+  if(missing.length)throw new Error('No CHATDUN account found for: '+missing.join(', '));
+  const members=[...found.values()].filter(p=>p.id!==currentUser.id);
+  if(!members.length)throw new Error('Add at least one other CHATDUN member.');
+  const {data:conversation,error:createError}=await sb.from('chatdun_conversations').insert({is_group:true,title,created_by:currentUser.id}).select().single();
+  if(createError)throw createError;
+  const rows=[{conversation_id:conversation.id,user_id:currentUser.id,role:'owner'},...members.map(p=>({conversation_id:conversation.id,user_id:p.id,role:'member'}))];
+  const {error:memberError}=await sb.from('chatdun_members').insert(rows);
+  if(memberError)throw memberError;
+  members.forEach(p=>profiles.set(p.id,p));
+  await loadConversationList();await openRealConversation(conversation.id);notify('Group created: '+title);
+ }catch(err){notify('Could not create group: '+(err?.message||'Please try again.'))}
+}
+async function manageGroup(){
+ if(!currentConversation||!activeConversationIsGroup)return;
+ const {data:members,error}=await sb.from('chatdun_members').select('user_id,role').eq('conversation_id',currentConversation);
+ if(error){notify('Could not load group members: '+error.message);return}
+ const ids=(members||[]).map(m=>m.user_id);
+ const {data:people, error:profileError}=await sb.from('chatdun_profiles').select('id,username,display_name').in('id',ids);
+ if(profileError){notify('Could not load member names: '+profileError.message);return}
+ const label=(people||[]).map(p=>{const m=members.find(x=>x.user_id===p.id);return (p.display_name||p.username)+' (@'+p.username+') — '+m.role}).join('\n');
+ const admin=['owner','admin'].includes(activeGroupRole);
+ const action=(prompt('GROUP MEMBERS\n'+label+'\n\n'+(admin?'1 Rename group\n2 Add member\n3 Remove member\n4 Done':'Only group owners/admins can manage members. Enter 4 to close.'),admin?'4':'4')||'4').trim();
+ if(!admin||action==='4')return;
+ if(action==='1'){
+  const title=(prompt('New group name (1–60 characters):')||'').trim().slice(0,60);if(!title)return;
+  const {error:updateError}=await sb.from('chatdun_conversations').update({title}).eq('id',currentConversation);
+  if(updateError)notify('Could not rename group: '+updateError.message);else{$('#chatname').textContent=title;await loadConversationList();notify('Group name updated.')}
+ }else if(action==='2'){
+  const username=(prompt('Enter the CHATDUN username to add:')||'').trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(username))return;
+  const {data:person,error:personError}=await sb.from('chatdun_profiles').select('id,username').eq('username',username).maybeSingle();
+  if(personError||!person){notify('No CHATDUN account found with that username.');return}
+  if(ids.includes(person.id)){notify('That person is already in this group.');return}
+  const {error:addError}=await sb.from('chatdun_members').insert({conversation_id:currentConversation,user_id:person.id,role:'member'});
+  if(addError)notify('Could not add member: '+addError.message);else{await loadConversationList();notify('@'+username+' added to the group.')}
+ }else if(action==='3'){
+  const username=(prompt('Enter the username of the member to remove:')||'').trim().replace(/^@/,'').toLowerCase();if(!username)return;
+  const person=(people||[]).find(p=>p.username===username);if(!person){notify('That member is not in this group.');return}
+  if(person.id===currentUser.id){notify('Use Leave group to leave your own group.');return}
+  const {error:removeError}=await sb.from('chatdun_members').delete().eq('conversation_id',currentConversation).eq('user_id',person.id);
+  if(removeError)notify('Could not remove member: '+removeError.message);else{await loadConversationList();notify('@'+username+' removed from the group.')}
+ }
+}
+async function manageChatSafety(){
+ if(!activePeerId||!currentConversation)return;
+ const {data:existing,error}=await sb.from('chatdun_blocks').select('blocked_id').eq('blocker_id',currentUser.id).eq('blocked_id',activePeerId).maybeSingle();
+ if(error){notify('Could not check block settings: '+error.message);return}
+ const action=(prompt('CHATDUN PRIVACY\n1 '+(existing?'Unblock this person':'Block this person')+'\n2 Report this account\n3 Cancel')||'3').trim();
+ if(action==='1'){
+  const result=existing
+   ? await sb.from('chatdun_blocks').delete().eq('blocker_id',currentUser.id).eq('blocked_id',activePeerId)
+   : await sb.from('chatdun_blocks').insert({blocker_id:currentUser.id,blocked_id:activePeerId});
+  if(result.error){notify('Privacy change failed: '+result.error.message);return}
+  blockedPeer=!existing;$('#message').disabled=blockedPeer;$('#composer button[type=submit]').disabled=blockedPeer;$('#voiceBtn').disabled=blockedPeer;$('#attach').disabled=blockedPeer;$('#composerArea').style.opacity=blockedPeer?'.45':'1';
+  notify(blockedPeer?'This account is now blocked.':'This account has been unblocked.');
+ }else if(action==='2'){
+  const reason=(prompt('Briefly explain why you are reporting this account (3–500 characters):')||'').trim();
+  if(reason.length<3||reason.length>500){notify('Report reason must be 3–500 characters.');return}
+  const {error:reportError}=await sb.from('chatdun_reports').insert({reporter_id:currentUser.id,reported_user_id:activePeerId,conversation_id:currentConversation,reason});
+  if(reportError)notify('Report could not be submitted: '+reportError.message);else notify('Report submitted for review.');
+ }
+}
+function showCallOverlay(signal,peerName){
+ activeCallSignal=signal;$('#callOverlay').classList.add('open');$('#callTitle').textContent=peerName||'CHATDUN member';
+ $('#callAvatar').textContent=initials({display_name:peerName||'CHATDUN'});$('#callStatus').textContent=signal.caller_id===currentUser.id?'Calling…':'Incoming '+signal.call_type+' call';
+ $('#callError').hidden=true;$('#callError').textContent='';$('#callVideos').replaceChildren();
+ $('#callAudioOnly').hidden=signal.call_type==='video';$('#callAccept').hidden=signal.caller_id===currentUser.id;
+ $('#callDecline').hidden=signal.caller_id===currentUser.id;$('#callMic').hidden=true;$('#callCamera').hidden=true;$('#callHangup').hidden=signal.caller_id!==currentUser.id;
+}
+function closeCallOverlay(){
+ clearTimeout(callExpiryTimer);callExpiryTimer=null;
+ if(callSignalChannel){sb.removeChannel(callSignalChannel);callSignalChannel=null}
+ $('#callOverlay').classList.remove('open');$('#callVideos').replaceChildren();$('#callError').hidden=true;
+ $('#callAccept').hidden=true;$('#callDecline').hidden=true;$('#callMic').hidden=true;$('#callCamera').hidden=true;$('#callHangup').hidden=true;
+ activeCallSignal=null;callConnecting=false;callFinishing=false;
+}
+function showCallError(message){$('#callError').hidden=false;$('#callError').textContent=message;$('#callStatus').textContent='Call could not connect';}
+async function connectToCall(signal){
+ if(callConnecting||!signal)return;callConnecting=true;
+ try{
+  $('#callStatus').textContent='Preparing secure connection…';
+  const {data,error}=await sb.functions.invoke('chatdun-livekit-token',{body:{conversationId:signal.conversation_id,mode:'call'}});
+  if(error)throw error;if(!data?.token||!data?.serverUrl)throw new Error(data?.error||'The secure call service did not return a connection.');
+  const room=new Room({adaptiveStream:true,dynacast:true});liveKitRoom=room;
+  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
+   const element=track.attach();element.autoplay=true;element.playsInline=true;element.classList.add('call-track');
+   if(track.kind==='audio'){element.classList.add('call-audio-track');$('#callVideos').append(element)}
+   else {element.title=participant.identity;$('#callVideos').append(element);$('#callAudioOnly').hidden=true}
+  });
+  room.on(RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
+  room.on(RoomEvent.ParticipantDisconnected,participant=>{$('#callStatus').textContent=participant.identity+' left the call.'});
+  room.on(RoomEvent.Disconnected,()=>{if(liveKitRoom===room)liveKitRoom=null});
+  await room.connect(data.serverUrl,data.token);
+  await room.localParticipant.setMicrophoneEnabled(true);callMicEnabled=true;
+  if(signal.call_type==='video'){
+   await room.localParticipant.setCameraEnabled(true);callCameraEnabled=true;
+   room.localParticipant.videoTrackPublications.forEach(publication=>{
+    if(publication.track){const element=publication.track.attach();element.muted=true;element.playsInline=true;element.classList.add('call-track','call-local-track');$('#callVideos').append(element);$('#callAudioOnly').hidden=true}
+   });
+  }
+  $('#callStatus').textContent='Connected · '+(signal.call_type==='video'?'Video call':'Audio call');
+  $('#callMic').hidden=false;$('#callCamera').hidden=signal.call_type!=='video';$('#callHangup').hidden=false;
+  $('#callMic').textContent='Mute mic';$('#callCamera').textContent='Turn camera off';
+ }catch(err){
+  showCallError(err?.message||'Could not connect the call. Check microphone/camera permission and try again.');
+  if(activeCallSignal?.id===signal.id)await finishCall(signal.caller_id===currentUser.id?'cancelled':'ended');
+ }finally{callConnecting=false}
+}
+function watchCallSignal(signal){
+ if(callSignalChannel)sb.removeChannel(callSignalChannel);
+ callSignalChannel=sb.channel('chatdun-call-watch-'+signal.id)
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chatdun_call_signals',filter:'id=eq.'+signal.id},payload=>{
+   const status=payload.new?.status;if(!status||activeCallSignal?.id!==signal.id)return;
+   if(status==='accepted'){$('#callStatus').textContent='Call accepted · Connecting…';clearTimeout(callExpiryTimer)}
+   if(['rejected','ended','missed','cancelled'].includes(status)){notify(status==='rejected'?'Call declined.':status==='missed'?'Call was not answered.':'Call ended.');finishCall(status,true)}
+  }).subscribe();
+}
+async function subscribeIncomingCalls(){
+ if(incomingCallChannel){await sb.removeChannel(incomingCallChannel);incomingCallChannel=null}
+ incomingCallChannel=sb.channel('chatdun-incoming-calls-'+currentUser.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'chatdun_call_signals',filter:'callee_id=eq.'+currentUser.id},async payload=>{
+   const signal=payload.new;if(!signal||signal.status!=='ringing'||new Date(signal.expires_at).getTime()<Date.now())return;
+   if(activeCallSignal){await sb.from('chatdun_call_signals').update({status:'missed',updated_at:new Date().toISOString()}).eq('id',signal.id).eq('status','ringing');return}
+   const {data:profile}=await sb.from('chatdun_profiles').select('display_name,username').eq('id',signal.caller_id).maybeSingle();
+   const peerName=profile?.display_name||profile?.username||'CHATDUN member';
+   showCallOverlay(signal,peerName);$('#callStatus').textContent='Incoming '+signal.call_type+' call';
+   $('#callAccept').hidden=false;$('#callDecline').hidden=false;$('#callHangup').hidden=true;
+   watchCallSignal(signal);
+   callExpiryTimer=setTimeout(()=>{if(activeCallSignal?.id===signal.id)finishCall('missed')},Math.max(1000,new Date(signal.expires_at).getTime()-Date.now()));
+  }).subscribe();
+}
+async function startCall(type){
+ if(!currentConversation||!activePeerId||activeConversationIsGroup){notify('Calls are currently available in one-to-one chats.');return}
+ if(blockedPeer){notify('Unblock this person before calling.');return}
+ if(activeCallSignal){notify('Finish the current call first.');return}
+ const button=type==='video'?$('#callVideo'):$('#callAudio');button.disabled=true;
+ try{
+  const {data:signal,error}=await sb.from('chatdun_call_signals').insert({conversation_id:currentConversation,caller_id:currentUser.id,callee_id:activePeerId,call_type:type}).select().single();
+  if(error)throw error;
+  const peer=profiles.get(activePeerId);showCallOverlay(signal,peer?.display_name||peer?.username||'CHATDUN member');
+  $('#callStatus').textContent='Calling… waiting for the other person';
+  $('#callAccept').hidden=true;$('#callDecline').hidden=true;$('#callHangup').hidden=false;
+  watchCallSignal(signal);
+  callExpiryTimer=setTimeout(()=>{if(activeCallSignal?.id===signal.id)finishCall('missed')},90000);
+  await connectToCall(signal);
+ }catch(err){notify('Could not start call: '+(err?.message||'Please try again.'))}
+ finally{button.disabled=false}
+}
+async function acceptIncomingCall(){
+ const signal=activeCallSignal;if(!signal||signal.callee_id!==currentUser.id)return;
+ $('#callAccept').disabled=true;$('#callStatus').textContent='Accepting call…';
+ try{
+  const {data,error}=await sb.from('chatdun_call_signals').update({status:'accepted',updated_at:new Date().toISOString()}).eq('id',signal.id).eq('status','ringing').select().single();
+  if(error)throw error;if(!data)throw new Error('This call is no longer available.');
+  activeCallSignal=data;clearTimeout(callExpiryTimer);$('#callAccept').hidden=true;$('#callDecline').hidden=true;
+  await connectToCall(data);
+ }catch(err){showCallError(err?.message||'Could not accept this call.');}
+ finally{$('#callAccept').disabled=false}
+}
+async function finishCall(status='ended',remote=false){
+ if(callFinishing)return;callFinishing=true;
+ const signal=activeCallSignal;
+ clearTimeout(callExpiryTimer);callExpiryTimer=null;
+ if(!remote&&signal){const {error}=await sb.from('chatdun_call_signals').update({status,updated_at:new Date().toISOString()}).eq('id',signal.id).in('status',['ringing','accepted']);if(error)console.warn('[CHATDUN] Could not update call state',error.message)}
+ const room=liveKitRoom;liveKitRoom=null;
+ if(room){try{await room.disconnect()}catch{}}
+ closeCallOverlay();
+}
+
 const newButton=document.createElement('button');newButton.className='newchat';newButton.innerHTML='<span>＋</span> Start a new conversation';newButton.addEventListener('click',startNewChat);$('.inboxhead')?.append(newButton);
 const groupButton=document.createElement('button');groupButton.className='newchat';groupButton.innerHTML='<span>◎</span> Create a group chat';groupButton.addEventListener('click',startNewGroup);$('.inboxhead')?.append(groupButton);
 const settingsPanel=$('#view-settings .screen');if(settingsPanel){const out=document.createElement('button');out.className='signout';out.textContent='Sign out of CHATDUN';out.style.marginTop='18px';out.addEventListener('click',async()=>{if(liveChannel)await sb.removeChannel(liveChannel);await sb.auth.signOut();location.reload()});settingsPanel.append(out)}
