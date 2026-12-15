@@ -1002,8 +1002,8 @@ async function manageGroup(){
  if(profileError){notify('Could not load member names: '+profileError.message);return}
  const label=(people||[]).map(p=>{const m=members.find(x=>x.user_id===p.id);return (p.display_name||p.username)+' (@'+p.username+') — '+m.role}).join('\n');
  const admin=['owner','admin'].includes(activeGroupRole);
- const action=(prompt('GROUP MEMBERS\n'+label+'\n\n'+(admin?'1 Rename group\n2 Add member\n3 Remove member\n4 Promote/demote admin\n5 Leave group\n6 Done':'Only group owners/admins can manage members. Enter 6 to close.'),admin?'6':'6')||'6').trim();
- if(action==='6')return;
+ const action=(prompt('GROUP MEMBERS\n'+label+'\n\n'+(admin?'1 Rename group\n2 Add member\n3 Remove member\n4 Promote/demote admin\n5 Leave group\n6 Done':'Only group owners/admins can manage members. Enter 5 to leave or 6 to close.'),admin?'6':'6')||'6').trim();
+ if(action==='6'||(!admin&&action!=='5'))return;
  if(action==='5'){
   if(activeGroupRole==='owner'){notify('The group owner must transfer ownership before leaving.');return}
   const {error:leaveError}=await sb.from('chatdun_members').delete().eq('conversation_id',currentConversation).eq('user_id',currentUser.id);
