@@ -134,7 +134,7 @@
         try{localStorage.setItem('idris-ai-studio-to-chatdun-v1',JSON.stringify(payload));}
         catch(error){announce('Could not prepare the CHATDUN draft');return;}
         if(text.length>30000)announce('Long reply shortened for CHATDUN');
-        window.location.assign('https://idrisfolajuwon-bot.github.io/chatdun/?from=idris-ai-studio');
+        window.location.assign('https://idrisfolajuwon-bot.github.io/chatdun/app/?from=idris-ai-studio');
       }else if(action==='save'){
         if(typeof window.idrisSaveToVault==='function'){window.idrisSaveToVault('AI Response','Saved IDRIS response',answer);announce('Saved to Library');}
         else announce('Library unavailable');
