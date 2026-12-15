@@ -855,7 +855,7 @@ async function openRealConversation(id){
  $('#chatavatar').className='avatar';applyAvatar($('#chatavatar'),other,conversation.is_group?'CD':initials(other));$('#chatstatus').textContent=activePrivacy.show_online?'● Connected to CHATDUN':'Availability hidden';
  $('#callAudio').hidden=!!conversation.is_group||!otherId;$('#callVideo').hidden=!!conversation.is_group||!otherId;$('#groupManage').hidden=!conversation.is_group;$('#chatSafety').hidden=!otherId;
  blockedPeer=false;if(otherId){const {data:blocks}=await sb.from('chatdun_blocks').select('blocked_id').eq('blocker_id',currentUser.id).eq('blocked_id',otherId).limit(1);blockedPeer=!!blocks?.length}
- $('#composerArea').style.opacity=blockedPeer?'.45':'1';$('#message').disabled=blockedPeer;$('#composer button[type=submit]').disabled=blockedPeer;$('#voiceBtn').disabled=blockedPeer;$('#attach').disabled=blockedPeer;
+ $('#composerArea').style.opacity=blockedPeer?'.45':'1';$('#message').disabled=blockedPeer;$('#composer button[type=submit]').disabled=blockedPeer;$('#voiceBtn').disabled=blockedPeer;$('#attach').disabled=blockedPeer;$('#callAudio').hidden=!!conversation.is_group||!otherId||blockedPeer;$('#callVideo').hidden=!!conversation.is_group||!otherId||blockedPeer;
  $('#messages').innerHTML='<div class="day">YOUR CONVERSATION</div>';
  const {data,error:msgError}=await sb.from('chatdun_messages').select('*').eq('conversation_id',id).is('deleted_for_everyone_at',null).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100);
  if(run!==conversationOpenRun||currentConversation!==id)return;
@@ -1009,7 +1009,7 @@ async function manageGroup(){
   const {error:leaveError}=await sb.from('chatdun_members').delete().eq('conversation_id',currentConversation).eq('user_id',currentUser.id);
   if(leaveError){notify('Could not leave group: '+leaveError.message);return}
   if(liveChannel){await sb.removeChannel(liveChannel);liveChannel=null}
-  currentConversation=null;activeConversationIsGroup=false;activePeerId=null;$('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='You left the group';$('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose another conversation to continue.</div>';
+  currentConversation=null;activeConversationIsGroup=false;activePeerId=null;activeGroupRole='member';$('#groupManage').hidden=true;$('#chatSafety').hidden=true;$('#callAudio').hidden=true;$('#callVideo').hidden=true;$('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='You left the group';$('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose another conversation to continue.</div>';
   await loadConversationList();notify('You left the group.');return;
  }
  if(action==='1'){
@@ -1047,7 +1047,7 @@ async function manageChatSafety(){
    ? await sb.from('chatdun_blocks').delete().eq('blocker_id',currentUser.id).eq('blocked_id',activePeerId)
    : await sb.from('chatdun_blocks').insert({blocker_id:currentUser.id,blocked_id:activePeerId});
   if(result.error){notify('Privacy change failed: '+result.error.message);return}
-  blockedPeer=!existing;$('#message').disabled=blockedPeer;$('#composer button[type=submit]').disabled=blockedPeer;$('#voiceBtn').disabled=blockedPeer;$('#attach').disabled=blockedPeer;$('#composerArea').style.opacity=blockedPeer?'.45':'1';
+  blockedPeer=!existing;$('#message').disabled=blockedPeer;$('#composer button[type=submit]').disabled=blockedPeer;$('#voiceBtn').disabled=blockedPeer;$('#attach').disabled=blockedPeer;$('#composerArea').style.opacity=blockedPeer?'.45':'1';$('#callAudio').hidden=blockedPeer;$('#callVideo').hidden=blockedPeer;
   notify(blockedPeer?'This account is now blocked.':'This account has been unblocked.');
  }else if(action==='2'){
   const reason=(prompt('Briefly explain why you are reporting this account (3–500 characters):')||'').trim();
