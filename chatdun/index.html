@@ -3,8 +3,26 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080b12">
-<title>CHATDUN — Beyond the conversation</title>
-<meta name="description" content="CHATDUN by I D LABS. A new space for conversations, people and ideas.">
+<meta name="application-name" content="CHATDUN">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://idrisfolajuwon-bot.github.io/ID-RESCUE/chatdun/">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>CHATDUN — Messaging by I D LABS</title>
+<meta name="description" content="CHATDUN is a messaging app by I D LABS for private conversations, group communities, moments, voice notes and calls. Connect with people and ideas in one place.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CHATDUN">
+<meta property="og:title" content="CHATDUN — Messaging by I D LABS">
+<meta property="og:description" content="A messaging space for conversations, people, communities and ideas.">
+<meta property="og:url" content="https://idrisfolajuwon-bot.github.io/ID-RESCUE/chatdun/">
+<meta property="og:image" content="https://idrisfolajuwon-bot.github.io/ID-RESCUE/chatdun/icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CHATDUN — Messaging by I D LABS">
+<meta name="twitter:description" content="A messaging space for conversations, people, communities and ideas.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -229,8 +247,13 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 @media(max-width:720px){.chathead{gap:7px}.chathead .ico{width:34px;height:34px;flex-basis:34px}.chat-media{width:min(78vw,330px);max-height:300px}}
 
 </style>
+<style>
+#chatdunInstallBtn{position:fixed;right:18px;bottom:18px;z-index:9999;border:1px solid #b8f7df55;border-radius:999px;padding:12px 17px;background:#b8f7df;color:#09231d;font:800 12px 'DM Sans',sans-serif;box-shadow:0 10px 32px #0008;display:none}
+#chatdunInstallBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
 </head>
 <body>
+<button id="chatdunInstallBtn" type="button" aria-label="Install CHATDUN">＋ Install CHATDUN</button>
 
 <div class="authgate" id="authGate">
  <div class="authshell">
@@ -1185,5 +1208,34 @@ $('#callClose').addEventListener('click',()=>{if(activeCallSignal)finishCall(act
 $('#callMic').addEventListener('click',async()=>{if(!liveKitRoom)return;callMicEnabled=!callMicEnabled;await liveKitRoom.localParticipant.setMicrophoneEnabled(callMicEnabled);$('#callMic').textContent=callMicEnabled?'Mute mic':'Unmute mic'});
 $('#callCamera').addEventListener('click',async()=>{if(!liveKitRoom)return;callCameraEnabled=!callCameraEnabled;await liveKitRoom.localParticipant.setCameraEnabled(callCameraEnabled);$('#callCamera').textContent=callCameraEnabled?'Turn camera off':'Turn camera on'});
 (async()=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){currentUser=data.session.user;await ensureProfile(currentUser);await enterApp()}else{document.body.classList.add('chatdun-ready');$('#authGate').style.display='grid';$('.app').style.display='none';$('#mobilebar').style.display='none'}}catch(e){document.body.classList.add('chatdun-ready');$('#authGate').style.display='grid';$('.app').style.display='none';$('#mobilebar').style.display='none';notice(e?.message||'Could not check your sign-in. Please refresh and try again.',true)}})();
+</script>
+<script>
+(() => {
+  let installPrompt = null;
+  const installButton = document.getElementById('chatdunInstallBtn');
+  if (installButton) {
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.style.display = 'block';
+    });
+    installButton.addEventListener('click', async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installButton.style.display = 'none';
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      installButton.style.display = 'none';
+    });
+  }
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(error => console.warn('CHATDUN offline shell unavailable:', error));
+    });
+  }
+})();
 </script>
 </body></html>
