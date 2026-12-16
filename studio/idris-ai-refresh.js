@@ -176,4 +176,19 @@
     greeting.appendChild(grid);
   }
 
+  /* Keep the chat workspace sized to the actually visible phone viewport.
+     Android keyboards shrink visualViewport; this avoids pushing the composer off-screen. */
+  const visualViewport=window.visualViewport;
+  const syncVisibleHeight=()=>{
+    const height=visualViewport&&visualViewport.height>0?visualViewport.height:window.innerHeight;
+    if(Number.isFinite(height)&&height>0)document.documentElement.style.setProperty('--idris-app-height',Math.round(height)+'px');
+  };
+  syncVisibleHeight();
+  window.addEventListener('resize',syncVisibleHeight,{passive:true});
+  window.addEventListener('orientationchange',syncVisibleHeight,{passive:true});
+  if(visualViewport){
+    visualViewport.addEventListener('resize',syncVisibleHeight,{passive:true});
+    visualViewport.addEventListener('scroll',syncVisibleHeight,{passive:true});
+  }
+
 })();
