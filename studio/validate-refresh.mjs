@@ -65,7 +65,7 @@ assert.match(html, /await addUserBubbleWithDiagnostics\(visibleMessage,filesToSe
 assert.doesNotMatch(html, /\$\('chatLog'\)\.scrollTop=\$\('chatLog'\)\.scrollHeight/, "chat UI must avoid synchronous scrollHeight layout reads");
 assert.match(html, /const readNext=\(\)=>[\s\S]{0,500}App Builder stopped receiving updates for 75 seconds/, "App Builder streams must have an idle timeout");
 assert.match(html, /await readNext\(\);if\(part\.done\)break/, "App Builder must use its bounded stream reader");
-assert.match(sw, /idris-ai-studio-v86/, "service worker must install a fresh cache after the interaction fixes");
+assert.match(sw, /idris-ai-studio-v87/, "service worker must install a fresh cache after the interaction fixes");
 assert.match(sw, /idris-ai-refresh\.js\?v=13/, "service worker must cache the fixed refresh script");
 
 
@@ -76,7 +76,7 @@ assert.match(js, /navigator\.clipboard\.writeText\(answer\)/, "copy and share re
 assert.match(js, /navigator\.share\(\{title:'IDRIS AI response',text:answer\}\)/, "share action must use native share when available");
 assert.match(js, /speechSynthesis\.speak\(utterance\)/, "read aloud action must use browser speech synthesis");
 assert.match(css, /\.idris-response-actions/, "response action bar must have a dedicated compact style");
-assert.match(sw, /idris-ai-studio-v86/, "service worker must install a fresh cache for response actions");
+assert.match(sw, /idris-ai-studio-v87/, "service worker must install a fresh cache for response actions");
 assert.match(sw, /idris-ai-refresh\.js\?v=13/, "service worker must cache response action handlers");
 
 assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenerate action must safely resubmit the latest text prompt");
