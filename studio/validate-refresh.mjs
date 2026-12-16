@@ -13,7 +13,7 @@ assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=14"/, "main page must load 
 assert.doesNotMatch(html, /Opening your workspace|Checking your secure session/, "session restoration must not display a loading announcement");
 assert.match(html, /function compactConversationTitle/, "chat history must use concise conversation titles");
 assert.match(html, /id="idris-support-links"/, "support and privacy links must remain available");
-assert.match(html, /<section class="page" id="about">[\\s\\S]*id="idris-support-links"/, "support and privacy links must live in Settings");
+assert.match(html, /<section class="page" id="about">[\s\S]*id="idris-support-links"/, "support and privacy links must live in Settings");
 assert.match(html, /id="authGate"/, "existing Supabase sign-in gate must remain");
 assert.match(html, /id="authForm"/, "sign-in form must remain");
 assert.match(html, /id="authEmail"/, "email input must remain");
