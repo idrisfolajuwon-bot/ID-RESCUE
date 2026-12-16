@@ -2560,7 +2560,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><style id="idris-first-paint">html,body,#authGate{background:#FBFAF7!important;color:#14172B!important}#authGate{min-height:100dvh}</style>
 </head>
 <body>
-<div id="authBoot" role="status" aria-live="polite"><span class="auth-boot-mark">ID</span><b>Opening your workspace</b><small>Checking your secure session…</small></div>
+<div id="authBoot" aria-hidden="true"><span class="auth-boot-mark">ID</span></div>
 <div id="authGate" hidden><div class="auth-card"><div class="auth-brand">IDRIS AI STUDIO <span style="color:#7185a8">/ I D LABS</span></div><h1 id="authHeading">Welcome back</h1><p id="authIntro">Sign in to continue to your AI workspace.</p><form id="authForm"><div id="authNameWrap" hidden><label for="authName">Your name</label><input id="authName" autocomplete="name" placeholder="Name"></div><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="auth-action" id="authSubmit" type="submit">Sign in</button></form><button class="auth-action auth-google" id="authGoogle" type="button">Continue with Google</button><div class="auth-error" id="authError" role="status"></div><div class="auth-links"><button id="authSwitch" type="button">Create account</button><button id="authForgot" type="button">Forgot password?</button></div><div class="auth-note">Your password is handled securely by Supabase. Never share it with anyone.</div></div></div>
 
 <div class="shell">
@@ -2938,8 +2938,18 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   <div class="identity-grid"><div class="identity-card"><h3>✦ IDRIS AI · SYSTEM IDENTITY</h3><div class="identity-kv"><span>Product</span><b>IDRIS AI STUDIO</b></div><div class="identity-kv"><span>Release</span><b>Frontier 2.0</b></div><div class="identity-kv"><span>Visual system</span><b>FORM / 01</b></div><div class="identity-kv"><span>Primary AI model</span><b>Gemma 4 26B</b></div><div class="identity-kv"><span>Fallback model</span><b>Llama 3.3 70B</b></div><div class="identity-kv"><span>Creator</span><b>Tajudeen Idris</b></div><div class="identity-kv"><span>Developer brand</span><b>I D LABS</b></div><div class="identity-note">The primary model is the default engine. If it is unavailable or returns an error, the service may use the fallback model. IDRIS should identify the model actually used when that information is available.</div></div><div class="identity-card"><h3>DESIGN SYSTEM · FORM / 01</h3><p>• A new editorial direction built around graphite, warm bone, muted copper and architectural spacing.</p><p>• The overview is rebuilt as a studio workroom, with a system console and six dedicated creative workspaces.</p><p>• Navigation, chat, forms and supporting pages now share one consistent visual language.</p><p>• The mobile layout is redesigned for compact screens instead of shrinking a desktop dashboard.</p><p>• Existing sign-in, chat, image tools, AI Eyes, history and Library workflows are preserved.</p></div></div>
   <div class="grid"><div class="panel"><h2>AVAILABLE NOW</h2><div class="saved"><b>Prompt Lab</b><small>Turns your own idea into a structured prompt in your browser.</small></div><div class="saved"><b>Image Creator</b><small>Creates images from natural-language requests in AI Chat, subject to image-service availability.</small></div><div class="saved"><b>Web Explorer</b><small>Opens live Google News searches and lets IDRIS AI analyse article text you provide.</small></div><div class="saved"><b>Chat History &amp; AI Memory</b><small>Search past conversations and save helpful context in this browser.</small></div><div class="saved"><b>Creation Vault</b><small>Saves work in local browser storage and supports JSON backup/restore.</small></div><div class="saved"><b>Video Lab</b><small>Builds editable storyboards locally and provides a clearly labelled link to an external text-to-video and image-to-video generator. External generation is not processed or stored by IDRIS.</small></div><div class="saved"><b>AI Assistant</b><small>Connects to the IDRIS AI backend for live text conversations and supported image-generation requests.</small></div></div>
   <div class="panel"><h2>HOW THE TOOLS WORK</h2><div class="callout info">AI chat and supported image-generation requests use the secure IDRIS AI backend. Web Explorer opens an external Google News search; you can paste article text into the studio for AI analysis.</div><p class="muted small">GitHub Pages can host the public front end, but it cannot run server-side code. A separate backend is needed for private API credentials, rate limits and provider calls. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener" style="color:var(--mint)">GitHub Pages documentation ↗</a></p><h2 style="margin-top:22px">PRIVACY NOTES</h2><p class="muted small">Saved items remain in this browser's local storage. Clearing browser data can remove them, so use the vault backup. Do not save passwords, payment details or other sensitive information here.</p><h2 style="margin-top:22px">CONTACT &amp; SUPPORT</h2><p class="muted small">Need help, found a bug, or have a suggestion? Email the I D LABS support team at <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="color:var(--mint)">support.idrisailabs@gmail.com</a>. Your email app will open with a support message ready to write.</p><h2 style="margin-top:22px">BUILT BY I D LABS</h2><p class="muted small">IDRIS AI STUDIO · Frontier 2.0 · AI workspace by I D LABS.</p></div></div>
- </section>
+ 
  <footer class="footer">IDRIS AI STUDIO · BY I D LABS · FRONTIER 2.0 · MADE TO CREATE · <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="color:var(--mint)">CONTACT SUPPORT</a></footer>
+ <section id="idris-support-links" aria-label="Support and privacy" style="max-width:1040px;margin:28px auto 18px;padding:18px 20px;border:1px solid #e5e9f1;border-radius:16px;background:#fff;color:#26324a;text-align:center">
+ <strong style="display:block;font-size:13px;margin-bottom:6px">Need help with IDRIS AI STUDIO?</strong>
+ <p style="margin:0 0 12px;color:#738097;font-size:12px">Contact support or read how your information is handled.</p>
+ <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+  <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#6657d9;color:#fff;text-decoration:none;font-size:12px;font-weight:800">Contact support</a>
+  <a href="./privacy.html" style="display:inline-block;padding:10px 14px;border:1px solid #dfe5ef;border-radius:10px;color:#5144c7;text-decoration:none;font-size:12px;font-weight:800">Privacy policy</a>
+ </div>
+</section>
+</section>
+
 
 <section class="page" id="phonefinder">
  <div class="pf-heading">
@@ -3410,7 +3420,22 @@ function renderLegacyConversationNotice(host){
 function loadConversations(userId=currentUserId){const key=accountStorageKey(CHAT_KEY,userId);if(!key){conversations=[];return}try{const items=JSON.parse(localStorage.getItem(key)||'[]');conversations=Array.isArray(items)?items:[]}catch{conversations=[]}}
 function persistConversations(syncRemote=true){const key=accountStorageKey(CHAT_KEY);if(!key)return;try{localStorage.setItem(key,JSON.stringify(conversations.slice(0,100)))}catch{toast('Chat storage is full. Export your Vault and clear older items.')}if(syncRemote&&currentUserId&&!chatSyncBusy)setTimeout(()=>syncConversations(),0)}
 function newConversation(){if(chatMessages.length)storeConversation();chatMessages=[];activeConversationId=null;$('chat')?.classList.remove('has-messages');$('chatLog').innerHTML='';renderHistory();go('chat');$('chatDraft')?.focus()}
-function storeConversation(){if(!chatMessages.length)return;const id=activeConversationId||('chat-'+Date.now());activeConversationId=id;const first=chatMessages.find(m=>m.role==='user');const title=(first?.content||'New conversation').slice(0,65);const item={id,title,messages:chatMessages.slice(-80),updated:new Date().toISOString()};const idx=conversations.findIndex(x=>x.id===id);if(idx>=0)conversations[idx]=item;else conversations.unshift(item);conversations.sort((a,b)=>new Date(b.updated)-new Date(a.updated));conversations=conversations.slice(0,100);persistConversations();renderHistory()}
+function compactConversationTitle(conversation){
+ const first=conversation?.messages?.find(m=>m.role==='user')?.content||conversation?.title||'New conversation';
+ let text=String(first).replace(/https?:\/\/\S+/gi,' ').replace(/\s+/g,' ').trim();
+ const lower=text.toLowerCase();
+ if(/\bhuawei\b/.test(lower)&&/\bqore\b/.test(lower))return 'Huawei Qore AI';
+ if(/\bseyi\b/.test(lower)&&/\b(car|cars|vehicle|vehicles|lamborghini|huracan|aventador)\b/.test(lower))return 'Seyi Cars';
+ if(/\bseyi\b/.test(lower))return 'Seyi Vibes';
+ text=text.replace(/^(please\s+)?(can you\s+)?(search( the)?|find( me)?|list( all)?|tell me( about)?|explain|what is|who is|give me|show me)\s+/i,'')
+  .replace(/^(the latest( news)? about|latest news about|news about|all about)\s+/i,'')
+  .replace(/[?!.].*$/,'').trim();
+ const words=text.split(/\s+/).filter(Boolean);
+ let title=words.slice(0,4).join(' ');
+ if(title.length>28)title=title.slice(0,27).replace(/\s+\S*$/,'');
+ return title?title.charAt(0).toUpperCase()+title.slice(1):'New conversation';
+}
+function storeConversation(){if(!chatMessages.length)return;const id=activeConversationId||('chat-'+Date.now());activeConversationId=id;const first=chatMessages.find(m=>m.role==='user');const title=compactConversationTitle({messages:chatMessages});const item={id,title,messages:chatMessages.slice(-80),updated:new Date().toISOString()};const idx=conversations.findIndex(x=>x.id===id);if(idx>=0)conversations[idx]=item;else conversations.unshift(item);conversations.sort((a,b)=>new Date(b.updated)-new Date(a.updated));conversations=conversations.slice(0,100);persistConversations();renderHistory()}
 function renderHistory(){
  const q=(($('sidebarHistorySearch')?.value||'').trim().toLowerCase());
  const searchable=c=>c.title+' '+c.messages.map(m=>m.content).join(' ');
@@ -3425,7 +3450,7 @@ function renderHistory(){
   const before=safe(all.slice(from,at)),hit=safe(all.slice(at,at+q.length)),after=safe(all.slice(at+q.length,to));
   return '<span class="sidebar-search-snippet">'+(from?'…':'')+before+'<mark>'+hit+'</mark>'+after+(to<all.length?'…':'')+'</span>';
  };
- const card=c=>'<button class="sidebar-chat-item'+(c.id===activeConversationId?' active':'')+'" data-open-chat="'+safe(c.id)+'" title="'+safe(c.title)+'"><span class="sidebar-chat-icon">▤</span><span class="sidebar-chat-copy"><span class="sidebar-chat-title">'+safe(c.title)+'</span>'+snippet(c)+'</span></button>';
+ const card=c=>'<button class="sidebar-chat-item'+(c.id===activeConversationId?' active':'')+'" data-open-chat="'+safe(c.id)+'" title="'+safe(compactConversationTitle(c))+'"><span class="sidebar-chat-icon">▤</span><span class="sidebar-chat-copy"><span class="sidebar-chat-title">'+safe(compactConversationTitle(c))+'</span>'+snippet(c)+'</span></button>';
  const groups=['Today','Yesterday','Previous 7 days','Previous 30 days','Older'];
  const empty=q?'<div class="sidebar-empty">No conversation contains “'+safe(q)+'”. Try another word.</div>':'<div class="sidebar-empty">Your conversations will appear here.</div>';
  const markup=items.length?groups.map(g=>{const list=items.filter(c=>bucket(c)===g);return list.length?'<div class="sidebar-history-group"><div class="sidebar-history-heading">'+g+'</div>'+list.map(card).join('')+'</div>':''}).join(''):empty;
@@ -3435,7 +3460,7 @@ function renderHistory(){
   recent.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>{openConversation(b.dataset.openChat);closeMenu()}));
  }
  if(host){
-  const historyMarkup=items.length?items.map(c=>'<button class="saved" data-open-chat="'+safe(c.id)+'" style="text-align:left;color:var(--text);width:100%;cursor:pointer"><b>'+safe(c.title)+'</b><small>'+safe(new Date(c.updated).toLocaleString())+' · '+c.messages.length+' messages</small>'+snippet(c)+'</button>').join(''):empty;
+  const historyMarkup=items.length?items.map(c=>'<button class="saved" data-open-chat="'+safe(c.id)+'" style="text-align:left;color:var(--text);width:100%;cursor:pointer"><b>'+safe(compactConversationTitle(c))+'</b><small>'+safe(new Date(c.updated).toLocaleString())+' · '+c.messages.length+' messages</small>'+snippet(c)+'</button>').join(''):empty;
   if(host.dataset.renderedMarkup!==historyMarkup){
    host.innerHTML=historyMarkup;host.dataset.renderedMarkup=historyMarkup;
    host.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.openChat)));
@@ -4812,14 +4837,7 @@ window.addEventListener('pagehide',stopCamera);
 })();
 </script>
 
-<section id="idris-support-links" aria-label="Support and privacy" style="max-width:1040px;margin:28px auto 18px;padding:18px 20px;border:1px solid #e5e9f1;border-radius:16px;background:#fff;color:#26324a;text-align:center">
- <strong style="display:block;font-size:13px;margin-bottom:6px">Need help with IDRIS AI STUDIO?</strong>
- <p style="margin:0 0 12px;color:#738097;font-size:12px">Contact support or read how your information is handled.</p>
- <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-  <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#6657d9;color:#fff;text-decoration:none;font-size:12px;font-weight:800">Contact support</a>
-  <a href="./privacy.html" style="display:inline-block;padding:10px 14px;border:1px solid #dfe5ef;border-radius:10px;color:#5144c7;text-decoration:none;font-size:12px;font-weight:800">Privacy policy</a>
- </div>
-</section>
+
 <nav class="idris-bottom-nav" aria-label="Quick navigation">
  <button data-go="home"><span>⌂</span>Home</button>
  <button class="active" data-go="chat"><span>◌</span>Chat</button>
