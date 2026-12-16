@@ -3427,8 +3427,18 @@ function renderHistory(){
  const empty=q?'<div class="sidebar-empty">No conversation contains “'+safe(q)+'”. Try another word.</div>':'<div class="sidebar-empty">Your conversations will appear here.</div>';
  const markup=items.length?groups.map(g=>{const list=items.filter(c=>bucket(c)===g);return list.length?'<div class="sidebar-history-group"><div class="sidebar-history-heading">'+g+'</div>'+list.map(card).join('')+'</div>':''}).join(''):empty;
  const recent=$('sidebarRecent'),host=$('historyList');
- if(recent){recent.innerHTML=markup;recent.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>{openConversation(b.dataset.openChat);closeMenu()}))}
- if(host){host.innerHTML=items.length?items.map(c=>'<button class="saved" data-open-chat="'+safe(c.id)+'" style="text-align:left;color:var(--text);width:100%;cursor:pointer"><b>'+safe(c.title)+'</b><small>'+safe(new Date(c.updated).toLocaleString())+' · '+c.messages.length+' messages</small>'+snippet(c)+'</button>').join(''):empty;host.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.openChat)));renderLegacyConversationNotice(host)}
+ if(recent&&recent.dataset.renderedMarkup!==markup){
+  recent.innerHTML=markup;recent.dataset.renderedMarkup=markup;
+  recent.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>{openConversation(b.dataset.openChat);closeMenu()}));
+ }
+ if(host){
+  const historyMarkup=items.length?items.map(c=>'<button class="saved" data-open-chat="'+safe(c.id)+'" style="text-align:left;color:var(--text);width:100%;cursor:pointer"><b>'+safe(c.title)+'</b><small>'+safe(new Date(c.updated).toLocaleString())+' · '+c.messages.length+' messages</small>'+snippet(c)+'</button>').join(''):empty;
+  if(host.dataset.renderedMarkup!==historyMarkup){
+   host.innerHTML=historyMarkup;host.dataset.renderedMarkup=historyMarkup;
+   host.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.openChat)));
+   renderLegacyConversationNotice(host);
+  }
+ }
 }
 function openConversation(id){const c=conversations.find(x=>x.id===id);if(!c)return;activeConversationId=id;chatMessages=c.messages.slice();$('chatLog').innerHTML='';chatMessages.forEach(m=>addBubble(m.role,m.content));$('chat')?.classList.toggle('has-messages',chatMessages.length>0);renderHistory();go('chat')}
 
