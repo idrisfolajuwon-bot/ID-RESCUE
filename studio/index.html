@@ -3389,9 +3389,12 @@ async function syncConversations(){
 }
 function getLegacyConversations(){try{const items=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');return Array.isArray(items)?items.filter(item=>item&&typeof item.id==='string'&&Array.isArray(item.messages)):[]}catch{return[]}}
 function renderLegacyConversationNotice(host){
- if(!host||!currentUserId)return;const legacy=getLegacyConversations(),marker=CHAT_KEY+':legacy-imported:'+currentUserId;
+ if(!host)return;
+ host.querySelector('[data-legacy-chat-notice]')?.remove();
+ if(!currentUserId)return;
+ const legacy=getLegacyConversations(),marker=CHAT_KEY+':legacy-imported:'+currentUserId;
  if(!legacy.length||localStorage.getItem(marker)==='1')return;
- const box=document.createElement('div');box.className='callout info';box.style.marginBottom='12px';
+ const box=document.createElement('div');box.dataset.legacyChatNotice='true';box.className='callout info';box.style.marginBottom='12px';
  const copy=document.createElement('div');copy.textContent=legacy.length+' older device-only conversation(s) were found. They are kept separately and were not imported automatically because they may belong to another account.';
  const button=document.createElement('button');button.type='button';button.className='soft-btn';button.style.marginTop='10px';button.textContent='IMPORT OLDER CHATS';box.append(copy,button);host.prepend(box);
  button.addEventListener('click',()=>{
@@ -3436,8 +3439,8 @@ function renderHistory(){
   if(host.dataset.renderedMarkup!==historyMarkup){
    host.innerHTML=historyMarkup;host.dataset.renderedMarkup=historyMarkup;
    host.querySelectorAll('[data-open-chat]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.openChat)));
-   renderLegacyConversationNotice(host);
   }
+  renderLegacyConversationNotice(host);
  }
 }
 function openConversation(id){const c=conversations.find(x=>x.id===id);if(!c)return;activeConversationId=id;chatMessages=c.messages.slice();$('chatLog').innerHTML='';chatMessages.forEach(m=>addBubble(m.role,m.content));$('chat')?.classList.toggle('has-messages',chatMessages.length>0);renderHistory();go('chat')}
