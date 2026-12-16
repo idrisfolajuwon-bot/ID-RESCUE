@@ -28,7 +28,9 @@ assert.match(html, /if\(wait\)wait\.remove\(\)/, "chat send errors must safely r
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
-assert.match(html, /stream:false,thinkDeeply:thinkDeeplyEnabled/g, "chat requests use bounded non-streaming replies to avoid a stuck stream");
+assert.match(html, /STREAM_IDLE_TIMEOUT_MS/, "chat streams must have a bounded idle timeout");
+assert.match(html, /IDRIS stopped sending the reply/, "stalled chat streams must show a retryable message");
+assert.match(html, /The AI stream ended without a reply/, "empty chat streams must show a retryable message");
 assert.match(html, /IDRIS stopped sending the reply/, "stalled chat must show a retryable message");
 assert.match(html, /conversations\.slice\(0,20\)/, "chat memory must inspect only a small recent conversation sample");
 assert.match(html, /c\.messages\.slice\(-12\)/, "chat memory must cap the messages read per saved conversation");
