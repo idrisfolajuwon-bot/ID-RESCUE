@@ -395,8 +395,7 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
 /* FRONTIER 3.0 — session boot and small-screen comfort */
 #authBoot{
   position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;
-  justify-items:center;gap:9px;padding:24px;background:var(--idris-bg);color:var(--idris-ink);
-  text-align:center;
+  justify-items:center;padding:24px;background:#FBFAF7;
 }
 #authBoot[hidden]{display:none}
 .auth-boot-mark{
