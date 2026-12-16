@@ -390,3 +390,40 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
   #chat .bubble.assistant .idris-response-actions{gap:1px!important;margin-top:12px!important}
   #chat .bubble.assistant .idris-response-action{flex-basis:34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}
 }
+
+
+/* FRONTIER 3.0 — session boot and small-screen comfort */
+#authBoot{
+  position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;
+  justify-items:center;gap:9px;padding:24px;background:var(--idris-bg);color:var(--idris-ink);
+  text-align:center;
+}
+#authBoot[hidden]{display:none}
+.auth-boot-mark{
+  display:grid;place-items:center;width:48px;height:48px;margin-bottom:7px;
+  border-radius:16px;background:var(--idris-accent);color:#fff;font-weight:850;
+  box-shadow:0 8px 22px rgba(75,63,214,.18)
+}
+#authBoot b{font-size:14px;font-weight:750}
+#authBoot small{font-size:11px;color:var(--idris-muted)}
+body.auth-loading{overflow:hidden}
+#chat.chat-page{height:calc(var(--idris-app-height,100dvh) - 84px)!important;min-height:0!important}
+#chat .chat-stage{min-height:0!important}
+#chat .chat-log-area{overscroll-behavior:contain!important;scrollbar-gutter:stable!important}
+#chat .chat-compose-dock{flex:0 0 auto!important}
+#chat .chatlog{overscroll-behavior:contain!important}
+@media(max-width:650px){
+  #chat.chat-page{height:calc(var(--idris-app-height,100dvh) - 56px)!important;min-height:0!important}
+  #chat .chat-log-area{padding:clamp(12px,3vh,24px) 1px 10px!important}
+  #chat .chat-first-greeting{margin-bottom:12px!important}
+  #chat .chat-first-greeting h1{font-size:clamp(27px,7vw,32px)!important;line-height:1.14!important;overflow-wrap:anywhere!important}
+  #chat .welcome-subtitle{max-width:34ch;margin:8px auto 0!important;font-size:12px!important;line-height:1.5!important}
+  #chat .idris-prompt-grid{grid-template-columns:minmax(0,1fr)!important;max-width:520px!important;margin:16px auto 0!important}
+  #chat .idris-prompt-card{width:100%!important;min-height:68px!important}
+  #chat .chat-compose-dock{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+  .side{width:min(300px,88vw)!important;max-width:88vw!important;overscroll-behavior:contain!important}
+  .sidebar-recent{flex:1 1 auto!important;min-height:90px!important;max-height:38vh!important;overscroll-behavior:contain!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .side,.drawer-scrim,.page.active,.idris-prompt-card{transition:none!important;animation:none!important}
+}
