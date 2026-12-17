@@ -134,9 +134,15 @@ main{width:100%!important;max-width:1360px!important;min-width:0!important;margi
 #chat .bubble.assistant h1,#chat .bubble.assistant h2,#chat .bubble.assistant h3{color:var(--idris-ink)!important}
 #chat .bubble.assistant strong{color:var(--idris-ink)!important}
 #chat .bubble.note{align-self:center!important;border:0!important;background:transparent!important;color:var(--idris-muted)!important}
-#chat .bubble.note.processing-dot{display:flex!important;align-items:center!important;justify-content:center!important;width:48px!important;height:30px!important;min-height:30px!important;padding:0!important;border:1px solid var(--idris-line)!important;border-radius:999px!important;background:#fff!important}
-.processing-dot-core{width:24px!important;height:8px!important;border-radius:999px!important;background:radial-gradient(circle,var(--idris-accent) 2.5px,transparent 3px) left center/9px 8px repeat-x!important;box-shadow:none!important;animation:idrisTypingDots .9s ease-in-out infinite alternate!important}
-@keyframes idrisTypingDots{from{opacity:.42;transform:translateY(1px)}to{opacity:1;transform:translateY(-1px)}}
+.chat-typing-status{
+ align-self:flex-start!important;display:inline-flex!important;align-items:center!important;gap:5px!important;
+ width:max-content!important;max-width:90%!important;margin:4px 0 10px 3px!important;padding:2px 0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ color:#858b98!important;font-size:12px!important;font-weight:400!important;line-height:1.5!important;
+}
+.chat-typing-pulse{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#a1a6b1;animation:chatTypingPulse 1s ease-in-out infinite}
+@keyframes chatTypingPulse{0%,100%{opacity:.3;transform:scale(.78)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.chat-typing-pulse{animation:none;opacity:.8}}
 #chat .chat-main-panel{max-width:790px!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
 #chat .chat-compose-dock{width:100%!important;max-width:830px!important;margin:auto auto 0!important;padding:10px 0 max(8px,env(safe-area-inset-bottom))!important;background:transparent!important}
 #chat .chat-compose{display:flex!important;align-items:center!important;gap:8px!important;min-height:62px!important;padding:8px 10px!important;border:1px solid #E3E0D8!important;border-radius:28px!important;background:#fff!important;box-shadow:0 6px 22px rgba(31,28,65,.065)!important}
