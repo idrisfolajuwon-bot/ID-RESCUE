@@ -8,7 +8,7 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=12"/, "main page must load refresh CSS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=13"/, "main page must load refresh CSS");
 assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=14"/, "main page must load the fixed refresh JS");
 assert.doesNotMatch(html, /Opening your workspace|Checking your secure session/, "session restoration must not display a loading announcement");
 assert.match(html, /function compactConversationTitle/, "chat history must use concise conversation titles");
