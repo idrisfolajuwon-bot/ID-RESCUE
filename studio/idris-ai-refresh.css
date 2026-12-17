@@ -299,7 +299,6 @@ input::placeholder,textarea::placeholder{color:#9697A6!important}
   #chat .bubble.user{background:#302B4C!important;border-color:#484067!important;color:#F2EEFF!important}
   #chat .bubble.assistant{background:#211E2C!important;border-color:var(--idris-line)!important;color:var(--idris-ink)!important}
   #chat .bubble.assistant strong,#chat .bubble.assistant h1,#chat .bubble.assistant h2,#chat .bubble.assistant h3{color:var(--idris-ink)!important}
-  #chat .bubble.note.processing-dot{background:#211E2C!important;border-color:var(--idris-line)!important}
   #chat .think-deeply-toggle{background:#302B4C!important;border-color:#484067!important;color:#DAD4FF!important}
   #chat .compose-plus,#chat .compose-voice{color:#B0AABD!important}
   #chat .chat-compose-note{color:#9690A3!important}
