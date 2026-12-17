@@ -25,10 +25,14 @@ assert.match(html, /authTimeout\(operation,20000/, "sign-in requests must fail v
 assert.match(html, /authTimeout\(client\.auth\.getSession\(\),12000/, "session restoration must be bounded");
 assert.match(html, /authTimeout\(supabaseClient\.auth\.getSession\(\),12000/, "chat sends must not wait forever for session lookup");
 assert.ok(html.includes("let wait=null;") && html.includes("  chatMessages.push"), "chat send UI cleanup must cover setup before network requests");
-assert.match(html, /function sendDiagnosticPause\(stage\)/, "send handler must expose visible diagnostic checkpoints");
-assert.match(html, /4 · message bubble created/, "send diagnostic must identify successful bubble creation");
-assert.match(html, /5 · input cleared; preparing AI request/, "send diagnostic must identify completion of local UI setup");
 assert.match(html, /if\(wait\)wait\.remove\(\)/, "chat send errors must safely remove the pending indicator");
+assert.doesNotMatch(html, /IDRIS SEND CHECK|sendDiagnosticPause|addUserBubbleWithDiagnostics/, "debug banner and diagnostic checkpoints must be deleted from production code");
+assert.doesNotMatch(html, /btn\.textContent='…'/, "send button must never show an ellipsis loading state");
+assert.match(html, /function createChatStatus\(label\)/, "chat must create a plain typing status");
+assert.match(html, /chat-typing-status/, "typing status must use its dedicated left-aligned class");
+assert.match(html, /Typing\.\.\.|Searching online\.\.\.|Creating image\.\.\.|Thinking\.\.\./, "chat must support the four contextual status labels");
+assert.match(css, /\.chat-typing-status/, "typing status must have its own minimal styling");
+assert.doesNotMatch(css, /\.processing-dot-core|\.bubble\.note\.processing-dot/, "centered loading pill styles must be removed");
 assert.match(css, /#authGate\{z-index:2147483647!important;pointer-events:auto!important/, "mobile sign-in layer must accept taps");
 assert.match(css, /#authGate \*\{pointer-events:auto!important/, "sign-in controls must accept taps");
 assert.match(html, /id="chat"/, "chat page must remain");
@@ -65,13 +69,10 @@ assert.match(html, /\$\('chatLog'\)\.scrollTop=1e9/, "chat bubbles must avoid sy
 assert.match(html, /window\.scrollTo\(0,0\)/, "page navigation must use instant scrolling to avoid smooth-scroll layout stalls");
 assert.match(js, /crumb\.textContent!==\x27Idris AI\x27/, "Chat title observer must skip redundant text writes to prevent a MutationObserver loop");
 assert.match(js, /observer\.observe\(crumb,\{childList:true,characterData:true,subtree:true\}\)/, "Chat title observer remains protected by the equality guard");
-assert.match(html, /async function addUserBubbleWithDiagnostics\(message,files=\[\]\)/, "user bubble rendering must expose detailed diagnostic checkpoints");
-assert.match(html, /3F · Chat scroll positioned/, "user bubble diagnostics must confirm completion of chat scrolling");
-assert.match(html, /await addUserBubbleWithDiagnostics\(visibleMessage,filesToSend\)/, "all user messages and attachments must use the diagnostic renderer");
 assert.doesNotMatch(html, /\$\('chatLog'\)\.scrollTop=\$\('chatLog'\)\.scrollHeight/, "chat UI must avoid synchronous scrollHeight layout reads");
 assert.match(html, /const readNext=\(\)=>[\s\S]{0,500}App Builder stopped receiving updates for 75 seconds/, "App Builder streams must have an idle timeout");
 assert.match(html, /await readNext\(\);if\(part\.done\)break/, "App Builder must use its bounded stream reader");
-assert.match(sw, /idris-ai-studio-v88/, "service worker must install a fresh cache after the interaction fixes");
+assert.match(sw, /idris-ai-studio-v89/, "service worker must install a fresh cache after the interaction fixes");
 assert.match(sw, /idris-ai-refresh\.js\?v=14/, "service worker must cache the fixed refresh script");
 
 
@@ -82,7 +83,7 @@ assert.match(js, /navigator\.clipboard\.writeText\(answer\)/, "copy and share re
 assert.match(js, /navigator\.share\(\{title:'IDRIS AI response',text:answer\}\)/, "share action must use native share when available");
 assert.match(js, /speechSynthesis\.speak\(utterance\)/, "read aloud action must use browser speech synthesis");
 assert.match(css, /\.idris-response-actions/, "response action bar must have a dedicated compact style");
-assert.match(sw, /idris-ai-studio-v88/, "service worker must install a fresh cache for response actions");
+assert.match(sw, /idris-ai-studio-v89/, "service worker must install a fresh cache for response actions");
 assert.match(sw, /idris-ai-refresh\.js\?v=14/, "service worker must cache response action handlers");
 
 assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenerate action must safely resubmit the latest text prompt");
