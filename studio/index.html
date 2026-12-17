@@ -4081,7 +4081,7 @@ function appendWebsitePreview(messageElement,messageText){
  const fallback=document.createElement('div');fallback.className='site-preview-fallback';fallback.textContent='If the preview is blank, this website may block embedding. Use “Open live site” above to view it.';
  frameWrap.append(frame,fallback);card.append(head,frameWrap);messageElement.appendChild(card);
 }
-function addBubble(role,text,sources=[]){
+function addBubble(role,text,sources=[],replaceElement=null){
  $('chat')?.classList.add('has-messages');
  const el=document.createElement('div');
  el.className='bubble '+(role==='user'?'user':'assistant');
@@ -4120,12 +4120,10 @@ function addBubble(role,text,sources=[]){
   actions.forEach(([action,label])=>{const button=document.createElement('button');button.type='button';button.className='idris-response-action';button.dataset.idrisAction=action;button.setAttribute('aria-label',label);button.title=label;if(action==='good'||action==='bad')button.setAttribute('aria-pressed','false');button.innerHTML=icons[action];tools.appendChild(button)});
   el.appendChild(tools);
  }
- $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
+ if(replaceElement?.parentNode)replaceElement.replaceWith(el);else $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
-async function addUserBubbleWithDiagnostics(message,files=[]){
- await sendDiagnosticPause('3A · updating Chat layout');
+function addUserBubble(message,files=[]){
  const chat=$('chat');if(chat)chat.classList.add('has-messages');
- await sendDiagnosticPause('3B · Chat layout updated');
  const el=document.createElement('div');el.className='bubble user';
  if(files.length){
   if(message){const t=document.createElement('div');t.textContent=message;el.appendChild(t);}
@@ -4136,14 +4134,25 @@ async function addUserBubbleWithDiagnostics(message,files=[]){
   });
   el.appendChild(row);
  }else{el.textContent=message;}
- await sendDiagnosticPause('3C · message content attached');
  appendWebsitePreview(el,message);
- await sendDiagnosticPause('3D · website preview check completed');
  const log=$('chatLog');if(!log)throw new Error('The Chat message area is not available.');
- log.appendChild(el);
- await sendDiagnosticPause('3E · bubble inserted into Chat');
- log.scrollTop=1e9;
- await sendDiagnosticPause('3F · Chat scroll positioned');
+ log.appendChild(el);log.scrollTop=1e9;
+}
+function setChatStatus(statusElement,label){
+ if(!statusElement||!statusElement.isConnected)return;
+ const text=statusElement.querySelector('.chat-typing-label');
+ if(text)text.textContent=label;
+}
+function createChatStatus(label){
+ const status=document.createElement('div');
+ status.className='chat-typing-status';
+ status.setAttribute('role','status');
+ status.setAttribute('aria-live','polite');
+ const text=document.createElement('span');text.className='chat-typing-label';text.textContent=label;
+ const dot=document.createElement('span');dot.className='chat-typing-pulse';dot.setAttribute('aria-hidden','true');
+ status.append(text,dot);
+ $('chatLog').appendChild(status);$('chatLog').scrollTop=1e9;
+ return status;
 }
 const STREAM_IDLE_TIMEOUT_MS=75000;
 async function readChatStream(response,wait){
@@ -4152,9 +4161,9 @@ async function readChatStream(response,wait){
  if(!contentType.includes('text/event-stream')||!response.body||typeof response.body.getReader!=='function'){
   const data=await readApiJson(response);
   if(!data.reply)throw Error(data.error||'IDRIS returned an empty reply.');
-  const reply=String(data.reply);wait.remove();addBubble('assistant',reply,data.sources||[]);return reply;
+  const reply=String(data.reply);addBubble('assistant',reply,data.sources||[],wait);return reply;
  }
- const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';$('chatLog').appendChild(bubble);
+ const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';if(wait?.parentNode)wait.replaceWith(bubble);else $('chatLog').appendChild(bubble);
  const reader=response.body.getReader(),decoder=new TextDecoder();
  let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
  const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=1e9;};
@@ -4164,7 +4173,7 @@ async function readChatStream(response,wait){
   const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')return;
   let data;
   try{data=JSON.parse(raw);}catch{answer+=raw;schedulePaint();return;}
-  if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];return;}
+  if(data.type==='meta'){sources=Array.isArray(data.sources)?data.sources:[];if(sources.length&&wait?.isConnected)setChatStatus(wait,'Searching online...');return;}
   if(data.error||data.type==='error')throw Error(String(data.error||'The AI stream reported an error.').slice(0,300));
   const piece=data.response??data.choices?.[0]?.delta?.content??data.result?.response??data.delta?.content??data.content??'';
   if(piece){answer+=String(piece);schedulePaint();}
@@ -4187,7 +4196,7 @@ async function readChatStream(response,wait){
   buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());
   if(!answer.trim())throw Error('The AI stream ended without a reply. Please try again.');
   if(paintQueued){cancelAnimationFrame(frameId);paint();}
-  bubble.remove();wait.remove();addBubble('assistant',answer,sources);return answer;
+  addBubble('assistant',answer,sources,bubble);return answer;
  }catch(error){
   if(paintQueued)cancelAnimationFrame(frameId);
   bubble.remove();
@@ -4248,7 +4257,7 @@ async function understandIntent(message){
   return {intent:'chat',prompt:message,reason:'fallback chat intent'};
  }
 }
-function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI'){
+function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI',replaceElement=null){
  const url=URL.createObjectURL(blob),el=document.createElement('div');el.className='bubble image-result';
  const img=document.createElement('img');img.src=url;img.alt='Image result from IDRIS AI';img.loading='lazy';
  img.style.cssText='display:block;width:min(100%,520px);max-height:520px;object-fit:contain;border-radius:12px;background:#f4f5f8';
@@ -4258,7 +4267,7 @@ function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI'){
  downloadBtn.onclick=()=>download('idris-ai-image-result.png',blob);
  const promptBtn=document.createElement('button');promptBtn.className='soft-btn';promptBtn.textContent='COPY PROMPT';
  promptBtn.onclick=()=>copy(prompt);
- actions.append(downloadBtn,promptBtn);el.append(img,caption,actions);$('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
+ actions.append(downloadBtn,promptBtn);el.append(img,caption,actions);if(replaceElement?.parentNode)replaceElement.replaceWith(el);else $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
 let thinkDeeplyEnabled=false;
 const THINK_DEEPLY_PROMPT='For this response, use a more deliberate problem-solving approach. Carefully understand the user\'s goal, identify important constraints and assumptions, consider plausible alternatives, check the answer for mistakes and uncertainty, and then give the clearest useful answer. For complex tasks, organize the result into practical steps. Do not reveal private chain-of-thought or hidden internal reasoning; provide only a concise explanation of the key reasoning and conclusions.';
@@ -4460,20 +4469,8 @@ window.addEventListener('idris-native-voice',event=>{
  field.dispatchEvent(new Event('input',{bubbles:true}));
  $('sendToAI')?.click();
 });
-function sendDiagnosticPause(stage){
- let panel=document.getElementById('sendDiagnosticPanel');
- if(!panel){
-  panel=document.createElement('div');panel.id='sendDiagnosticPanel';
-  panel.style.cssText='position:fixed;top:12px;right:12px;z-index:2147483646;max-width:calc(100vw - 24px);padding:9px 12px;border:1px solid #8b83ff;border-radius:10px;background:#17152b;color:#fff;font:600 12px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0004;pointer-events:none';
-  document.body.appendChild(panel);
- }
- panel.textContent='IDRIS SEND CHECK · '+stage;
- return new Promise(resolve=>requestAnimationFrame(()=>resolve()));
-}
 $('sendToAI').onclick=async()=>{
- await sendDiagnosticPause('1 · tap received');
  const field=$('chatDraft'),message=field.value.trim(),btn=$('sendToAI'),filesToSend=chatAttachments.slice();
- await sendDiagnosticPause('2 · message read');
  if(!message&&!filesToSend.length){startIdrisVoiceMode();return;}
  if(btn.disabled)return;
  const imageFiles=filesToSend.filter(x=>x.kind==='image'),textFiles=filesToSend.filter(x=>x.kind==='text');
@@ -4484,12 +4481,9 @@ $('sendToAI').onclick=async()=>{
  let wait=null;
  try{
   chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
-  await sendDiagnosticPause('3 · message stored; creating bubble');
-  await addUserBubbleWithDiagnostics(visibleMessage,filesToSend);
-  await sendDiagnosticPause('4 · message bubble created');
-  field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='…';
-  await sendDiagnosticPause('5 · input cleared; preparing AI request');
-  wait=document.createElement('div');wait.className='bubble note processing-dot';wait.innerHTML='<span class="processing-dot-core" role="status" aria-label="IDRIS is responding"></span>';$('chatLog').appendChild(wait);
+  addUserBubble(visibleMessage,filesToSend);
+  field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='↑';
+  const imageEditIntent=/\\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\\b/i.test(message);\n  const searchIntent=researchIntent||/\\b(search|look up|find online|latest|today|this week|current|news|weather|updates?)\\b/i.test(message);\n  const needsIntentRouting=!imageFiles.length&&!textFiles.length&&shouldUseIntentRouter(message);\n  const initialStatus=imageFiles.length&&imageEditIntent?'Creating image...':searchIntent?'Searching online...':thinkDeeplyEnabled||needsIntentRouting?'Thinking...':'Typing...';\n  wait=createChatStatus(initialStatus);
   if(imageFiles.length){
    const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i;
    const wantsEdit=editPattern.test(message);
@@ -4500,11 +4494,11 @@ $('sendToAI').onclick=async()=>{
    if(!response.ok){let msg=wantsEdit?'Image editing failed.':'Image analysis failed.';try{const d=await readApiJson(response);msg=d.error||msg}catch{}throw Error(msg)}
    if(wantsEdit){
     const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('The image editor returned an unexpected response.');
-    wait.remove();addGeneratedImageBubble(message,blob,'Edited by IDRIS AI');
+    addGeneratedImageBubble(message,blob,'Edited by IDRIS AI',wait);
     chatMessages.push({role:'assistant',content:'I made an edited version of your image. You can download it from the image result above.'});
    }else{
     const data=await readApiJson(response);if(!data.reply)throw Error('IDRIS AI returned an empty image analysis.');
-    wait.remove();chatMessages.push({role:'assistant',content:data.reply});addBubble('assistant',data.reply);
+    chatMessages.push({role:'assistant',content:data.reply});addBubble('assistant',data.reply,[],wait);
    }
    storeConversation();
   }else if(textFiles.length){
@@ -4512,7 +4506,7 @@ $('sendToAI').onclick=async()=>{
    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
-   const decision=shouldUseIntentRouter(message)?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};
+   const decision=needsIntentRouting?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};\n   if(decision.intent==='image')setChatStatus(wait,'Creating image...');else if(searchIntent)setChatStatus(wait,'Searching online...');else if(thinkDeeplyEnabled)setChatStatus(wait,'Thinking...');else setChatStatus(wait,'Typing...');
    if(decision.intent==='image'){
     
     const shape=/\b(landscape|wide|banner|cover)\b/i.test(message)?'wide':/\b(portrait|vertical|phone wallpaper|story)\b/i.test(message)?'portrait':'square';
@@ -4520,12 +4514,12 @@ $('sendToAI').onclick=async()=>{
     const response=await apiFetch(API_URL+'/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,shape})});
     if(!response.ok){let msg='Image generation failed.';try{const d=await readApiJson(response);msg=d.error||msg}catch{}throw Error(msg)}
     const blob=await response.blob();if(!blob.type.startsWith('image/'))throw Error('The image service returned an unexpected response.');
-    wait.remove();addGeneratedImageBubble(prompt,blob);
+    addGeneratedImageBubble(prompt,blob,'Created by IDRIS AI',wait);
     try{localStorage.setItem('idris-ai-last-image-prompt-v1',prompt)}catch{}
     chatMessages.push({role:'assistant',content:'I created an image from your prompt. Use the download button in the chat to save it.'});storeConversation();
    }else if(decision.intent==='clarify'){
-    wait.remove();const clarification=decision.prompt||'Tell me a little more about what you want me to create.';
-    chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification);storeConversation();
+    const clarification=decision.prompt||'Tell me a little more about what you want me to create.';
+    chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification,[],wait);storeConversation();
    }else{
     const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...buildRecentChatContext(chatMessages.slice(0,-1)),{role:'user',content:promptWithFiles}]);
     const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
@@ -5194,6 +5188,6 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
 
 
 <!-- Idris AI Studio interface refresh -->
-<link rel="stylesheet" href="./idris-ai-refresh.css?v=12">
+<link rel="stylesheet" href="./idris-ai-refresh.css?v=13">
 <script src="./idris-ai-refresh.js?v=14"></script>
 </body></html>
