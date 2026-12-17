@@ -4163,10 +4163,10 @@ async function readChatStream(response,wait){
   if(!data.reply)throw Error(data.error||'IDRIS returned an empty reply.');
   const reply=String(data.reply);addBubble('assistant',reply,data.sources||[],wait);return reply;
  }
- const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';if(wait?.parentNode)wait.replaceWith(bubble);else $('chatLog').appendChild(bubble);
+ const bubble=document.createElement('div');bubble.className='bubble assistant';bubble.textContent='';
  const reader=response.body.getReader(),decoder=new TextDecoder();
  let buffer='',answer='',sources=[],paintQueued=false,frameId=0;
- const paint=()=>{paintQueued=false;bubble.textContent=answer;$('chatLog').scrollTop=1e9;};
+ const paint=()=>{paintQueued=false;if(!bubble.isConnected){if(wait?.parentNode)wait.replaceWith(bubble);else $('chatLog').appendChild(bubble)}bubble.textContent=answer;$('chatLog').scrollTop=1e9;};
  const schedulePaint=()=>{if(paintQueued)return;paintQueued=true;frameId=requestAnimationFrame(paint);};
  const consume=line=>{
   if(!line.startsWith('data:'))return;
@@ -4196,7 +4196,7 @@ async function readChatStream(response,wait){
   buffer+=decoder.decode();if(buffer.trim())consume(buffer.trim());
   if(!answer.trim())throw Error('The AI stream ended without a reply. Please try again.');
   if(paintQueued){cancelAnimationFrame(frameId);paint();}
-  addBubble('assistant',answer,sources,bubble);return answer;
+  addBubble('assistant',answer,sources,bubble.isConnected?bubble:wait);return answer;
  }catch(error){
   if(paintQueued)cancelAnimationFrame(frameId);
   bubble.remove();
@@ -4483,7 +4483,11 @@ $('sendToAI').onclick=async()=>{
   chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
   addUserBubble(visibleMessage,filesToSend);
   field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='↑';
-  const imageEditIntent=/\\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\\b/i.test(message);\n  const searchIntent=researchIntent||/\\b(search|look up|find online|latest|today|this week|current|news|weather|updates?)\\b/i.test(message);\n  const needsIntentRouting=!imageFiles.length&&!textFiles.length&&shouldUseIntentRouter(message);\n  const initialStatus=imageFiles.length&&imageEditIntent?'Creating image...':searchIntent?'Searching online...':thinkDeeplyEnabled||needsIntentRouting?'Thinking...':'Typing...';\n  wait=createChatStatus(initialStatus);
+  const imageEditIntent=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i.test(message);
+  const searchIntent=researchIntent||/\b(search|look up|find online|latest|today|this week|current|news|weather|updates?)\b/i.test(message);
+  const needsIntentRouting=!imageFiles.length&&!textFiles.length&&shouldUseIntentRouter(message);
+  const initialStatus=imageFiles.length&&imageEditIntent?'Creating image...':searchIntent?'Searching online...':thinkDeeplyEnabled||needsIntentRouting?'Thinking...':'Typing...';
+  wait=createChatStatus(initialStatus);
   if(imageFiles.length){
    const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i;
    const wantsEdit=editPattern.test(message);
