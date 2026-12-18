@@ -70,6 +70,13 @@
         if(section.querySelector('button[data-page]'))moreBody.appendChild(section);
       });
       more.append(summary,moreBody);
+      const photoLab=document.createElement('a');
+      photoLab.href='./photo-lab.html';
+      photoLab.className='idris-photo-lab-link';
+      photoLab.textContent='▧  Photo Lab';
+      photoLab.setAttribute('aria-label','Open Photo Lab image editor');
+      photoLab.style.cssText='display:flex;align-items:center;min-height:42px;margin:6px 4px 2px;padding:10px 12px;border:1px solid #e5e1f5;border-radius:11px;background:#f2f0ff;color:#5144c7;text-decoration:none;font-size:13px;font-weight:650';
+      moreBody.appendChild(photoLab);
       nav.replaceChildren(core,more);
       nav.dataset.idrisReordered='true';
     }
