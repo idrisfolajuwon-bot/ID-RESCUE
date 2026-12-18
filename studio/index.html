@@ -4483,13 +4483,13 @@ $('sendToAI').onclick=async()=>{
   chatMessages.push({role:'user',content:visibleMessage+(filesToSend.length?' [Attachments: '+filesToSend.map(x=>x.name).join(', ')+']':'')+fileText});
   addUserBubble(visibleMessage,filesToSend);
   field.value='';field.style.height='auto';chatAttachments=[];renderChatAttachments();btn.disabled=true;btn.textContent='↑';
-  const imageEditIntent=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i.test(message);
+  const imageEditIntent=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|reduce|lower|decrease|raise|increase|half[- ]full|fill level|liquid level|oil level|water level|turn .{0,35} into|make .{0,30} (?:look|half)|set .{0,25} level)\b/i.test(message);
   const searchIntent=researchIntent||/\b(search|look up|find online|latest|today|this week|current|news|weather|updates?)\b/i.test(message);
   const needsIntentRouting=!imageFiles.length&&!textFiles.length&&shouldUseIntentRouter(message);
   const initialStatus=imageFiles.length&&imageEditIntent?'Creating image...':searchIntent?'Searching online...':thinkDeeplyEnabled||needsIntentRouting?'Thinking...':'Typing...';
   wait=createChatStatus(initialStatus);
   if(imageFiles.length){
-   const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|turn .{0,35} into|make .{0,30} look)\b/i;
+   const editPattern=/\b(edit|change|add|remove|replace|put|insert|place|combine|merge|crop|blur|enhance|improve|redesign|background|reduce|lower|decrease|raise|increase|half[- ]full|fill level|liquid level|oil level|water level|turn .{0,35} into|make .{0,30} (?:look|half)|set .{0,25} level)\b/i;
    const wantsEdit=editPattern.test(message);
    const editImages=wantsEdit?await Promise.all(imageFiles.slice(0,3).map(x=>prepareEditImage(x.dataUrl))):imageFiles.slice(0,3).map(x=>x.dataUrl);const payload={prompt:promptWithFiles,images:editImages.map((dataUrl,index)=>({name:imageFiles[index].name,dataUrl}))};
    const endpoint=wantsEdit?'/edit':'/vision';
