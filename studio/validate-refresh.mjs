@@ -8,8 +8,8 @@ const js = read("./idris-ai-refresh.js");
 const manifest = JSON.parse(read("./manifest.webmanifest"));
 const sw = read("./sw.js");
 
-assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=13"/, "main page must load refresh CSS");
-assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=14"/, "main page must load the fixed refresh JS");
+assert.match(html, /href="\.\/idris-ai-refresh\.css\?v=14"/, "main page must load refresh CSS");
+assert.match(html, /src="\.\/idris-ai-refresh\.js\?v=15"/, "main page must load the fixed refresh JS");
 assert.doesNotMatch(html, /Opening your workspace|Checking your secure session/, "session restoration must not display a loading announcement");
 assert.match(html, /function compactConversationTitle/, "chat history must use concise conversation titles");
 assert.match(html, /id="idris-support-links"/, "support and privacy links must remain available");
@@ -73,18 +73,18 @@ assert.doesNotMatch(html, /\$\('chatLog'\)\.scrollTop=\$\('chatLog'\)\.scrollHei
 assert.match(html, /const readNext=\(\)=>[\s\S]{0,500}App Builder stopped receiving updates for 75 seconds/, "App Builder streams must have an idle timeout");
 assert.match(html, /await readNext\(\);if\(part\.done\)break/, "App Builder must use its bounded stream reader");
 assert.match(sw, /idris-ai-studio-v90/, "service worker must install a fresh cache after the interaction fixes");
-assert.match(sw, /idris-ai-refresh\.js\?v=14/, "service worker must cache the fixed refresh script");
+assert.match(sw, /idris-ai-refresh\.js\?v=15/, "service worker must cache the fixed refresh script");
 
 
 assert.match(html, /data-idris-action/ , "AI responses must expose delegated action controls");
-assert.match(html, /idris-ai-refresh\.js\?v=14/, "main page must load response action handlers");
+assert.match(html, /idris-ai-refresh\.js\?v=15/, "main page must load response action handlers");
 assert.match(js, /responseLog\.addEventListener\('click'/, "response actions use one delegated click listener");
 assert.match(js, /navigator\.clipboard\.writeText\(answer\)/, "copy and share response actions must use the clipboard");
 assert.match(js, /navigator\.share\(\{title:'IDRIS AI response',text:answer\}\)/, "share action must use native share when available");
 assert.match(js, /speechSynthesis\.speak\(utterance\)/, "read aloud action must use browser speech synthesis");
 assert.match(css, /\.idris-response-actions/, "response action bar must have a dedicated compact style");
 assert.match(sw, /idris-ai-studio-v90/, "service worker must install a fresh cache for response actions");
-assert.match(sw, /idris-ai-refresh\.js\?v=14/, "service worker must cache response action handlers");
+assert.match(sw, /idris-ai-refresh\.js\?v=15/, "service worker must cache response action handlers");
 
 assert.match(html, /window\.idrisRegenerateLastReply=assistantBubble/, "regenerate action must safely resubmit the latest text prompt");
 
