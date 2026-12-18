@@ -1177,7 +1177,7 @@ body{background:#fff!important}
   .bubble { max-width:94%!important; }
 }
 
-/* Video Lab — lightweight local storyboard planner */
+/* Video planning — lightweight local storyboard planner */
 .video-image-preview{margin-top:9px;min-height:110px;border:1px dashed #cbd4e4;border-radius:13px;background:#f7f9fd;display:grid;place-items:center;padding:10px;color:var(--muted);font-size:11px;text-align:center;overflow:hidden}.video-image-preview img{max-width:100%;max-height:220px;object-fit:contain;border-radius:9px}.video-plan-status{font-size:10px;color:#6557e8;font-weight:800;letter-spacing:1px;margin:0 0 10px}.video-summary{display:grid;gap:10px}.video-scene{border:1px solid var(--line);border-radius:13px;padding:12px;background:#f9faff}.video-scene-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:7px}.video-scene-head b{font-size:11px}.video-scene-head span{font-size:9px;color:var(--muted)}.video-scene textarea{min-height:76px;font-size:11px;background:#fff}.video-cap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.video-cap-grid .saved{background:#fafbff}@media(max-width:650px){.video-cap-grid{grid-template-columns:1fr}}
 
 /* IDRIS V46 — ChatGPT-inspired conversation interface; original IDRIS branding */
@@ -1727,6 +1727,7 @@ body{background:#f7f8f6}
 .pf-case-history{border-top:1px solid #31455f;margin-top:10px;padding-top:9px;display:grid;gap:5px}
 .pf-case-history b{font-size:10px;color:#dceaff}
 .pf-case-history small{font-size:9px;color:#9db2ce;line-height:1.5}
+ .page#vault,.page#prompts,.page#videolab,.page#research{display:none!important}
 </style>
 
 <!-- Google Analytics: IDRIS AI STUDIO -->
@@ -2590,20 +2591,16 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <button class="active" data-page="chat"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 1.5.8-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13.5h5"/></svg></span><span>Chat</span></button>
     <button data-page="aicore"><span class="ico" aria-hidden="true">✦</span><span>AI Core</span></button>
     <button data-page="explore"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3z"/></svg></span><span>Explore</span></button>
-    <button data-page="vault"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21"/></svg></span><span>Library</span></button>
-   </div>
+    </div>
    <div class="sidebar-nav-section">
     <div class="nav-group-label">Create</div>
-    <button data-page="prompts"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15M8 7h8M8 10.5h6"/></svg></span><span>Prompt Studio</span></button>
     <button data-page="appbuilder"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m8 9-2 3 2 3m8-6 2 3-2 3m-4-7-2 8"/></svg></span><span>App Builder</span></button>
     <button data-page="maker"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></span><span>Image Maker</span></button>
-    <button data-page="videolab"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span>Video Lab</span></button>
     <button data-page="aieyes"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></span><span>AI Eyes</span></button>
    </div>
    <div class="sidebar-nav-section">
     <div class="nav-group-label">Discover</div>
-    <button data-page="research"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8 10.8h5.5M10.8 8v5.5"/></svg></span><span>Research Desk</span></button>
-   </div>
+    </div>
    <div class="sidebar-nav-section">
     <div class="nav-group-label">Protect</div>
     <button data-page="phonefinder"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><path d="M9.5 6h5M10 18h4"/><path d="m3 8 2-2m-2 8 2 2m16-8-2-2m2 8-2 2"/></svg></span><span>Phone Finder</span></button>
@@ -2666,8 +2663,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <p class="studio-intro">A thoughtful place to ask better questions, build useful things and move from first thought to finished work.</p>
     <div class="studio-hero-actions">
      <button class="studio-cta" data-go="chat"><span>Enter the studio</span><b>↗</b></button>
-     <button class="studio-quiet-link" data-go="research">Explore the research desk <span>→</span></button>
-    </div>
+     </div>
     <div class="studio-hero-signoff"><span>THINK CLEARLY. MAKE BOLDLY.</span><span>BUILT BY I D LABS</span></div>
    </div>
    <aside class="studio-console">
@@ -2704,25 +2700,10 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <div class="module-title-wrap"><h3>Image Studio</h3><p>Turn a clear idea into an original visual.</p></div>
     <div class="module-bottom"><span>IMAGE CREATION</span><b>02</b></div>
    </button>
-   <button class="studio-module" data-go="research">
-    <div class="module-top"><span>03 / DISCOVER</span><span class="module-open">↗</span></div>
-    <div class="module-title-wrap"><h3>Research Desk</h3><p>Find useful sources, examine claims and make sense of information.</p></div>
-    <div class="module-bottom"><span>WEB + ANALYSIS</span><b>03</b></div>
-   </button>
-   <button class="studio-module" data-go="prompts">
-    <div class="module-top"><span>04 / REFINE</span><span class="module-open">↗</span></div>
-    <div class="module-title-wrap"><h3>Prompt Lab</h3><p>Give your ideas clearer instructions and direction.</p></div>
-    <div class="module-bottom"><span>IDEA ENGINEERING</span><b>04</b></div>
-   </button>
    <button class="studio-module studio-module-featured" data-go="appbuilder">
     <div class="module-top"><span>05 / BUILD</span><span class="module-open">OPEN APP BUILDER ↗</span></div>
     <div class="module-title-wrap"><h3>App Builder</h3><p>Describe an idea, generate a working web app, preview it and publish a live link.</p></div>
     <div class="module-bottom"><span>CREATE · TEST · PUBLISH</span><b>05</b></div>
-   </button>
-   <button class="studio-module" data-go="videolab">
-    <div class="module-top"><span>05 / SEQUENCE</span><span class="module-open">↗</span></div>
-    <div class="module-title-wrap"><h3>Video Lab</h3><p>Organise a concept into a thoughtful visual sequence.</p></div>
-    <div class="module-bottom"><span>STORYBOARDING</span><b>05</b></div>
    </button>
    <button class="studio-module" data-go="aieyes">
     <div class="module-top"><span>06 / OBSERVE</span><span class="module-open">↗</span></div>
@@ -2737,7 +2718,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   </div>
 
   <div class="studio-record">
-   <div class="record-copy"><span class="studio-section-index">03 / YOUR STUDIO RECORD</span><h2>Good work, kept in one place.</h2><p>Return to saved ideas and previous conversations whenever you need them.</p><button class="studio-record-link" data-go="vault">Open your Creation Vault <span>↗</span></button></div>
+   <div class="record-copy"><span class="studio-section-index">03 / YOUR STUDIO RECORD</span><h2>Good work, kept in one place.</h2><p>Return to saved ideas and previous conversations whenever you need them.</p></div>
    <div class="record-stats">
     <div><span class="record-value" id="statSaved">0</span><small>SAVED ITEMS</small></div>
     <div><span class="record-value" id="dashChatCount">0</span><small>CHAT THREADS</small></div>
@@ -2756,10 +2737,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   </div>
   <div class="explore-grid">
    <button class="explore-card" data-go="maker"><span class="explore-icon">▧</span><span><b>Image Studio</b><small>Create original images from your ideas.</small></span><i>→</i></button>
-   <button class="explore-card" data-go="research"><span class="explore-icon">⌕</span><span><b>Research Desk</b><small>Explore information and check sources.</small></span><i>→</i></button>
    <button class="explore-card" data-go="aieyes"><span class="explore-icon">◎</span><span><b>AI Eyes</b><small>Upload an image and ask what it shows.</small></span><i>→</i></button>
-   <button class="explore-card" data-go="videolab"><span class="explore-icon">▷</span><span><b>Video Lab</b><small>Plan a video and organise its scenes.</small></span><i>→</i></button>
-   <button class="explore-card" data-go="prompts"><span class="explore-icon">⌘</span><span><b>Prompt Lab</b><small>Turn rough ideas into clear prompts.</small></span><i>→</i></button>
    <button class="explore-card pf-explore-card" data-go="phonefinder"><span class="explore-icon">⌖</span><span><b>Phone Finder</b><small>Set up recovery for your own registered device.</small></span><i>→</i></button>
   </div>
  </section>
@@ -2818,7 +2796,6 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    <button class="core-card" data-go="chat"><span>◌</span><b>AI Conversation</b><small>Ask questions, reason through ideas and get help from the IDRIS AI backend.</small><i>OPEN CHAT ↗</i></button>
    <button class="core-card" data-go="maker"><span>✧</span><b>Visual Intelligence</b><small>Create images from descriptions using the connected image service.</small><i>OPEN IMAGE MAKER ↗</i></button>
    <button class="core-card" data-go="aieyes"><span>◎</span><b>AI Eyes</b><small>Analyse an image you choose to share and ask questions about it.</small><i>OPEN AI EYES ↗</i></button>
-   <button class="core-card" data-go="research"><span>⌕</span><b>Research Desk</b><small>Organise research and examine information you bring into the Studio.</small><i>OPEN RESEARCH ↗</i></button>
    <button class="core-card" data-go="appbuilder"><span>⌘</span><b>App Builder</b><small>Turn an app idea into a previewable project with the existing builder.</small><i>BUILD AN APP ↗</i></button>
    <button class="core-card" data-go="phonefinder"><span>⌖</span><b>IDRIS FIND</b><small>Open the owner-controlled device protection and recovery workspace.</small><i>OPEN FIND ↗</i></button>
   </div>
@@ -2889,11 +2866,11 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   <div class="plan-status-banner"><div><span class="plan-status-kicker">YOUR CURRENT PLAN</span><strong>FREE WORKSPACE</strong><small>No subscription. No payment method. No charge from this screen.</small></div><span class="plan-status-chip">ACTIVE</span></div>
   <div class="plan-metrics">
    <div class="plan-metric"><span>LOCAL CHAT HISTORY</span><strong id="planChatCount">—</strong><small>Conversations saved on this device</small></div>
-   <div class="plan-metric"><span>SAVED CREATIONS</span><strong id="planVaultCount">—</strong><small>Items in your Creation Vault</small></div>
+   <div class="plan-metric"><span>SAVED ITEMS</span><strong id="planVaultCount">—</strong><small>Saved items on this device</small></div>
    <div class="plan-metric"><span>MEMBERSHIP</span><strong>FREE</strong><small>Premium checkout is not enabled</small></div>
   </div>
   <div class="plan-columns">
-   <article class="plan-card plan-free"><div class="plan-card-top"><div><span class="plan-eyebrow">START HERE</span><h2>Free</h2></div><span class="plan-badge">CURRENT PLAN</span></div><div class="plan-price">₦0 <small>/ always free</small></div><p class="plan-description">Explore the studio and use the core tools while we build the next generation.</p><ul><li>AI assistant conversations</li><li>Image creation when the service is available</li><li>Prompt Builder</li><li>Chat history and browser memory</li><li>Creation Vault and backups</li><li>Web Explorer</li></ul><div class="plan-card-foot">Your current experience</div></article>
+   <article class="plan-card plan-free"><div class="plan-card-top"><div><span class="plan-eyebrow">START HERE</span><h2>Free</h2></div><span class="plan-badge">CURRENT PLAN</span></div><div class="plan-price">₦0 <small>/ always free</small></div><p class="plan-description">Explore the studio and use the core tools while we build the next generation.</p><ul><li>AI assistant conversations</li><li>Image creation when the service is available</li><li>Core AI tools</li><li>Chat history and browser memory</li><li>Chat history</li><li>External web links</li></ul><div class="plan-card-foot">Your current experience</div></article>
    <article class="plan-card plan-premium"><div class="plan-card-top"><div><span class="plan-eyebrow">IN DEVELOPMENT</span><h2>Premium</h2></div><span class="plan-badge plan-badge-future">COMING LATER</span></div><div class="plan-price">Not priced <small>/ not for sale</small></div><p class="plan-description">A future upgrade for people who need more capability and higher limits.</p><ul><li>Higher AI usage limits</li><li>Expanded image-generation allowance</li><li>Advanced creation workflows</li><li>More project organisation tools</li><li>Priority features when technically supported</li></ul><div class="plan-card-foot">No checkout or payment is active</div></article>
   </div>
   <div class="panel plan-safety"><h2>TRANSPARENCY &amp; COST CONTROL</h2><p>These activity numbers are read from this browser only. They are not server-side usage meters, billing records or enforced limits. The current app does not yet have secure Free/Premium entitlement checks, so Premium features are not being sold or unlocked.</p><div class="plan-safety-row"><span>Payments</span><b>Not connected</b></div><div class="plan-safety-row"><span>Premium access control</span><b>Not activated</b></div><div class="plan-safety-row"><span>Usage enforcement</span><b>Not activated</b></div><div class="actions"><button class="soft-btn" id="refreshPlanStats">↻ REFRESH ACTIVITY</button><button class="soft-btn" id="copyPlanRoadmap">COPY DEVELOPMENT ROADMAP</button></div><p class="muted small" id="planUpdatedAt">Activity is calculated locally on this device.</p></div>
@@ -2936,7 +2913,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
  <section class="page" id="about">
   <div class="hero"><div class="eyebrow">TRANSPARENT BY DESIGN</div><h1>Studio <span class="gradient">Guide.</span></h1><p>What works now, what is still being built, and how your information is handled.</p></div>
   <div class="identity-grid"><div class="identity-card"><h3>✦ IDRIS AI · SYSTEM IDENTITY</h3><div class="identity-kv"><span>Product</span><b>IDRIS AI STUDIO</b></div><div class="identity-kv"><span>Release</span><b>Frontier 2.0</b></div><div class="identity-kv"><span>Visual system</span><b>FORM / 01</b></div><div class="identity-kv"><span>Primary AI model</span><b>Gemma 4 26B</b></div><div class="identity-kv"><span>Fallback model</span><b>Llama 3.3 70B</b></div><div class="identity-kv"><span>Creator</span><b>Tajudeen Idris</b></div><div class="identity-kv"><span>Developer brand</span><b>I D LABS</b></div><div class="identity-note">The primary model is the default engine. If it is unavailable or returns an error, the service may use the fallback model. IDRIS should identify the model actually used when that information is available.</div></div><div class="identity-card"><h3>DESIGN SYSTEM · FORM / 01</h3><p>• A new editorial direction built around graphite, warm bone, muted copper and architectural spacing.</p><p>• The overview is rebuilt as a studio workroom, with a system console and six dedicated creative workspaces.</p><p>• Navigation, chat, forms and supporting pages now share one consistent visual language.</p><p>• The mobile layout is redesigned for compact screens instead of shrinking a desktop dashboard.</p><p>• Existing sign-in, chat, image tools, AI Eyes, history and Library workflows are preserved.</p></div></div>
-  <div class="grid"><div class="panel"><h2>AVAILABLE NOW</h2><div class="saved"><b>Prompt Lab</b><small>Turns your own idea into a structured prompt in your browser.</small></div><div class="saved"><b>Image Creator</b><small>Creates images from natural-language requests in AI Chat, subject to image-service availability.</small></div><div class="saved"><b>Web Explorer</b><small>Opens live Google News searches and lets IDRIS AI analyse article text you provide.</small></div><div class="saved"><b>Chat History &amp; AI Memory</b><small>Search past conversations and save helpful context in this browser.</small></div><div class="saved"><b>Creation Vault</b><small>Saves work in local browser storage and supports JSON backup/restore.</small></div><div class="saved"><b>Video Lab</b><small>Builds editable storyboards locally and provides a clearly labelled link to an external text-to-video and image-to-video generator. External generation is not processed or stored by IDRIS.</small></div><div class="saved"><b>AI Assistant</b><small>Connects to the IDRIS AI backend for live text conversations and supported image-generation requests.</small></div></div>
+  <div class="grid"><div class="panel"><h2>AVAILABLE NOW</h2><div class="saved"><b>Prompt tools</b><small>Turns your own idea into a structured prompt in your browser.</small></div><div class="saved"><b>Image Creator</b><small>Creates images from natural-language requests in AI Chat, subject to image-service availability.</small></div><div class="saved"><b>Web Explorer</b><small>Opens live Google News searches and lets IDRIS AI analyse article text you provide.</small></div><div class="saved"><b>Chat History &amp; AI Memory</b><small>Search past conversations and save helpful context in this browser.</small></div><div class="saved"><b>Saved items</b><small>Saves work in local browser storage and supports JSON backup/restore.</small></div><div class="saved"><b>Video Lab</b><small>Builds editable storyboards locally and provides a clearly labelled link to an external text-to-video and image-to-video generator. External generation is not processed or stored by IDRIS.</small></div><div class="saved"><b>AI Assistant</b><small>Connects to the IDRIS AI backend for live text conversations and supported image-generation requests.</small></div></div>
   <div class="panel"><h2>HOW THE TOOLS WORK</h2><div class="callout info">AI chat and supported image-generation requests use the secure IDRIS AI backend. Web Explorer opens an external Google News search; you can paste article text into the studio for AI analysis.</div><p class="muted small">GitHub Pages can host the public front end, but it cannot run server-side code. A separate backend is needed for private API credentials, rate limits and provider calls. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener" style="color:var(--mint)">GitHub Pages documentation ↗</a></p><h2 style="margin-top:22px">PRIVACY NOTES</h2><p class="muted small">Saved items remain in this browser's local storage. Clearing browser data can remove them, so use the vault backup. Do not save passwords, payment details or other sensitive information here.</p><h2 style="margin-top:22px">CONTACT &amp; SUPPORT</h2><p class="muted small">Need help, found a bug, or have a suggestion? Email the I D LABS support team at <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="color:var(--mint)">support.idrisailabs@gmail.com</a>. Your email app will open with a support message ready to write.</p><h2 style="margin-top:22px">BUILT BY I D LABS</h2><p class="muted small">IDRIS AI STUDIO · Frontier 2.0 · AI workspace by I D LABS.</p></div></div>
  
  <footer class="footer">IDRIS AI STUDIO · BY I D LABS · FRONTIER 2.0 · MADE TO CREATE · <a href="mailto:support.idrisailabs@gmail.com?subject=IDRIS%20AI%20STUDIO%20Support" style="color:var(--mint)">CONTACT SUPPORT</a></footer>
@@ -3948,8 +3925,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.class
    if(!destination){toast('This section is not available yet.');return}
    go(page);closeMenu();return;
   }
-  if(action==='web'){go('research');closeMenu();return}
-  if(action==='projects'){go('vault');closeMenu();return}
+  if(action==='web'){closeMenu();return}
+  if(action==='projects'){closeMenu();return}
   if(action==='image'){go('maker');closeMenu();return}
   closeMenu();
  },true);
@@ -4842,7 +4819,6 @@ window.addEventListener('pagehide',stopCamera);
  <button class="active" data-go="chat"><span>◌</span>Chat</button>
  <button data-go="explore"><span>⌕</span>Explore</button>
  <button data-go="phonefinder" aria-label="Open Phone Finder"><span>⌖</span>Finder</button>
- <button data-go="vault"><span>▤</span>Library</button>
  <button data-go="about"><span>⚙</span>Settings</button>
 </nav>
 <script>
