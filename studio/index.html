@@ -3057,7 +3057,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
   <div><span class="ab-kicker">IDRIS AI STUDIO / CREATE</span><h1>Build an app.<br><em>Bring it to life.</em></h1><p>Describe what you want. IDRIS AI writes the app, lets you preview it, and publishes a live link.</p></div>
   <div class="ab-mark" aria-hidden="true">{ }</div>
  </div>
- <div class="ab-notice"><b>IDRIS Builder 2.1 · Create, edit, repair, upgrade and quality-check</b><span>Build standalone browser apps with HTML, CSS and JavaScript. Preview now checks for uncaught JavaScript errors, accessibility issues and optional built-in feature tests. Test the main controls yourself before publishing. Load a published app to edit it, repair bugs, add features, save updates and restore earlier versions. Apps still have no private backend, account system, payments or Android APK builds; their data resets when the page reloads.</span></div>
+ <div class="ab-notice"><b>IDRIS Builder 3.0 · Build, test, save, publish and discover</b><span>Create complete mobile-first web apps with real workflows, validation, import/export and built-in feature tests. Published apps support isolated per-app browser storage, so data can remain on the same browser/device after closing or refreshing. It is not cross-device cloud sync or a multi-user database. Preview runs in a secure sandbox and may use temporary storage. Public creator profiles and Google-discoverable app pages are supported. Test important features before publishing.</span></div>
  <div class="ab-layout">
   <div class="ab-panel ab-brief">
    <div class="ab-panel-head"><div><span class="ab-step">01 / YOUR IDEA</span><h2>What should we build?</h2></div><span class="ab-ai-mark">✦ AI</span></div>
@@ -3088,9 +3088,22 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
    <div class="ab-divider"></div>
    <div class="ab-panel-head"><div><span class="ab-step">04 / YOUR PROJECTS</span><h2>Published apps</h2></div><button type="button" class="ab-refresh" id="abRefresh">Refresh</button></div>
    <div class="ab-app-list" id="abAppList"><div class="ab-empty-list">Your published apps will appear here after you publish one.</div></div>
+   <div class="ab-creator-card" id="abCreatorCard">
+    <div class="ab-creator-head"><div><span class="ab-step">05 / YOUR PUBLIC IDENTITY</span><h3>Creator profile</h3><p>Give your published apps a home under one public profile, like a developer portfolio.</p></div><span class="ab-creator-icon">◈</span></div>
+    <label class="ab-label" for="abProfileName">CREATOR / DISPLAY NAME</label>
+    <input id="abProfileName" maxlength="60" placeholder="e.g. Idris Folajuwon">
+    <label class="ab-label" for="abProfileUsername">PUBLIC USERNAME</label>
+    <div class="ab-handle-row"><span>@</span><input id="abProfileUsername" maxlength="24" autocapitalize="none" spellcheck="false" placeholder="idris-dev"></div>
+    <p class="ab-profile-hint">3–24 characters. Use lowercase letters, numbers and hyphens. Your profile will be public.</p>
+    <label class="ab-label" for="abProfileBio">SHORT BIO</label>
+    <textarea id="abProfileBio" maxlength="240" rows="3" placeholder="What do you build?"></textarea>
+    <div class="ab-actions"><button type="button" class="ab-primary" id="abProfileSave">Publish creator profile</button></div>
+    <p class="ab-profile-status" id="abProfileStatus" role="status" aria-live="polite">Sign in to create your public creator profile.</p>
+    <div class="ab-profile-link" id="abProfileLink" hidden></div>
+   </div>
   </div>
  </div>
- <p class="ab-footnote">AI-generated code should be reviewed before use. Never place passwords, private keys, or sensitive personal information inside an app's source code.</p>
+ <p class="ab-footnote">Review and manually test AI-generated code before use. Per-app browser storage is local to each visitor’s browser/device and is not a secure cloud database. Do not store passwords, payment details or sensitive personal information in a public app.</p>
 </section>
 
 </main>
@@ -5048,11 +5061,28 @@ input::placeholder,textarea::placeholder{color:#888!important}
 </style>
 
 
+
+<style>
+.ab-creator-card{margin-top:16px;padding:17px;border:1px solid #263b59;border-radius:16px;background:#111d30;color:#f2f6ff}
+.ab-creator-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.ab-creator-head h3{margin:5px 0;font-size:16px;color:#f2f6ff}
+.ab-creator-head p{margin:4px 0 0;color:#9bacc5;font-size:11px;line-height:1.5}
+.ab-creator-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#19384a;color:#68f0d1;font-size:23px}
+.ab-creator-card input,.ab-creator-card textarea{display:block;width:100%;margin:6px 0 11px;padding:11px 12px;border:1px solid #334c6b;border-radius:10px;background:#0b1423;color:#f2f6ff;font:inherit;font-size:12px}
+.ab-creator-card textarea{resize:vertical}
+.ab-handle-row{display:flex;align-items:center;gap:7px;border:1px solid #334c6b;border-radius:10px;background:#0b1423;padding-left:11px;color:#68f0d1}
+.ab-handle-row input{border:0;margin:0;background:transparent}
+.ab-profile-hint,.ab-profile-status{margin:3px 0 11px;color:#9bacc5;font-size:10px;line-height:1.5}
+.ab-profile-status.success{color:#68f0d1}.ab-profile-status.error{color:#ff9cac}
+.ab-profile-link{margin-top:8px;padding:11px;border:1px solid #31566a;border-radius:10px;background:#0c1c2a}
+.ab-profile-link a{color:#68f0d1;overflow-wrap:anywhere;font-size:12px;font-weight:750}
+.ab-profile-link span{display:block;color:#9bacc5;font-size:10px;margin-bottom:5px}
+</style>
 <script id="idris-app-builder-script">
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
  const API='https://idris-ai-studio-api.idrisfolajuwon.workers.dev';
- const PUBLISH='https://idris-published-apps.idrisfolajuwon.workers.dev';
+ const PUBLISH='https://idris-apps.pages.dev';
  let generatedHtml='',busy=false,currentAppId=null,currentAppUrl='',previewedCode='',qaReport=null,qaRuntimeErrors=[];
  const status=(message,kind)=>{const el=$('abStatus');if(!el)return;el.textContent=message;el.className='ab-status'+(kind?' '+kind:'')};
  const toast=message=>{const el=$('toast');if(el){el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2400)}};
@@ -5154,7 +5184,36 @@ body.idris-light-theme .chat-top-controls .topbar-new-chat,body.idris-light-them
  const showHistory=async()=>{if(busy||!currentAppId)return;const panel=$('abHistoryPanel');panel.hidden=false;panel.textContent='Loading saved versions…';try{const data=await request('/app-builder/versions',{id:currentAppId}),versions=Array.isArray(data.versions)?data.versions:[];panel.replaceChildren();const head=document.createElement('div');head.className='ab-history-head';const label=document.createElement('span');label.textContent='Saved versions · '+versions.length;const close=document.createElement('button');close.type='button';close.className='ab-secondary';close.textContent='Close';close.addEventListener('click',()=>panel.hidden=true);head.append(label,close);panel.append(head);if(!versions.length){const empty=document.createElement('p');empty.className='small muted';empty.textContent='No earlier versions yet. Save a live update and IDRIS will keep the previous version here.';panel.append(empty);return}versions.forEach((version,index)=>{const row=document.createElement('div');row.className='ab-history-item';const info=document.createElement('span');info.textContent=(versions.length-index)+'. '+(version.title||'App')+' · '+(version.savedAt?new Date(version.savedAt).toLocaleString():'Saved version');const restore=document.createElement('button');restore.type='button';restore.textContent='Restore to editor';restore.addEventListener('click',async()=>{restore.disabled=true;try{const restored=await request('/app-builder/restore',{id:currentAppId,versionId:version.versionId});if(!validHtml(String(restored.html||'')))throw new Error('That saved version is incomplete.');$('abCode').value=restored.html;generatedHtml=restored.html;$('abTitle').value=restored.title||$('abTitle').value;updateCode();preview();status('Previous version loaded into the editor. Save live update to publish this restored version.','success');}catch(error){status(error.message||'Could not restore that version.','error')}finally{restore.disabled=false}});row.append(info,restore);panel.append(row)})}catch(error){panel.textContent=error.message||'Version history could not be loaded.'}};
  $('abUpdateLive').addEventListener('click',saveLiveUpdate);$('abHistory').addEventListener('click',showHistory);
  $('abMode').addEventListener('change',()=>{const hints={edit:'Make the requested changes while keeping the app’s working features.',upgrade:'Add new capabilities and keep the existing app features working.',fix:'Inspect the app source and repair likely code, logic and layout bugs.'};$('abModeHint').textContent=hints[$('abMode').value]||hints.edit;$('abImprove').textContent=$('abMode').value==='fix'?'Fix app bugs':$('abMode').value==='upgrade'?'Upgrade app':'Apply AI changes'});
- const loadApps=async()=>{const host=$('abAppList');host.innerHTML='<div class="ab-empty-list">Loading your published apps…</div>';try{const data=await request('/app-builder/mine',{});renderApps(Array.isArray(data.apps)?data.apps:[])}catch(error){host.replaceChildren();const empty=document.createElement('div');empty.className='ab-empty-list';empty.textContent=error.message||'Could not load your published apps.';host.appendChild(empty)}};
+
+ const profileStatus=(message,kind)=>{const el=$('abProfileStatus');if(!el)return;el.textContent=message;el.className='ab-profile-status'+(kind?' '+kind:'')};
+ const showCreatorProfile=(profile,url)=>{
+  if(!profile)return;
+  $('abProfileName').value=profile.displayName||'';
+  $('abProfileUsername').value=profile.username||'';
+  $('abProfileBio').value=profile.bio||'';
+  const host=$('abProfileLink');host.replaceChildren();host.hidden=false;
+  const label=document.createElement('span');label.textContent='Your public creator profile';
+  const link=document.createElement('a');link.href=url||PUBLISH+'/u/'+encodeURIComponent(profile.username||'');link.target='_blank';link.rel='noopener noreferrer';link.textContent=link.href;
+  host.append(label,link);
+  $('abProfileSave').textContent='Update creator profile';
+  profileStatus('Your creator profile is public. Share this link with people who want to see your apps.','success');
+ };
+ const loadCreatorProfile=async()=>{
+  try{const data=await request('/app-builder/profile',{action:'get'});if(data.profile)showCreatorProfile(data.profile,data.url);else profileStatus('No public profile yet. Choose a username to publish one.')}
+  catch(error){profileStatus(error.message||'Sign in to load your creator profile.','error')}
+ };
+ $('abProfileSave').addEventListener('click',async()=>{
+  const button=$('abProfileSave');if(button.disabled)return;
+  const username=$('abProfileUsername').value.trim().toLowerCase().replace(/^@/,'');
+  const displayName=$('abProfileName').value.trim(),bio=$('abProfileBio').value.trim();
+  if(!displayName){profileStatus('Enter your creator display name.','error');$('abProfileName').focus();return}
+  if(!/^[a-z0-9][a-z0-9-]{2,23}$/.test(username)){profileStatus('Use 3–24 lowercase letters, numbers or hyphens for your username.','error');$('abProfileUsername').focus();return}
+  button.disabled=true;profileStatus('Publishing your creator profile…');
+  try{const data=await request('/app-builder/profile',{action:'save',username,displayName,bio});showCreatorProfile(data.profile,data.url);toast('Creator profile published.')}
+  catch(error){profileStatus(error.message||'Your creator profile could not be published.','error')}
+  finally{button.disabled=false}
+ });
+ const loadApps=async()=>{const host=$('abAppList');host.innerHTML='<div class="ab-empty-list">Loading your published apps…</div>';try{const data=await request('/app-builder/mine',{});renderApps(Array.isArray(data.apps)?data.apps:[])}catch(error){host.replaceChildren();const empty=document.createElement('div');empty.className='ab-empty-list';empty.textContent=error.message||'Could not load your published apps.';host.appendChild(empty)}loadCreatorProfile()};
  window.idrisAppBuilderLoad=loadApps;
  $('abRefresh').addEventListener('click',loadApps);
  document.querySelectorAll('[data-ab-example]').forEach(button=>button.addEventListener('click',()=>{$('abPrompt').value=button.dataset.abExample||'';$('abPrompt').focus()}));
