@@ -4510,7 +4510,8 @@ $('sendToAI').onclick=async()=>{
    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
-   const decision=needsIntentRouting?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};\n   if(decision.intent==='image')setChatStatus(wait,'Creating image...');else if(searchIntent)setChatStatus(wait,'Searching online...');else if(thinkDeeplyEnabled)setChatStatus(wait,'Thinking...');else setChatStatus(wait,'Typing...');
+   const decision=needsIntentRouting?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};
+   if(decision.intent==='image')setChatStatus(wait,'Creating image...');else if(searchIntent)setChatStatus(wait,'Searching online...');else if(thinkDeeplyEnabled)setChatStatus(wait,'Thinking...');else setChatStatus(wait,'Typing...');
    if(decision.intent==='image'){
     
     const shape=/\b(landscape|wide|banner|cover)\b/i.test(message)?'wide':/\b(portrait|vertical|phone wallpaper|story)\b/i.test(message)?'portrait':'square';
