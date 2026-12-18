@@ -4484,7 +4484,7 @@ $('sendToAI').onclick=async()=>{
    storeConversation();
   }else if(textFiles.length){
    const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...buildRecentChatContext(chatMessages.slice(0,-1)),{role:'user',content:promptWithFiles}]);
-   const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
+   const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
    const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
   }else{
    const decision=needsIntentRouting?await understandIntent(message):{intent:'chat',prompt:message,reason:'direct chat fast path'};
@@ -4504,7 +4504,7 @@ $('sendToAI').onclick=async()=>{
     chatMessages.push({role:'assistant',content:clarification});addBubble('assistant',clarification,[],wait);storeConversation();
    }else{
     const messagesForAI=withThinkDeeply([...buildLongTermMemoryContext(message),...buildRecentChatContext(chatMessages.slice(0,-1)),{role:'user',content:promptWithFiles}]);
-    const response=await apiFetch(BRAIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
+    const response=await apiFetch(API_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messagesForAI,stream:true,thinkDeeply:thinkDeeplyEnabled})});
     const reply=await readChatStream(response,wait);chatMessages.push({role:'assistant',content:reply});storeConversation();
    }
   }
