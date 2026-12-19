@@ -2628,7 +2628,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
  <div class="topbar-context"><div class="crumb" id="crumb">IDRIS AI</div><span class="topbar-overline">STUDIO / I D LABS</span></div>
  <div class="top-actions"><span class="topbar-edition">FORM / 01 <i></i> PRIVATE WORKSPACE</span><button class="soft-btn" data-go="about">Studio guide <span>↗</span></button></div>
  <div class="chat-top-controls" aria-label="Chat actions">
-  <button type="button" class="topbar-new-chat" data-new-chat aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>
+  <button type="button" class="topbar-new-chat" data-new-chat aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m16 5 3 3M10 14l8.8-8.8a2.1 2.1 0 0 1 3 3L13 17l-4 1z"/></svg></button>
   <div class="chat-more-wrap">
    <button type="button" class="chat-more-btn" id="chatMoreBtn" aria-label="More chat options" aria-haspopup="menu" aria-expanded="false" title="More options">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
@@ -5019,6 +5019,38 @@ input::placeholder,textarea::placeholder{color:#888!important}
 }
 
 #chatMoreMenu .chat-menu-chevron{margin-left:auto!important;padding-left:10px!important;color:#777!important;font-size:19px!important;font-weight:400!important;line-height:1!important}
+
+/* Android ChatGPT-inspired shared conversation header action group */
+#chat .chat-top-controls{
+ position:relative!important;z-index:80!important;display:flex!important;flex:0 0 auto!important;
+ align-items:center!important;justify-content:center!important;gap:2px!important;
+ margin-left:auto!important;padding:3px!important;box-sizing:border-box!important;
+ border:1px solid #e5e5e5!important;border-radius:13px!important;
+ background:#fff!important;box-shadow:0 1px 2px rgba(0,0,0,.045)!important;
+}
+#chat .chat-top-controls .topbar-new-chat,
+#chat .chat-top-controls .chat-more-btn{
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ flex:0 0 36px!important;margin:0!important;padding:0!important;display:grid!important;
+ place-items:center!important;border:0!important;border-radius:9px!important;
+ background:transparent!important;color:#303030!important;box-shadow:none!important;
+}
+#chat .chat-top-controls .topbar-new-chat svg,
+#chat .chat-top-controls .chat-more-btn svg{
+ width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;
+ stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#chat .chat-top-controls .chat-more-btn svg circle{fill:currentColor!important;stroke:none!important}
+#chat .chat-top-controls .topbar-new-chat:hover,
+#chat .chat-top-controls .chat-more-btn:hover,
+#chat .chat-top-controls .chat-more-btn[aria-expanded="true"]{background:#f1f1f1!important}
+#chat .chat-top-controls .topbar-new-chat:focus-visible,
+#chat .chat-top-controls .chat-more-btn:focus-visible{outline:2px solid #8b8b8b!important;outline-offset:1px!important}
+@media(max-width:520px){
+ #chat .chat-top-controls{gap:1px!important;padding:2px!important;border-radius:12px!important}
+ #chat .chat-top-controls .topbar-new-chat,
+ #chat .chat-top-controls .chat-more-btn{width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;flex-basis:35px!important}
+}
 </style>
 
 
