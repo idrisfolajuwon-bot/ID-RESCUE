@@ -2637,7 +2637,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="share">Share</button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="pin">Pin</button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="lock">Lock chat</button>
-    <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="project-new">Add to project</button>
+    <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="project-new"><span>Add to project</span><span class="chat-menu-chevron" aria-hidden="true">›</span></button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="files">Uploaded files</button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="find">Find in chat</button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="home">Add to home</button>
@@ -5017,6 +5017,8 @@ input::placeholder,textarea::placeholder{color:#888!important}
 @media(max-width:650px){
  #chatMoreMenu.chat-more-menu{top:calc(100% + 6px)!important;width:min(280px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;max-height:72dvh!important}
 }
+
+#chatMoreMenu .chat-menu-chevron{margin-left:auto!important;padding-left:10px!important;color:#777!important;font-size:19px!important;font-weight:400!important;line-height:1!important}
 </style>
 
 
