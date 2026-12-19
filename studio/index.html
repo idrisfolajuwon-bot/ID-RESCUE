@@ -3151,7 +3151,7 @@ async function apiFetch(url,options={}){
    }
    const response=await fetch(url,{...requestOptions,signal:controller.signal,cache:requestOptions.cache||'no-store'});
    clearTimeout(timer);
-   if(attempt===0&&(path==='/chat'||path==='/brain')&&[429,502,503,504].includes(response.status)){
+   if(attempt===0&&(path==='/chat'||path==='/brain')&&[502,503,504].includes(response.status)){
     attempt++;
     await new Promise(resolve=>setTimeout(resolve,700));
     continue;
