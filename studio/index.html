@@ -2666,7 +2666,7 @@ input:focus,textarea:focus,select:focus{border-color:#bd8668!important;outline:0
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="home">Add to home</button>
     <button type="button" class="chat-menu-item" role="menuitem" data-chat-action="archive">Archive</button>
     <button type="button" class="chat-menu-item chat-menu-danger" role="menuitem" data-chat-action="delete">Delete</button>
-   </div>/div>
+   </div>
   </div>
  </div>
 </header>
@@ -4728,7 +4728,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
    const needle=query.trim().toLowerCase();if(!needle){toast('Enter a word or phrase to search.');return}
    const matches=chatMessages.map((message,index)=>({message,index})).filter(x=>String(x.message.content||'').toLowerCase().includes(needle));
    if(!matches.length){toast('No matches found in this chat.');return}
-   const target=document.querySelectorAll('#chatLog .message')[matches[0].index];target?.scrollIntoView({behavior:'smooth',block:'center'});
+   const target=document.querySelectorAll('#chatLog .bubble')[matches[0].index];target?.scrollIntoView({behavior:'smooth',block:'center'});
    toast(matches.length+' matching message'+(matches.length===1?'':'s')+' found.');return;
   }
   if(action==='home'){toast('To add IDRIS to your home screen, open your browser menu and choose "Add to Home screen".');return}
