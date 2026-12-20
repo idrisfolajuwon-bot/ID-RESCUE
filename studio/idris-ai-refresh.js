@@ -336,7 +336,7 @@
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'){if(tourOverlay)closeTour(true);if(shortcutDialog){shortcutDialog.remove();shortcutDialog=null;}return;}
     const target=event.target,typing=target instanceof Element&&!!target.closest('input,textarea,select,[contenteditable="true"]');
-    if((event.ctrlKey||event.metaKey)&&event.altKey){
+    if((event.ctrlKey||event.metaKey)&&event.altKey&&!typing){
       const key=event.key.toLowerCase();
       if(key==='j'){event.preventDefault();($('#newConversation')||$('[data-new-chat]'))?.click();}
       else if(key==='f'){event.preventDefault();const field=$('#sidebarHistorySearch')||$('#historySearch');field?.focus();field?.scrollIntoView({behavior:'smooth',block:'nearest'});}
