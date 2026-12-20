@@ -4241,6 +4241,34 @@ async function understandIntent(message){
   return {intent:'chat',prompt:message,reason:'fallback chat intent'};
  }
 }
+async function prepareStudioImageForChatdun(blob){
+ const supported=['image/jpeg','image/png','image/webp'];
+ let prepared=blob;
+ if(!supported.includes(blob.type)||blob.size>2_700_000){
+  const url=URL.createObjectURL(blob),img=new Image();
+  try{
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Could not prepare this image for CHATDUN.'));img.src=url});
+   const scale=Math.min(1,1600/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));canvas.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image preparation is not supported in this browser.');
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   prepared=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
+   if(!prepared||!supported.includes(prepared.type))prepared=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.8));
+   if(!prepared)throw new Error('Could not compress the image for CHATDUN.');
+   if(prepared.size>2_700_000){
+    const smaller=document.createElement('canvas');const factor=Math.min(1,1200/Math.max(canvas.width,canvas.height));smaller.width=Math.max(1,Math.round(canvas.width*factor));smaller.height=Math.max(1,Math.round(canvas.height*factor));
+    const smallCtx=smaller.getContext('2d');if(!smallCtx)throw new Error('Image preparation is not supported in this browser.');
+    smallCtx.drawImage(canvas,0,0,smaller.width,smaller.height);
+    prepared=await new Promise(resolve=>smaller.toBlob(resolve,'image/jpeg',.68));
+   }
+  }finally{URL.revokeObjectURL(url)}
+ }
+ if(!prepared||prepared.size>2_700_000)throw new Error('This image is too large to hand off safely. Download it and share it separately in CHATDUN.');
+ const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Could not read the prepared image.'));reader.readAsDataURL(prepared)});
+ if(dataUrl.length>4_200_000)throw new Error('This image is too large for a safe CHATDUN handoff.');
+ const ext=prepared.type==='image/png'?'png':prepared.type==='image/webp'?'webp':'jpg';
+ return {name:'idris-ai-image.'+ext,type:prepared.type,dataUrl};
+}
 function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI',replaceElement=null){
  const url=URL.createObjectURL(blob),el=document.createElement('div');el.className='bubble image-result';
  const img=document.createElement('img');img.src=url;img.alt='Image result from IDRIS AI';img.loading='lazy';
@@ -4251,7 +4279,17 @@ function addGeneratedImageBubble(prompt,blob,label='Created by IDRIS AI',replace
  downloadBtn.onclick=()=>download('idris-ai-image-result.png',blob);
  const promptBtn=document.createElement('button');promptBtn.className='soft-btn';promptBtn.textContent='COPY PROMPT';
  promptBtn.onclick=()=>copy(prompt);
- actions.append(downloadBtn,promptBtn);el.append(img,caption,actions);if(replaceElement?.parentNode)replaceElement.replaceWith(el);else $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
+ const chatdunBtn=document.createElement('button');chatdunBtn.className='soft-btn';chatdunBtn.type='button';chatdunBtn.textContent='SEND TO CHATDUN';chatdunBtn.setAttribute('aria-label','Prepare this image for CHATDUN');
+ chatdunBtn.onclick=async()=>{
+  chatdunBtn.disabled=true;chatdunBtn.textContent='PREPARING…';
+  try{
+   const image=await prepareStudioImageForChatdun(blob);
+   const payload={source:'idris-ai-studio',text:('Image from IDRIS AI STUDIO.\nPrompt: '+String(prompt||'AI image').trim()).slice(0,30000),image,createdAt:Date.now()};
+   localStorage.setItem('idris-ai-studio-to-chatdun-v1',JSON.stringify(payload));
+   window.location.assign('https://idrisfolajuwon-bot.github.io/chatdun/app/?from=idris-ai-studio');
+  }catch(error){toast(error?.message||'Could not prepare this image for CHATDUN.');chatdunBtn.disabled=false;chatdunBtn.textContent='SEND TO CHATDUN'}
+ };
+ actions.append(downloadBtn,promptBtn,chatdunBtn);el.append(img,caption,actions);if(replaceElement?.parentNode)replaceElement.replaceWith(el);else $('chatLog').appendChild(el);$('chatLog').scrollTop=1e9;
 }
 let thinkDeeplyEnabled=false;
 const THINK_DEEPLY_PROMPT='For this response, use a more deliberate problem-solving approach. Carefully understand the user\'s goal, identify important constraints and assumptions, consider plausible alternatives, check the answer for mistakes and uncertainty, and then give the clearest useful answer. For complex tasks, organize the result into practical steps. Do not reveal private chain-of-thought or hidden internal reasoning; provide only a concise explanation of the key reasoning and conclusions.';
