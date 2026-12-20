@@ -333,6 +333,12 @@
     card.append(kicker,title,list,close);overlay.appendChild(card);document.body.appendChild(overlay);shortcutDialog=overlay;close.focus();
     overlay.addEventListener('click',event=>{if(event.target===overlay){overlay.remove();shortcutDialog=null}});
   };
+  const shortcutMenu=$('#chatMoreMenu');
+  if(shortcutMenu&&!shortcutMenu.querySelector('[data-idris-shortcut-help]')){
+    const helpButton=document.createElement('button');helpButton.type='button';helpButton.className='chat-menu-item';helpButton.dataset.idrisShortcutHelp='true';helpButton.textContent='Keyboard shortcuts';
+    helpButton.addEventListener('click',()=>{shortcutMenu.hidden=true;$('#chatMoreBtn')?.setAttribute('aria-expanded','false');showShortcutHelp()});
+    shortcutMenu.appendChild(helpButton);
+  }
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'){if(tourOverlay)closeTour(true);if(shortcutDialog){shortcutDialog.remove();shortcutDialog=null;}return;}
     const target=event.target,typing=target instanceof Element&&!!target.closest('input,textarea,select,[contenteditable="true"]');
