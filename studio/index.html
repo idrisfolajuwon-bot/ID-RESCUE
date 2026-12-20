@@ -4517,7 +4517,10 @@ $('sendToAI').onclick=async()=>{
   }
  }catch(err){
   if(wait)wait.remove();chatMessages.pop();field.value=message;chatAttachments=filesToSend;renderChatAttachments();
-  addBubble('assistant','I could not complete that request. '+(err.message||'Please try again later.'));
+  const detail=String(err?.message||'Please try again later.');
+  const imageRequest=filesToSend.some(file=>file.kind==='image');
+  const friendly=/3030|flagged|moderation|policy/i.test(detail)&&imageRequest?'The image service declined this request. Your original image is unchanged. Try a simpler description focused on the visual change. IDRIS cannot override the image service safety checks.':detail;
+  addBubble('assistant','I could not complete that request. '+friendly);
  }finally{btn.disabled=false;btn.textContent='↑';}
 };
 
