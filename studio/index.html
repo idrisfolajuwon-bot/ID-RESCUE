@@ -3153,9 +3153,9 @@ async function apiFetch(url,options={}){
    return response;
   }catch(error){
    clearTimeout(timer);
-   if(error&&error.name==='AbortError')throw new Error(path==='/health'?'The AI connection check timed out.':'IDRIS took too long to respond. Your message is still available—please try again.');
-   if(error instanceof Error&&/session (?:check )?(?:timed out|has expired)/i.test(error.message))throw error;
-   throw new Error('Could not reach IDRIS AI. Check your internet connection and try again.');
+   if(error&&error.name==='AbortError')throw new Error(path==='/health'?'The AI connection check timed out.':path==='/edit'?'Image editing timed out. Your original image is unchanged. Try again with a smaller image or later.':path==='/vision'?'Image analysis timed out. Your original image is unchanged. Please try again.':'IDRIS took too long to respond. Your message is still available—please try again.');
+   if(error instanceof Error&&/session (?:check )?(?:timed out|has expired)|please sign in/i.test(error.message))throw error;
+   throw new Error(path==='/edit'?'Could not reach the image editing service. Your original image is unchanged. Check your connection and try again.':path==='/vision'?'Could not reach the image analysis service. Your original image is unchanged. Check your connection and try again.':path==='/image'?'Could not reach the image generation service. Check your connection and try again.':'Could not reach IDRIS AI. Check your internet connection and try again.');
   }
  }
 }
