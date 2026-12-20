@@ -198,4 +198,152 @@
     visualViewport.addEventListener('scroll',syncVisibleHeight,{passive:true});
   }
 
+
+  /* IDRIS STUDIO UPGRADES — guided onboarding, prompt library, accessibility and shortcuts */
+  const highContrastKey='idris-ai-high-contrast-v1';
+  const setHighContrast=enabled=>{
+    document.body.classList.toggle('idris-high-contrast',!!enabled);
+    try{localStorage.setItem(highContrastKey,enabled?'on':'off')}catch{}
+  };
+  try{setHighContrast(localStorage.getItem(highContrastKey)==='on')}catch{}
+
+  const addHighContrastPreference=()=>{
+    const title=$('#studioDialogTitle'),body=$('#studioDialogBody');
+    if(!title||!body||title.textContent.trim()!=='Appearance'||$('#idrisHighContrastToggle',body))return;
+    const block=document.createElement('div');block.className='idris-contrast-setting';
+    const copy=document.createElement('p');copy.textContent='High contrast makes text, borders and focus indicators easier to distinguish.';
+    const button=document.createElement('button');button.type='button';button.className='studio-choice-btn';button.id='idrisHighContrastToggle';
+    const refresh=()=>{const enabled=document.body.classList.contains('idris-high-contrast');button.textContent='High contrast: '+(enabled?'On':'Off');button.setAttribute('aria-pressed',String(enabled));};
+    button.addEventListener('click',()=>{setHighContrast(!document.body.classList.contains('idris-high-contrast'));refresh();});
+    block.append(copy,button);body.appendChild(block);refresh();
+  };
+  if(window.MutationObserver){
+    const appearanceObserver=new MutationObserver(addHighContrastPreference);
+    appearanceObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+
+  /* A small first-run tour. It never changes account data and can be skipped. */
+  const onboardingKey='idris-studio-onboarding-v1';
+  const tourSteps=[
+    {title:'Welcome to IDRIS AI STUDIO',body:'This is your workspace for asking questions, creating images, researching ideas and building projects. Let’s take a quick look around.',page:'chat',target:'#chatDraft',label:'Your chat composer'},
+    {title:'Your workspace tools',body:'Open the navigation to reach App Builder, Image Studio, AI Eyes, Research and your other tools. On a phone, use the menu button if the sidebar is closed.',page:'chat',target:'#sideNav',label:'Studio navigation'},
+    {title:'Your Library',body:'Save useful prompts, AI responses and project notes here. You can also export a backup before changing devices.',page:'vault',target:'#vault',label:'Your saved work'},
+    {title:'Prompt Studio',body:'Use ready-made templates or write your own prompt. Templates are starting points — edit them before sending anything to an AI.',page:'prompts',target:'#prompts',label:'Prompt templates'}
+  ];
+  let tourOverlay=null,tourIndex=0,tourStarted=false;
+  const closeTour=completed=>{
+    if(completed){try{localStorage.setItem(onboardingKey,'done')}catch{}}
+    tourOverlay?.remove();tourOverlay=null;
+  };
+  const renderTourStep=()=>{
+    if(!tourOverlay)return;
+    const step=tourSteps[tourIndex];
+    if(step.page){const navButton=$('#sideNav [data-page="'+step.page+'"]');if(navButton&&!navButton.classList.contains('active'))navButton.click();}
+    const title=$('.idris-tour-title',tourOverlay),body=$('.idris-tour-copy',tourOverlay),count=$('.idris-tour-count',tourOverlay),back=$('.idris-tour-back',tourOverlay),next=$('.idris-tour-next',tourOverlay);
+    title.textContent=step.title;body.textContent=step.body;count.textContent=(tourIndex+1)+' of '+tourSteps.length+' · '+step.label;
+    back.disabled=tourIndex===0;next.textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+  };
+  const startTour=()=>{
+    if(tourOverlay)return;
+    tourIndex=0;tourOverlay=document.createElement('div');tourOverlay.className='idris-tour-backdrop';tourOverlay.setAttribute('role','presentation');
+    const card=document.createElement('section');card.className='idris-tour-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','idrisTourTitle');
+    const kicker=document.createElement('span');kicker.className='idris-tour-kicker';kicker.textContent='YOUR QUICK STUDIO TOUR';
+    const title=document.createElement('h2');title.className='idris-tour-title';title.id='idrisTourTitle';
+    const copy=document.createElement('p');copy.className='idris-tour-copy';
+    const count=document.createElement('p');count.className='idris-tour-count';
+    const actions=document.createElement('div');actions.className='idris-tour-actions';
+    const skip=document.createElement('button');skip.type='button';skip.className='idris-tour-skip';skip.textContent='Skip tour';
+    const back=document.createElement('button');back.type='button';back.className='idris-tour-back';back.textContent='Back';
+    const next=document.createElement('button');next.type='button';next.className='idris-tour-next';next.textContent='Next';
+    skip.addEventListener('click',()=>closeTour(true));
+    back.addEventListener('click',()=>{if(tourIndex>0){tourIndex--;renderTourStep()}});
+    next.addEventListener('click',()=>{if(tourIndex<tourSteps.length-1){tourIndex++;renderTourStep()}else closeTour(true)});
+    actions.append(skip,back,next);card.append(kicker,title,copy,count,actions);tourOverlay.appendChild(card);document.body.appendChild(tourOverlay);
+    renderTourStep();next.focus();
+    tourOverlay.addEventListener('click',event=>{if(event.target===tourOverlay)closeTour(true)});
+  };
+  const appIsReady=()=>{const gate=$('#authGate'),shell=$('.shell');return !!(gate&&shell&&gate.hidden&&shell.style.visibility!=='hidden')};
+  const maybeStartTour=()=>{
+    if(tourStarted||!appIsReady())return;
+    let done=false;try{done=localStorage.getItem(onboardingKey)==='done'}catch{done=true}
+    if(done)return;tourStarted=true;
+    window.setTimeout(()=>{if(appIsReady())startTour();else tourStarted=false},700);
+  };
+  if(window.MutationObserver){
+    const readyObserver=new MutationObserver(maybeStartTour);
+    readyObserver.observe(document.body,{attributes:true,subtree:true,attributeFilter:['hidden','style']});
+  }
+  window.addEventListener('load',maybeStartTour,{once:true});window.setTimeout(maybeStartTour,900);
+
+  /* Prompt library: locally stored examples; selecting one only fills the editor. */
+  const promptTemplates=[
+    {category:'Study',title:'JAMB study plan',description:'Build a realistic revision timetable.',type:'learning',idea:'Create a realistic JAMB study plan for the subjects I am preparing. Ask me for my available study hours if needed. Break topics into manageable sessions, include practice questions, revision and rest, and show how I can track progress without promising a particular score.'},
+    {category:'Study',title:'Explain a difficult topic',description:'Learn a topic from the basics.',type:'learning',idea:'Teach me this topic from the very beginning using simple language. Explain each important term, give a practical example, show the steps clearly, then give me a few practice questions with answers at the end: [TOPIC].'},
+    {category:'Business',title:'₦0-start business test',description:'Check a small idea before spending.',type:'business',idea:'Evaluate this small business idea for a beginner in Nigeria who wants to start with ₦0. Identify the likely customers, how to test demand without spending money, realistic risks, free ways to reach customers, and what evidence would show that the idea is worth continuing. Do not promise income.'},
+    {category:'Business',title:'Customer WhatsApp reply',description:'Write a clear, polite customer response.',type:'writing',idea:'Write a polite, natural WhatsApp reply to this customer. Be helpful and professional, keep it concise, do not invent prices, stock availability or delivery promises, and ask one useful question if information is missing: [CUSTOMER MESSAGE].'},
+    {category:'Technology',title:'Plan a phone-first app',description:'Turn an idea into buildable screens.',type:'business',idea:'Turn this app idea into a beginner-friendly product specification for a phone-first web app. List the main users, core problem, essential screens, user journey, free or low-cost technology choices, privacy risks and a small first version. Separate essential features from future ideas: [APP IDEA].'},
+    {category:'Technology',title:'Safe Android troubleshooting',description:'Diagnose a phone issue carefully.',type:'learning',idea:'Help me troubleshoot this Android problem safely. Start with simple checks that do not erase data or change important security settings. Explain what each check tells me, identify when to stop, and do not assume a cause without evidence: [PHONE PROBLEM].'},
+    {category:'Everyday',title:'Fact-check a claim',description:'Separate evidence from assumptions.',type:'learning',idea:'Fact-check this claim. Break it into separate testable statements, identify what evidence would support or weaken each one, distinguish verified facts from assumptions, and say clearly when a claim cannot be confirmed from the information available: [CLAIM].'},
+    {category:'Everyday',title:'Yoruba and English translation',description:'Preserve meaning and natural tone.',type:'writing',idea:'Translate this text between English and natural Yoruba. Preserve the original meaning and tone, explain any phrase that has no exact equivalent, and do not add new information: [TEXT].'}
+  ];
+  const promptPage=$('#prompts'),promptBuilder=$('#prompts .grid');
+  if(promptPage&&promptBuilder&&!$('#idrisPromptLibrary')){
+    const panel=document.createElement('section');panel.className='panel idris-prompt-library';panel.id='idrisPromptLibrary';
+    const heading=document.createElement('div');heading.className='idris-prompt-library-head';
+    const headingCopy=document.createElement('div');const title=document.createElement('h2');title.textContent='PROMPT LIBRARY';const note=document.createElement('p');note.textContent='Choose a starting point. It fills the prompt editor — nothing is sent automatically.';headingCopy.append(title,note);
+    const search=document.createElement('input');search.type='search';search.placeholder='Search templates…';search.setAttribute('aria-label','Search prompt templates');search.className='idris-prompt-search';
+    const filter=document.createElement('select');filter.setAttribute('aria-label','Filter prompt templates');filter.className='idris-prompt-filter';
+    ['All','Study','Business','Technology','Everyday'].forEach(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;filter.appendChild(option)});
+    heading.append(headingCopy);const tools=document.createElement('div');tools.className='idris-prompt-library-tools';tools.append(search,filter);
+    const grid=document.createElement('div');grid.className='idris-template-grid';grid.setAttribute('aria-live','polite');
+    const renderTemplates=()=>{
+      const q=search.value.trim().toLowerCase(),category=filter.value;
+      const matches=promptTemplates.filter(item=>(category==='All'||item.category===category)&&(!q||(item.title+' '+item.description+' '+item.idea).toLowerCase().includes(q)));
+      grid.replaceChildren();
+      if(!matches.length){const empty=document.createElement('p');empty.className='idris-template-empty';empty.textContent='No templates match that search.';grid.appendChild(empty);return;}
+      matches.forEach(item=>{
+        const button=document.createElement('button');button.type='button';button.className='idris-template-card';
+        const tag=document.createElement('small');tag.textContent=item.category;
+        const name=document.createElement('strong');name.textContent=item.title;
+        const desc=document.createElement('span');desc.textContent=item.description;
+        const action=document.createElement('em');action.textContent='Use template ↗';
+        button.append(tag,name,desc,action);
+        button.addEventListener('click',()=>{
+          const type=$('#promptType'),idea=$('#promptIdea');
+          if(type)type.value=item.type;if(idea){idea.value=item.idea;idea.dispatchEvent(new Event('input',{bubbles:true}));idea.focus();idea.scrollIntoView({behavior:'smooth',block:'center'});}
+        });
+        grid.appendChild(button);
+      });
+    };
+    search.addEventListener('input',renderTemplates);filter.addEventListener('change',renderTemplates);
+    panel.append(heading,tools,grid);promptPage.insertBefore(panel,promptBuilder);renderTemplates();
+  }
+
+  /* Keyboard shortcuts are optional and do nothing while typing in another field. */
+  let shortcutDialog=null;
+  const showShortcutHelp=()=>{
+    if(shortcutDialog){shortcutDialog.remove();shortcutDialog=null;}
+    const overlay=document.createElement('div');overlay.className='idris-tour-backdrop idris-shortcut-backdrop';
+    const card=document.createElement('section');card.className='idris-tour-card idris-shortcut-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','idrisShortcutTitle');
+    const kicker=document.createElement('span');kicker.className='idris-tour-kicker';kicker.textContent='QUICK CONTROLS';
+    const title=document.createElement('h2');title.id='idrisShortcutTitle';title.textContent='Keyboard shortcuts';
+    const list=document.createElement('div');list.className='idris-shortcut-list';
+    [['Ctrl / ⌘ + Alt + J','New chat'],['Ctrl / ⌘ + Alt + F','Search chat history'],['Ctrl / ⌘ + Alt + /','Show shortcuts'],['/','Focus the chat composer (when not typing)'],['Esc','Close this guide or menu']].forEach(([key,label])=>{const row=document.createElement('div');row.className='idris-shortcut-row';const k=document.createElement('kbd');k.textContent=key;const v=document.createElement('span');v.textContent=label;row.append(k,v);list.appendChild(row)});
+    const close=document.createElement('button');close.type='button';close.className='idris-tour-next';close.textContent='Close';close.addEventListener('click',()=>{overlay.remove();shortcutDialog=null});
+    card.append(kicker,title,list,close);overlay.appendChild(card);document.body.appendChild(overlay);shortcutDialog=overlay;close.focus();
+    overlay.addEventListener('click',event=>{if(event.target===overlay){overlay.remove();shortcutDialog=null}});
+  };
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){if(tourOverlay)closeTour(true);if(shortcutDialog){shortcutDialog.remove();shortcutDialog=null;}return;}
+    const target=event.target,typing=target instanceof Element&&!!target.closest('input,textarea,select,[contenteditable="true"]');
+    if((event.ctrlKey||event.metaKey)&&event.altKey){
+      const key=event.key.toLowerCase();
+      if(key==='j'){event.preventDefault();($('#newConversation')||$('[data-new-chat]'))?.click();}
+      else if(key==='f'){event.preventDefault();const field=$('#sidebarHistorySearch')||$('#historySearch');field?.focus();field?.scrollIntoView({behavior:'smooth',block:'nearest'});}
+      else if(key==='/'){event.preventDefault();showShortcutHelp();}
+    }else if(event.key==='/'&&!typing&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+      const chat=$('#chat');if(chat?.classList.contains('active')){event.preventDefault();$('#chatDraft')?.focus();}
+    }
+  });
+
 })();
