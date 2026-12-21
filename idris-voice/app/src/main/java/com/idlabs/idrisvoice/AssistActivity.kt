@@ -4,8 +4,12 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.Cursor
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.os.BatteryManager
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -19,14 +23,26 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.Locale
 
-/** Lightweight, translucent assistant surface shown for Android's Home/assist gesture. */
+/** Compact native assistant panel used by the Home gesture and Hey Idris wake phrase. */
 class AssistActivity : Activity() {
     private var recognizer: SpeechRecognizer? = null
     private lateinit var status: TextView
-    private lateinit var mic: TextView
+    private lateinit var cameraManager: CameraManager
+    private var torchCameraId: String? = null
+    private var pendingTorch: Boolean? = null
+
+    companion object {
+        private const val REQUEST_MIC = 7001
+        private const val REQUEST_CAMERA = 7002
+        private const val REQUEST_CONTACT = 7003
+        const val EXTRA_COMMAND = "com.idlabs.idrisvoice.ASSIST_COMMAND"
+        private const val EXTRA_ASSIST_TEXT = "com.idlabs.idrisvoice.ASSIST_TEXT"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cameraManager = getSystemService(CAMERA_SERVICE) as CameraManager
+        torchCameraId = findTorchCamera()
         window.setBackgroundDrawableResource(android.R.color.transparent)
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setDimAmount(0.28f)
@@ -38,8 +54,11 @@ class AssistActivity : Activity() {
             dimAmount = 0.28f
         }
         setContentView(buildPanel())
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 7001)
+        val initialCommand = intent.getStringExtra(EXTRA_COMMAND)
+        if (!initialCommand.isNullOrBlank()) {
+            handleCommand(initialCommand)
+        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
         } else startListening()
     }
 
@@ -72,7 +91,7 @@ class AssistActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(158, 158, 194))
         }
-        mic = TextView(this).apply {
+        val mic = TextView(this).apply {
             text = "🎙"
             textSize = 39f
             gravity = Gravity.CENTER
@@ -125,9 +144,15 @@ class AssistActivity : Activity() {
             override fun onBeginningOfSpeech() { status.text = "I HEAR YOU..." }
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { status.text = "THINKING..." }
+            override fun onEndOfSpeech() { status.text = "WORKING ON IT..." }
             override fun onError(error: Int) {
-                status.text = "TAP THE MIC TO TRY AGAIN"
+                status.text = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "I DIDN'T CATCH THAT — TAP THE MIC"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "TAP THE MIC AND SPEAK"
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        "NETWORK NEEDED FOR SPEECH TEXT — TRY AGAIN"
+                    else -> "VOICE INPUT STOPPED — TAP THE MIC"
+                }
                 stopRecognizer()
             }
             override fun onResults(results: Bundle?) {
@@ -143,9 +168,10 @@ class AssistActivity : Activity() {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
         }
         try { sr.startListening(intent) } catch (_: Exception) { status.text = "TAP THE MIC TO TRY AGAIN" }
     }
@@ -155,33 +181,105 @@ class AssistActivity : Activity() {
             .replace(Regex("\\s+"), " ").trim()
             .removePrefix("hey idris ").removePrefix("idris ")
         when {
-            command.startsWith("open ") || command.startsWith("launch ") -> {
-                val wanted = command.removePrefix("open ").removePrefix("launch ").trim()
-                val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                val match = packageManager.queryIntentActivities(launcher, 0).firstOrNull {
+            command.startsWith("open ") || command.startsWith("launch ") || command.startsWith("start ") -> {
+                val wanted = command.removePrefix("open ").removePrefix("launch ").removePrefix("start ").trim()
+                val matches = packageManager.queryIntentActivities(
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+                )
+                val found = matches.firstOrNull {
                     it.loadLabel(packageManager).toString().lowercase(Locale.ROOT).contains(wanted)
                 }
-                if (match != null) {
-                    val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                        .setClassName(match.activityInfo.packageName, match.activityInfo.name)
-                    startActivity(launch)
-                } else Toast.makeText(this, "I couldn't find $wanted.", Toast.LENGTH_LONG).show()
-                finish()
+                if (found == null) showStatus("I COULDN'T FIND $wanted")
+                else try {
+                    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setClassName(found.activityInfo.packageName, found.activityInfo.name))
+                    finish()
+                } catch (_: Exception) { showStatus("ANDROID COULDN'T OPEN $wanted") }
+            }
+            command.contains("flashlight") || command.contains("torch") -> {
+                val turnOn = !(command.contains("off") || command.contains("disable"))
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingTorch = turnOn
+                    requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
+                } else showStatus(setTorch(turnOn))
             }
             command.contains("battery") -> {
-                val intent = registerReceiver(null, IntentFilterCompat.batteryChanged())
-                val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-                status.text = if (level >= 0) "BATTERY: $level%" else "BATTERY UNAVAILABLE"
+                val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+                val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+                showStatus(if (percent >= 0) "BATTERY: $percent%" else "BATTERY UNAVAILABLE")
             }
+            command.contains("wifi settings") || command.contains("open wifi") ->
+                openSettings(android.provider.Settings.ACTION_WIFI_SETTINGS)
+            command.contains("bluetooth settings") || command.contains("open bluetooth") ->
+                openSettings(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+            command.contains("settings") -> openSettings(android.provider.Settings.ACTION_SETTINGS)
             command.startsWith("call ") || command.startsWith("phone ") -> {
-                val picker = Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
-                startActivity(picker)
-                finish()
+                try {
+                    startActivityForResult(Intent(Intent.ACTION_PICK,
+                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQUEST_CONTACT)
+                } catch (_: Exception) { showStatus("CONTACT PICKER UNAVAILABLE") }
             }
             else -> {
-                Toast.makeText(this, "Open IDRIS AI STUDIO to continue that request.", Toast.LENGTH_LONG).show()
+                status.text = "OPENING IDRIS AI STUDIO..."
+                startActivity(Intent(this, MainActivity::class.java).putExtra(EXTRA_ASSIST_TEXT, raw))
                 finish()
-                startActivity(Intent(this, MainActivity::class.java).putExtra("com.idlabs.idrisvoice.ASSIST_TEXT", raw))
+            }
+        }
+    }
+
+    private fun showStatus(message: String) {
+        status.text = message.uppercase(Locale.ROOT)
+    }
+
+    private fun openSettings(action: String) {
+        try { startActivity(Intent(action)); finish() }
+        catch (_: Exception) { showStatus("PHONE SETTINGS UNAVAILABLE") }
+    }
+
+    private fun findTorchCamera(): String? = try {
+        cameraManager.cameraIdList.firstOrNull { id ->
+            cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        }
+    } catch (_: Exception) { null }
+
+    private fun setTorch(enabled: Boolean): String {
+        val id = torchCameraId ?: return "Flashlight unavailable."
+        return try {
+            cameraManager.setTorchMode(id, enabled)
+            if (enabled) "Flashlight on." else "Flashlight off."
+        } catch (_: Exception) { "Could not change the flashlight." }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CONTACT && resultCode == RESULT_OK && data?.data != null) {
+            var number: String? = null
+            try {
+                contentResolver.query(data.data!!,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { cursor: Cursor ->
+                    if (cursor.moveToFirst()) number = cursor.getString(0)
+                }
+            } catch (_: Exception) {}
+            if (!number.isNullOrBlank()) {
+                try { startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", number, null))); finish() }
+                catch (_: Exception) { showStatus("PHONE DIALER UNAVAILABLE") }
+            } else showStatus("NO NUMBER FOUND FOR THAT CONTACT")
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            REQUEST_MIC -> if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening()
+                else finish()
+            REQUEST_CAMERA -> {
+                val desired = pendingTorch
+                pendingTorch = null
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && desired != null)
+                    showStatus(setTorch(desired))
+                else showStatus("CAMERA PERMISSION NEEDED FOR FLASHLIGHT")
             }
         }
     }
@@ -192,19 +290,9 @@ class AssistActivity : Activity() {
         recognizer = null
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 7001 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening()
-        else finish()
-    }
-
     override fun onDestroy() {
         stopRecognizer()
+        sendBroadcast(Intent(IdrisWakeWordService.ACTION_ASSISTANT_CLOSED).setPackage(packageName))
         super.onDestroy()
     }
-}
-
-/** Avoids retaining a receiver or introducing another manifest dependency. */
-private object IntentFilterCompat {
-    fun batteryChanged() = android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)
 }

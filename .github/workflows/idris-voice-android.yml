@@ -32,6 +32,25 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Fetch PocketSphinx runtime and offline English model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/cmusphinx/pocketsphinx-android-demo/archive/refs/heads/master.zip \
+            --output /tmp/pocketsphinx-android-demo.zip
+          unzip -q /tmp/pocketsphinx-android-demo.zip -d /tmp
+          UPSTREAM=/tmp/pocketsphinx-android-demo-master
+          test -s "$UPSTREAM/aars/pocketsphinx-android-5prealpha-release.aar"
+          test -s "$UPSTREAM/models/src/main/assets/sync/en-us-ptm/mdef"
+          test -s "$UPSTREAM/models/src/main/assets/sync/cmudict-en-us.dict"
+          mkdir -p idris-voice/app/libs idris-voice/app/src/main/assets/pocketsphinx
+          cp "$UPSTREAM/aars/pocketsphinx-android-5prealpha-release.aar" idris-voice/app/libs/
+          cp -R "$UPSTREAM/models/src/main/assets/sync/." idris-voice/app/src/main/assets/pocketsphinx/
+          cp "$UPSTREAM/LICENSE" idris-voice/POCKETSPHINX-ANDROID-LICENSE.txt
+          cp "$UPSTREAM/LICENSE" idris-voice/app/src/main/assets/pocketsphinx/POCKETSPHINX-LICENSE.txt
+          cp idris-voice/CMUDICT-LICENSE.txt idris-voice/app/src/main/assets/pocketsphinx/CMUDICT-LICENSE.txt
+
       - name: Build debug APK
         working-directory: idris-voice
         run: gradle --no-daemon assembleDebug
